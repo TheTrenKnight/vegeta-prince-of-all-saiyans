@@ -1,3 +1,5 @@
 * text=auto
 *.png binary
 *.jpg binary
+# the build script is not counted in the language bar
+*.ps1 linguist-detectable=false
