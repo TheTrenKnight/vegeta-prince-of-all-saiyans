@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Models;
+using VegetaMod.VegetaCode.Cards;
+using VegetaMod.VegetaCode.Characters;
+
+namespace VegetaMod.VegetaCode.Powers
+{
+    public static class VegetaGogetaVoice
+    {
+        private const string Voice = "res://Vegeta/Audio/voice/gogeta_";
+        private const string Card = "VEGETAMOD-VEGETA_";
+        private const float Db = -10f;
+        public const float AppearDelay = 0.05f;   // after the dance's reveal
+
+        private static AudioStreamPlayer s_line;
+        private static AudioStreamPlayer s_hurt;
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Creature, object> s_lowHpSaid = new System.Runtime.CompilerServices.ConditionalWeakTable<Creature, object>();
+
+        private static string One(string line, int count)
+        {
+            return Voice + line + "_" + (1 + (int)(GD.Randi() % (uint)count)) + ".wav";
+        }
+
+        private static bool Is(string id, string card)
+        {
+            return string.Equals(id, Card + card, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // one voice at a time on each channel (move lines / hurt lines); a new line cuts the last
+        private static void Say(string path, bool hurt)
+        {
+            try
+            {
+                AudioStream s = VegetaFxKit.Sound(path);
+                SceneTree tree = Engine.GetMainLoop() as SceneTree;
+                if (s == null || tree == null || tree.Root == null) { return; }
+                AudioStreamPlayer p = hurt ? s_hurt : s_line;
+                if (p == null || !GodotObject.IsInstanceValid(p))
+                {
+                    p = new AudioStreamPlayer();
+                    p.Name = hurt ? "GogetaHurtVoice" : "GogetaVoice";
+                    p.Bus = "SFX";
+                    tree.Root.AddChild(p);
+                    if (hurt) { s_hurt = p; } else { s_line = p; }
+                }
+                p.Stream = s;
+                p.VolumeDb = Db;
+                p.Play();
+            }
+            catch (Exception ex)
+            {
+                GD.PrintErr("[Vegeta] Gogeta voice failed: " + ex.Message);
+            }
+        }
+
+        private static void SayLater(string path, float seconds)
+        {
+            SceneTree tree = Engine.GetMainLoop() as SceneTree;
+            if (tree == null) { return; }
+            tree.CreateTimer(seconds, true, false, false).Timeout += delegate { Say(path, false); };
+        }
+
+        // Metamoran Fusion: the dance line now, Gogeta's entrance line when he appears
+        public static void FusionStart(float reveal)
+        {
+            Say(Voice + "dance.wav", false);
+            SayLater(Voice + "appears.wav", Math.Max(2.5f, reveal + AppearDelay));
+        }
+
+        public static void CardPlayed(Creature me, CardModel card)
+        {
+            string id = card != null && card.Id != null ? card.Id.Entry : null;
+            if (me == null || id == null) { return; }
+            bool ssj4 = me.HasPower<VegetaSuperSaiyan4GogetaPower>();
+            string line = null;
+            if (Is(id, "GOGETA_STRIKE")) { line = ssj4 ? One("strike_ssj4", 4) : One("strike", 5); }
+            else if (Is(id, "GOGETA_DEFEND") || Is(id, "GOGETA_PUNISHER_SHIELD")) { line = One("defend", 4); }
+            else if (Is(id, "GOGETA_CHARGE_KI")) { line = Voice + "charge_ki.wav"; }
+            else if (Is(id, "GOGETA_PUNISHER_DRIVE")) { line = Voice + "punisher_drive.wav"; }
+            else if (Is(id, "GOGETA_STARDUST_BREAKER")) { line = Voice + "stardust_breaker.wav"; }
+            else if (Is(id, "GOGETA_RISING_VORTEX")) { line = Voice + "rising_vortex.wav"; }
+            else if (Is(id, "GOGETA_SPIRIT_FLARE")) { line = Voice + "spirit_flare.wav"; }
+            else if (Is(id, "GOGETA_INSTANT_TRANSMISSION")) { line = Voice + "instant_transmission.wav"; }
+            else if (Is(id, "GOGETA_KEEP_UP")) { line = Voice + "keep_up.wav"; }
+            else if (Is(id, "GOGETA_BIG_BANG_KAMEHAMEHA")) { line = Voice + "big_bang_x100.wav"; }
+            else if (Is(id, "GOGETA_FINAL_SHINE_KAMEHAMEHA")) { line = Voice + "final_shine.wav"; }
+            else if (Is(id, "GOGETA_METEOR_EXPLOSION")) { line = Voice + "meteor_explosion.wav"; }
+            else if (Is(id, "GOGETA_LIMIT_ULTRA_KAMEHAMEHA")) { line = Voice + "limit_ultra_kamehameha.wav"; }
+            else if (Is(id, "SUPER_SAIYAN_GOGETA")) { line = Voice + "transform_ssj.wav"; }
+            else if (Is(id, "SUPER_SAIYAN4_GOGETA")) { line = Voice + "transform_ssj4.wav"; }
+            else if (Is(id, "GOGETA_BLUE")) { line = Voice + "transform_blue.wav"; }
+            if (line != null) { Say(line, false); }
+        }
+
+        // a hit that got through: one of his hurt lines, or (the first time in a fight at half HP or below) one of his low-HP lines
+        public static void Hurt(Creature me)
+        {
+            if (me == null || me.IsDead) { return; }
+            if (me.MaxHp > 0 && me.CurrentHp * 2 <= me.MaxHp)
+            {
+                object fight = me.CombatState;
+                object said;
+                if (fight != null && !(s_lowHpSaid.TryGetValue(me, out said) && ReferenceEquals(said, fight)))
+                {
+                    s_lowHpSaid.AddOrUpdate(me, fight);
+                    Say(One("low_hp", 3), true);
+                    return;
+                }
+            }
+            Say(One("hurt", 5), true);
+        }
+
+        public static void Defusion() { Say(Voice + "defusion.wav", false); }
+
+        public static void Death() { Say(Voice + "death.wav", true); }
+
+        // the fight ended while fused: the next won-fight line is Gogeta's (VegetaVoiceLines.Won checks it)
+        public static void WinPending()
+        {
+            VegetaVoiceLines.GogetaWinUntilMs = Time.GetTicksMsec() + 8000;
+        }
+    }
+}
