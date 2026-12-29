@@ -1,6 +1,6 @@
 // VegetaSuperSaiyanBluePower: the power "Super Saiyan Blue".
 // Text: Replaces Super Saiyan God: +10 Strength, +5 Dexterity, +1 max Energy. Upgrades the cards you have when you transform (not
-// ones made later). Losing HP gives 50% more Ego. Pay 4 Ki each turn or drop to God. Mastery (6+ Saiyan Pride): pay 3 Ki. Adds God
+// ones made later). Losing HP gives 50% more Ego. Pay 3 Ki each turn or drop to God. Mastery (6+ Saiyan Pride): pay 2 Ki. Adds God
 // Ki and God Final Flash (upgraded) if you have none.
 
 using System.Collections.Generic;
@@ -33,7 +33,7 @@ public sealed class VegetaSuperSaiyanBluePower : VegetaPower
 
 	public override PowerStackType StackType => PowerStackType.Counter;
 
-	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Strength", 10m), new DynamicVar("Dexterity", 5m), new DynamicVar("Upkeep", 4m) };
+	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Strength", 10m), new DynamicVar("Dexterity", 5m), new DynamicVar("Upkeep", 3m) };
 
 	public override Task BeforeApplied(Creature target, decimal amount, Creature applier, CardModel cardSource)
 	{

@@ -79,13 +79,13 @@ namespace VegetaMod.VegetaCode.Forms
 				num = 0;
 				break;
 			case 3:
-				num = 5;
-				break;
-			case 2:
 				num = 4;
 				break;
-			case 1:
+			case 2:
 				num = 3;
+				break;
+			case 1:
+				num = 2;
 				break;
 			}
 			int num2 = num;
@@ -286,7 +286,7 @@ namespace VegetaMod.VegetaCode.Forms
 			{
 				new DynamicVar("Strength", 12m),
 				new DynamicVar("Dexterity", 6m),
-				new DynamicVar("Upkeep", 5m)
+				new DynamicVar("Upkeep", 4m)
 			};
 		}
 

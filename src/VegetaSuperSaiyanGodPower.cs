@@ -1,6 +1,6 @@
 // VegetaSuperSaiyanGodPower: the power "Super Saiyan God".
-// Text: Divine form: +8 Strength, +4 Dexterity, +1 max Energy. Losing HP gives 25% more Ego. Pay 3 Ki each turn or the form ends.
-// Mastery (4+ Saiyan Pride): pay 2 Ki. Adds God Ki and God Final Flash if you have none.
+// Text: Divine form: +8 Strength, +4 Dexterity, +1 max Energy. Losing HP gives 25% more Ego. Pay 2 Ki each turn or the form ends.
+// Mastery (4+ Saiyan Pride): pay 1 Ki. Adds God Ki and God Final Flash if you have none.
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -38,7 +38,7 @@ public sealed class VegetaSuperSaiyanGodPower : VegetaPower
 
 	public override PowerStackType StackType => PowerStackType.Counter;
 
-	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Strength", 8m), new DynamicVar("Dexterity", 4m), new DynamicVar("Upkeep", 3m) };
+	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Strength", 8m), new DynamicVar("Dexterity", 4m), new DynamicVar("Upkeep", 2m) };
 
 	public override Task BeforeApplied(Creature target, decimal amount, Creature applier, CardModel cardSource)
 	{
