@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
@@ -86,9 +87,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			public int Pushes;
 
 			public int BigBangShown = -1;
+
+			public readonly HashSet<Creature> Fallen = new HashSet<Creature>();
 		}
 
-		private const int PushesPerPlayer = 6;
+		private const int PushesPerPlayer = 4;
 
 		private static readonly ConditionalWeakTable<CellBoss, Mind> s_minds = new ConditionalWeakTable<CellBoss, Mind>();
 
@@ -140,11 +143,13 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			return new MoveState(id, perform, shows);
 		}
 
+		internal const string DecisionState = "CELL_DECISION";
+
 		public static MonsterMoveStateMachine GenerateMoveStateMachine(CellBoss self)
 		{
 			Mind m = MindOf(self);
-			m.SemiKame = Move("SEMI_KAMEHAMEHA", (IReadOnlyList<Creature> t) => SemiKamehameha(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent(30) });
-			m.TailDrain = Move("TAIL_DRAIN", (IReadOnlyList<Creature> t) => TailDrain(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new MultiAttackIntent(15, 2) });
+			m.SemiKame = Move("SEMI_KAMEHAMEHA", (IReadOnlyList<Creature> t) => SemiKamehameha(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent(CellBoss.SemiKamehamehaDamage) });
+			m.TailDrain = Move("TAIL_DRAIN", (IReadOnlyList<Creature> t) => TailDrain(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new MultiAttackIntent(CellBoss.TailDrainDamage, 2) });
 			m.SolarFlare = Move("SOLAR_FLARE", (IReadOnlyList<Creature> t) => SolarFlare(self), (AbstractIntent[])(object)new AbstractIntent[3]
 			{
 				(AbstractIntent)new DebuffIntent(false),
@@ -160,16 +165,16 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			m.CellGames = Move("CELL_GAMES", (IReadOnlyList<Creature> t) => CellGames(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SummonIntent() });
 			m.Watch = Move("WATCH_THE_SHOW", (IReadOnlyList<Creature> t) => WatchTheShow(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new BuffIntent() });
 			m.BigBang = Move("BIG_BANG_ATTACK", (IReadOnlyList<Creature> t) => MarkBigBang(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new DebuffIntent(false) });
-			m.Impact = Move("BIG_BANG_IMPACT", (IReadOnlyList<Creature> t) => BigBangImpact(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent((Func<decimal>)(() => ImpactIntent(self))) });
-			m.Piercing = Move("SPECIAL_BEAM_CANNON", (IReadOnlyList<Creature> t) => PiercingBeam(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent(20) });
-			m.Kame = Move("KAMEHAMEHA", (IReadOnlyList<Creature> t) => PerfectKamehameha(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent(35) });
+			m.Impact = Move("BIG_BANG_IMPACT", (IReadOnlyList<Creature> t) => BigBangImpact(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new CellImpactIntent(() => ImpactIntent(self), () => ShownImpactDamage(self)) });
+			m.Piercing = Move("SPECIAL_BEAM_CANNON", (IReadOnlyList<Creature> t) => PiercingBeam(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new CellPiercingIntent(CellBoss.SpecialBeamCannonDamage) });
+			m.Kame = Move("KAMEHAMEHA", (IReadOnlyList<Creature> t) => PerfectKamehameha(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new SingleAttackIntent(CellBoss.KamehamehaDamage) });
 			m.Inflate = Move("SELF_DESTRUCT", (IReadOnlyList<Creature> t) => InflateTurn(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new BuffIntent() });
 			Mind mind = m;
 			Func<IReadOnlyList<Creature>, Task> perform = (IReadOnlyList<Creature> t) => Explode(self);
 			AbstractIntent[] array = (AbstractIntent[])(object)new AbstractIntent[1];
 			array[0] = (AbstractIntent)new DeathBlowIntent(() => 55m);
 			mind.Blast = Move("EXPLOSION", perform, array);
-			m.Finger = Move("FINGER_BEAM", (IReadOnlyList<Creature> t) => FingerBeam(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new MultiAttackIntent(18, 2) });
+			m.Finger = Move("FINGER_BEAM", (IReadOnlyList<Creature> t) => FingerBeam(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new MultiAttackIntent(CellBoss.FingerBeamDamage, 2) });
 			m.SolarStart = Move("SOLAR_KAMEHAMEHA_START", (IReadOnlyList<Creature> t) => ChargeSolar(self), (AbstractIntent[])(object)new AbstractIntent[2]
 			{
 				(AbstractIntent)new DefendIntent(),
@@ -178,15 +183,16 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			Mind mind2 = m;
 			Func<IReadOnlyList<Creature>, Task> perform2 = (IReadOnlyList<Creature> t) => ReleaseSolar(self, t);
 			AbstractIntent[] array2 = (AbstractIntent[])(object)new AbstractIntent[1];
-			array2[0] = (AbstractIntent)new DeathBlowIntent(() => 70m);
+			array2[0] = (AbstractIntent)new DeathBlowIntent(() => (decimal)CellBoss.SolarKamehamehaDamage);
 			mind2.SolarRelease = Move("SOLAR_KAMEHAMEHA_DETONATE", perform2, array2);
 			m.PushedBack = Move("PUSHED_BACK", (IReadOnlyList<Creature> t) => Recover(self), (AbstractIntent[])(object)new AbstractIntent[1] { (AbstractIntent)new StunIntent() });
+			m.PushedBack.MustPerformOnceBeforeTransitioning = true;
 			MoveState[] array3 = (MoveState[])(object)new MoveState[16]
 			{
 				m.SemiKame, m.TailDrain, m.SolarFlare, m.Absorb18, m.CellGames, m.Watch, m.BigBang, m.Impact, m.Piercing, m.Kame,
 				m.Inflate, m.Blast, m.Finger, m.SolarStart, m.SolarRelease, m.PushedBack
 			};
-			ConditionalBranchState val = new ConditionalBranchState("CELL_DECISION");
+			ConditionalBranchState val = new ConditionalBranchState(DecisionState);
 			MoveState[] array4 = array3;
 			foreach (MoveState val2 in array4)
 			{
@@ -222,7 +228,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaKiSfx.Play(((MonsterModel)self).Creature, "cell_semi_kamehameha");
 			float due = VegetaCellSemiMoves.Kamehameha(((MonsterModel)self).Creature, self.LivingPlayerCreatures());
 			await Cmd.CustomScaledWait(due, due, false, default(CancellationToken));
-			await VegetaFinalExplosionVfx.Attack(self, 30, 1, "vfx/vfx_starry_impact", null, false);
+			await VegetaFinalExplosionVfx.Attack(self, CellBoss.SemiKamehamehaDamage, 1, "vfx/vfx_starry_impact", null, false);
 			m.Cycle++;
 		}
 
@@ -235,7 +241,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaKiSfx.Play(boss, "cell_tail_drain");
 			float stab = VegetaCellSemiMoves.TailDrain(boss, (prey.Count > 0) ? prey[0] : null);
 			await Cmd.CustomScaledWait(stab, stab, false, default(CancellationToken));
-			await VegetaFinalExplosionVfx.Attack(self, 15, 2, "vfx/vfx_attack_blunt", null, false);
+			await VegetaFinalExplosionVfx.Attack(self, CellBoss.TailDrainDamage, 2, "vfx/vfx_attack_blunt", null, false);
 			foreach (Creature item in Players(self))
 			{
 				VegetaCellMoveEffects.TailDrain(boss, item);
@@ -277,12 +283,18 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		private static async Task BecomePerfect(CellBoss self)
 		{
 			Mind m = MindOf(self);
+			float up = VegetaCellHurt.GetUp(((MonsterModel)self).Creature);
+			if (up > 0f)
+			{
+				await Wait(up);
+			}
 			VegetaCellVoice.Say(((MonsterModel)self).Creature, "absorb_18");
 			m.Absorbing = false;
 			self.PhaseTransitionPending = false;
 			await ShedForm(self);
 			Creature boss = ((MonsterModel)self).Creature;
 			float swap = VegetaCellAbsorb18.Play(boss);
+			VegetaKiSfx.Play(boss, "cell_absorb_18");
 			ulong began = Time.GetTicksMsec();
 			self.Phase = 2;
 			m.Cycle = 0;
@@ -312,6 +324,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaCellVoice.Say(boss, "cell_games");
 			CellBossVisuals.PlayCastMotion(boss, new Color(0.35f, 1.4f, 0.5f, 1f));
 			VegetaCellPerfectMoves.CellGames(boss);
+			VegetaKiSfx.Play(boss, "cell_juniors_arrive");
 			List<Creature> joined = new List<Creature>();
 			foreach (string slot in JuniorSlots)
 			{
@@ -355,6 +368,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 					self.FullPowerStrengthRemaining = m.Watched;
 					await VegetaPowerCmd.Apply<CellFullPowerSurgePower>(boss, (decimal)m.Watched, boss, (CardModel)null, false);
 					VegetaCellFullPower.Play(boss);
+					VegetaCellVoice.Say(boss, "full_power_shout");
+					VegetaKiSfx.Play(boss, "cell_full_power");
 				}
 				if (((MonsterModel)self).NextMove == m.Watch)
 				{
@@ -391,10 +406,19 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				}
 				CellBossVisuals.PlayCastMotion(boss, new Color(0.45f, 1.25f, 1.1f, 1f));
 				VegetaKiSfx.Play(boss, "cell_big_bang");
-				VegetaCellPerfectMoves.BigBangAttack(boss, seats[seat].Creature);
-				await Wait(1.55f);
+				VegetaCellOrbHold.Begin(self);
+				await Wait(1.40f);
 				CellBossVisuals.SyncBigBangTarget(self);
 			}
+		}
+
+		// he stands there with the orb exactly while Impact is what he does next (or the marking itself still runs): not stunned, not broken, not dead
+		internal static bool ChargesBigBang(CellBoss self)
+		{
+			Creature me = ((MonsterModel)self).Creature;
+			MoveState next = ((MonsterModel)self).NextMove;
+			return me != null && me.IsAlive && self.Phase == 2 && !self.PhaseTransitionPending && !MindOf(self).Destructing && self.IsBigBangPending
+				&& next != null && (next.Id == "BIG_BANG_ATTACK" || next.Id == "BIG_BANG_IMPACT");
 		}
 
 		private static Player Marked(CellBoss self)
@@ -415,24 +439,35 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			return null;
 		}
 
-		private static int HandSize(Player p)
+		private static int HandSize(Player p, ICombatState fight)
 		{
 			PlayerCombatState val = ((p == null) ? null : p.PlayerCombatState);
-			if (val != null && val.Hand != null)
+			if (val == null || val.Hand == null)
+			{
+				return 0;
+			}
+			if (fight == null || fight.CurrentSide != CombatSide.Player)
 			{
 				return val.Hand.Cards.Count;
 			}
-			return 0;
+			bool flush = MegaCrit.Sts2.Core.Hooks.Hook.ShouldFlush(fight, p);
+			int kept = 0;
+			foreach (CardModel card in val.Hand.Cards)
+			{
+				if (card.HasTurnEndInHandEffect || (card.Keywords.Contains(CardKeyword.Ethereal) && MegaCrit.Sts2.Core.Hooks.Hook.ShouldEtherealTrigger(fight, card))) { continue; }
+				if (!flush || card.ShouldRetainThisTurn) { kept++; }
+			}
+			return kept;
 		}
 
 		public static int ImpactDamage(CellBoss self)
 		{
 			try
 			{
-				return 30 + 5 * HandSize(Marked(self));
+				return CellBoss.BigBangDamage + 5 * HandSize(Marked(self), ((MonsterModel)self).CombatState);
 			}
 			catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaCellBossBrain");
-				return 30;
+				return CellBoss.BigBangDamage;
 			}
 		}
 
@@ -486,6 +521,24 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 		}
 
+		// what Solar Kamehameha does to the player who is looking, as on his icon
+		public static int ShownSolarDamage(Creature boss)
+		{
+			try
+			{
+				Player me = LocalContext.GetMe(boss.CombatState.Players);
+				if (me == null || me.Creature == null)
+				{
+					return CellBoss.SolarKamehamehaDamage;
+				}
+				IEnumerable<AbstractModel> used = default(IEnumerable<AbstractModel>);
+				return Math.Max(0, (int)VegetaBetaCompat.ModifyDamage(me.RunState, boss.CombatState, me.Creature, boss, (decimal)CellBoss.SolarKamehamehaDamage, (ValueProp)8, (CardModel)null, (ModifyDamageHookType)14, (CardPreviewMode)0, out used));
+			}
+			catch (Exception ex) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(ex, "VegetaCellBossBrain");
+				return CellBoss.SolarKamehamehaDamage;
+			}
+		}
+
 		private static async Task BigBangImpact(CellBoss self)
 		{
 			Mind m = MindOf(self);
@@ -514,7 +567,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaKiSfx.Play(((MonsterModel)self).Creature, "cell_special_beam_cannon");
 			float due = VegetaCellPerfectMoves.SpecialBeamCannon(((MonsterModel)self).Creature, (foes.Count > 0) ? foes[0] : null);
 			await Wait(due);
-			AttackCommand shot = DamageCmd.Attack(20m).WithHitCount(1);
+			AttackCommand shot = DamageCmd.Attack((decimal)CellBoss.SpecialBeamCannonDamage).WithHitCount(1);
 			shot = shot.FromMonster((MonsterModel)(object)self).WithNoAttackerAnim().WithHitFx((string)null, (string)null, (string)null);
 			shot = shot.WithHitVfxNode(VegetaCellMoves.ResolveHitVfx(self, "vfx/vfx_attack_lightning"));
 			Pierce(shot);
@@ -544,12 +597,12 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaKiSfx.Play(((MonsterModel)self).Creature, "cell_perfect_kamehameha");
 			float due = VegetaStripBeams.CellKamehameha(((MonsterModel)self).Creature, self.LivingPlayerCreatures());
 			await Cmd.CustomScaledWait(due, due, false, default(CancellationToken));
-			await VegetaFinalExplosionVfx.Attack(self, 35, 1, "vfx/vfx_starry_impact", null, false);
+			await VegetaFinalExplosionVfx.Attack(self, CellBoss.KamehamehaDamage, 1, "vfx/vfx_starry_impact", null, false);
 			m.Cycle++;
 			await VegetaCellMoves.FinishFullPowerMove(self);
 		}
 
-		private static async Task StartSelfDestruct(CellBoss self)
+		private static async Task StartSelfDestruct(CellBoss self, bool ownTurn)
 		{
 			Mind m = MindOf(self);
 			if (!m.Destructing)
@@ -560,9 +613,17 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				Creature boss = ((MonsterModel)self).Creature;
 				boss.HpDisplay = (HpDisplay)2;
 				await CreatureCmd.SetMaxAndCurrentHp(boss, 999999999m);
+				if (ownTurn)
+				{
+					// beaten at the start of his own turn: this turn he swells (InflateTurn), the next one he explodes
+					await VegetaPowerCmd.Apply<CellSelfDestructPower>(boss, 2m, boss, (CardModel)null, false);
+					((MonsterModel)self).SetMoveImmediate(m.Inflate, true);
+					return;
+				}
 				await VegetaPowerCmd.Apply<CellSelfDestructPower>(boss, 1m, boss, (CardModel)null, false);
 				VegetaCellVoice.Say(boss, "self_destruct_1");
 				VegetaCellMoveEffects.Inflate(boss, 2);
+				VegetaKiSfx.Play(boss, "cell_swell");
 				((MonsterModel)self).SetMoveImmediate(m.Blast, true);
 			}
 		}
@@ -571,19 +632,21 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		{
 			Creature boss = ((MonsterModel)self).Creature;
 			CellSelfDestructPower power = boss.GetPower<CellSelfDestructPower>();
-			int left = ((power != null) ? ((PowerModel)power).Amount : 0);
-			VegetaCellVoice.Say(boss, (left >= 3) ? "self_destruct_1" : "self_destruct_2");
-			VegetaCellMoveEffects.Inflate(boss, (left >= 3) ? 1 : 2);
+			VegetaCellVoice.Say(boss, "self_destruct_1");
+			VegetaCellMoveEffects.Inflate(boss, 2);
+			VegetaKiSfx.Play(boss, "cell_swell");
 			if (power != null)
 			{
 				await PowerCmd.Decrement((PowerModel)(object)power);
 			}
+			await Wait(0.8f);
 		}
 
 		private static async Task Explode(CellBoss self)
 		{
 			Mind m = MindOf(self);
 			Creature boss = ((MonsterModel)self).Creature;
+			await VegetaCellVoice.Finish("self_destruct_1", 3.6f);
 			VegetaKiSfx.Play(boss, "cell_self_destruct");
 			VegetaCellMoveEffects.Explode(boss);
 			VegetaCellVoice.Say(boss, "explosion");
@@ -600,10 +663,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			m.Destructing = false;
 			boss.HpDisplay = (HpDisplay)0;
 			await VegetaCellMind.SetPhaseHp(self, CellBoss.SuperPerfectHp);
-			await VegetaPowerCmd.Apply<CellRegenerationPower>(boss, 20m, boss, (CardModel)null, false);
+			await VegetaPowerCmd.Apply<CellRegenerationPower>(boss, 15m, boss, (CardModel)null, false);
 			await VegetaPowerCmd.Apply<CellAdaptationPower>(boss, 1m, boss, (CardModel)null, false);
 			CellBossVisuals.SetPhase(boss, 3, false);
 			VegetaCellMoveEffects.Reform(boss);
+			VegetaKiSfx.PlayOn(boss, "cell_reform", 1);
 			VegetaCellVoice.Say(boss, "reform");
 		}
 
@@ -615,7 +679,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaKiSfx.Play(((MonsterModel)self).Creature, "cell_finger_beam");
 			float due = VegetaCellPerfectMoves.FingerBeam(((MonsterModel)self).Creature, (foes.Count > 0) ? foes[0] : null);
 			await Wait(due);
-			await VegetaFinalExplosionVfx.Attack(self, 18, 2, "vfx/vfx_attack_lightning", null, false);
+			await VegetaFinalExplosionVfx.Attack(self, CellBoss.FingerBeamDamage, 2, "vfx/vfx_attack_lightning", null, false);
 			m.Cycle++;
 		}
 
@@ -642,6 +706,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		private static async Task ReleaseSolar(CellBoss self, IReadOnlyList<Creature> targets)
 		{
 			Mind m = MindOf(self);
+			if (!m.Charging) { return; }   // pushed back: there is nothing left to fire
 			VegetaCellVoice.Say(((MonsterModel)self).Creature, "solar_kamehameha");
 			VegetaKiSfx.Play(((MonsterModel)self).Creature, "cell_solar_release");
 			m.Charging = false;
@@ -669,6 +734,17 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				return;
 			}
 			m.Pushes++;
+			await CheckPush(self);
+		}
+
+		private static async Task CheckPush(CellBoss self)
+		{
+			Mind m = MindOf(self);
+			CellBeamStrugglePower charge = self.GetSolarKamehamehaPower();
+			if (self.Phase != 3 || !m.Charging || charge == null || Players(self).Count == 0 || !((MonsterModel)self).Creature.IsAlive)
+			{
+				return;
+			}
 			int need = PushTarget(self);
 			charge.SetProgress(1, m.Pushes, need);
 			if (m.Pushes >= need)
@@ -681,7 +757,10 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				await Wait(1f);
 				await PowerCmd.Remove<CellBeamStrugglePower>(boss);
 				await CreatureCmd.Damage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), boss, 40m, (ValueProp)4, (Creature)null);
-				((MonsterModel)self).SetMoveImmediate(m.PushedBack, true);
+				if (boss.IsAlive && ((MonsterModel)self).MoveStateMachine != null)
+				{
+					((MonsterModel)self).SetMoveImmediate(m.PushedBack, true);
+				}
 			}
 		}
 
@@ -706,6 +785,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		{
 			await self.BaseAfterAddedToRoom();
 			Creature me = ((MonsterModel)self).Creature;
+			VegetaMod.VegetaCode.Characters.VegetaIdle.Enemy(me);
 			VegetaCellVoice.Say(me, "intro");
 			await VegetaPowerCmd.Apply<CellAbsorptionPower>(me, 1m, me, (CardModel)null, false);
 		}
@@ -723,6 +803,20 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			CellBossVisuals.EnsureBreathing(((MonsterModel)self).Creature, 3.5f);
 			CellBossVisuals.SyncBigBangTarget(self);
 			return Task.CompletedTask;
+		}
+
+		public static async Task AfterSideTurnStartLate(CellBoss self, CombatSide side, ICombatState combatState)
+		{
+			if (combatState != ((MonsterModel)self).CombatState || !self.PhaseTransitionPending || !((MonsterModel)self).Creature.IsAlive)
+			{
+				return;
+			}
+			bool ownTurn = side == CombatSide.Enemy;
+			if (ownTurn && self.Phase == 1 && !MindOf(self).Absorbing)
+			{
+				await Wait(VegetaCellHurt.FallSeconds);   // he is still falling
+			}
+			await ResolvePendingAtActionBoundary(self, ownTurn);
 		}
 
 		private static bool Unkillable(CellBoss self, Creature who)
@@ -758,6 +852,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		public static Task AfterCurrentHpChanged(CellBoss self, Creature creature, decimal delta)
 		{
+			if (creature != null && creature.IsPlayer && delta > 0m) { MindOf(self).Fallen.Remove(creature); }
 			if (Unkillable(self, creature) && delta < 0m && ((MonsterModel)self).Creature.CurrentHp <= 1)
 			{
 				self.PhaseTransitionPending = true;
@@ -765,6 +860,14 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			if (creature != null && delta < 0m && creature.CurrentHp <= 0 && creature.Monster is CellJuniorBase)
 			{
 				VegetaCellJrPoses.Hit(creature, true);
+			}
+			if (creature != null && delta < 0m && creature.CurrentHp <= 0 && creature == ((MonsterModel)self).Creature && self.Phase >= 3)
+			{
+				VegetaCellHurt.Fall(creature);
+			}
+			if (creature != null && creature.IsPlayer && delta > 0m && creature.CurrentHp == delta)
+			{
+				return CheckPush(self);
 			}
 			return Task.CompletedTask;
 		}
@@ -817,6 +920,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		public static Task AfterDamageReceivedLate(CellBoss self, PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature dealer, CardModel cardSource)
 		{
+			if (VegetaMod.VegetaCode.Presentation.VegetaHitMoment.Seen(result)) { return Task.CompletedTask; }
 			if (target != null && target == ((MonsterModel)self).Creature && result != null)
 			{
 				VegetaCellHurt.Hit(target, result.UnblockedDamage, self.PhaseTransitionPending);
@@ -830,6 +934,10 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		public static async Task AfterDeath(CellBoss self, PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented, float deathAnimLength)
 		{
+			if (creature != null && creature.IsPlayer)
+			{
+				if (wasRemovalPrevented) { MindOf(self).Fallen.Remove(creature); } else { MindOf(self).Fallen.Add(creature); }
+			}
 			if (!wasRemovalPrevented && creature != null)
 			{
 				if (creature == ((MonsterModel)self).Creature)
@@ -838,7 +946,14 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				}
 				else if (creature.IsPlayer && ((MonsterModel)self).Creature.IsAlive && Players(self).Count == 0)
 				{
-					VegetaCellVoice.SayDetached("victory");
+					if (((MonsterModel)self).CombatState.Players.All(p => p.Creature.IsDead && MindOf(self).Fallen.Contains(p.Creature)))
+					{
+						VegetaCellVoice.SayDetached("victory");
+					}
+				}
+				else if (creature.IsPlayer)
+				{
+					await CheckPush(self);
 				}
 				else if (creature.Monster is CellJuniorBase && !JuniorsAlive(self))
 				{
@@ -847,7 +962,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 		}
 
-		public static async Task ResolvePendingAtActionBoundary(CellBoss self)
+		public static async Task ResolvePendingAtActionBoundary(CellBoss self, bool ownTurn = false)
 		{
 			if (!CombatManager.Instance.IsInProgress || !self.PhaseTransitionPending)
 			{
@@ -865,7 +980,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 			else if (self.Phase == 2)
 			{
-				await StartSelfDestruct(self);
+				await StartSelfDestruct(self, ownTurn);
 			}
 		}
 	}

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using VegetaMod.VegetaCode.Cards;
 using VegetaMod.VegetaCode.Patches;
 
@@ -34,6 +35,14 @@ public sealed class VegetaIAmTheHypePower : VegetaPower
 	public void Configure(decimal damageBonus)
 	{
 		VegetaSmallCode.MutationSet(this, damageBonus);
+	}
+
+	public override decimal ModifyDamageAdditive(Creature target, decimal amount, ValueProp props, Creature dealer, CardModel cardSource, CardPlay cardPlay)
+	{
+		if (cardPlay != null || _nextAttackCard != null || _temporaryStrengthApplied || dealer == null || dealer != Owner) { return 0m; }
+		if (!ValuePropExtensions.IsPoweredAttack(props) || cardSource == null || cardSource.Type != CardType.Attack) { return 0m; }
+		if (cardSource.Owner == null || cardSource.Owner.Creature != dealer || cardSource.Pile == null || cardSource.Pile.Type != PileType.Hand) { return 0m; }
+		return _damageBonus;
 	}
 
 	public override Task BeforeCardPlayed(CardPlay cardPlay)

@@ -41,6 +41,14 @@ public sealed class VegetaBeerusWisdomPower : VegetaPower
 		return VegetaSmallCode.BeerusApplied(this, applier, cardSource);
 	}
 
+	internal bool EgoOver { get; private set; }
+
+	public override Task AfterEnergyReset(Player player)
+	{
+		if (base.Owner != null && player == base.Owner.Player) { EgoOver = true; }
+		return Task.CompletedTask;
+	}
+
 	public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
 	{
 		return VegetaPrideAndMutation.BeerusTurnStart(this, choiceContext, player);

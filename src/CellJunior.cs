@@ -1,5 +1,7 @@
 // CellJunior: Cell Jr., the small fighters Cell spawns: model, HP, and their move rotation (VegetaCellJuniorMoves).
 
+using MegaCrit.Sts2.Core.Entities.Ascension;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using VegetaMod.VegetaCode.Cards;
 
@@ -12,9 +14,13 @@ public sealed class CellJunior : CellJuniorBase
 
 	protected override string VisualsPath => "res://Vegeta/Scenes/Cell/CellJuniorVisual.tscn";
 
-	public override int MinInitialHp => 50;
+	public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, 53, 50);
 
-	public override int MaxInitialHp => 50;
+	public override int MaxInitialHp => MinInitialHp;
+
+	public static int RushDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 13, 11);
+
+	public static int KickDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 11, 9);
 
 	protected override MonsterMoveStateMachine GenerateMoveStateMachine()
 	{

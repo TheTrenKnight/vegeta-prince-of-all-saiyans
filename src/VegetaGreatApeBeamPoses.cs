@@ -11,7 +11,7 @@ namespace VegetaMod.VegetaCode.Presentation
     public static class VegetaGreatApeBeamPoses
     {
         // the open mouth on the 2048 Great Ape idle canvas (unflipped)
-        private static readonly Vector2 Mouth = new Vector2(1385f, 255f);
+        private static readonly Vector2 Mouth = new Vector2(1460f, 295f);
 
         private static bool IsApe(Sprite2D model)
         {

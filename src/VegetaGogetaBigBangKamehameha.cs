@@ -21,14 +21,12 @@ using VegetaMod.VegetaCode.Powers;
 
 namespace VegetaMod.VegetaCode.Cards.Token
 {
-    // The usual attack presentation is skipped for it (VegetaGogetaPunisherDrive.SkipDirector).
     public class VegetaGogetaBigBangKamehameha : VegetaGogetaCard
     {
         public const string CardId = "VEGETAMOD-VEGETA_GOGETA_BIG_BANG_KAMEHAMEHA";
         private const float Charge = 0.55f;
         private const float Fire = 0.30f;
         private const float End = 2.15f;
-        private const int Strips = 60;
         private static readonly Color Blue = new Color(0.35f, 0.65f, 1f);
         private static readonly Color Pale = new Color(0.75f, 0.9f, 1f);
         private static Texture2D s_radial, s_ring, s_spark;
@@ -146,14 +144,19 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Vector2 top = model.ToGlobal(new Vector2(r.GetCenter().X, r.Position.Y));
                 Vector2 body = foeNode.VfxSpawnPosition;
                 float side = body.X >= feet.X ? 1f : -1f;
-                Vector2 hands = feet.Lerp(top, 0.61f) + new Vector2(80f * side, 0f);
-                Vector2 front = hands + new Vector2(190f * side, -30f);
+                Texture2D[] blk = BlockPictures(me);
+                Texture2D[] kame = MovePictures(me, "kame", VegetaGogetaVisuals.KameNames);
+                float size = model.GetRect().Size.Y * Mathf.Abs(model.GlobalScale.Y) / 360f;   // 1 = his usual size
+                Vector2 front = kame == null ? feet.Lerp(top, 0.61f) + new Vector2(230f * side, 0f) : OnPicture(model, kame[1], 2290f, 1003f);
                 Vector2 dirBody = (body - front).Normalized();
                 float screenRight = 1920f;
                 try { Rect2 vr = layer.GetViewport().GetVisibleRect(); screenRight = side > 0 ? vr.End.X : vr.Position.X; } catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaGogetaBigBangKamehameha"); }
                 float reach = side > 0 ? (screenRight + 600f - front.X) : (front.X - (screenRight - 600f));
                 Vector2 far = front + dirBody * (reach / Math.Max(Math.Abs(dirBody.X), 0.2f));
                 float hit = Charge + Fire * Mathf.Sqrt(front.DistanceTo(body) / Math.Max(1f, front.DistanceTo(far)));
+
+                // a ball of <units> radius that touches his palms (his palms at 1789 in the firing picture; 1 unit = 5.69 of its pixels)
+                Func<float, Vector2> palms = delegate (float units) { return kame == null ? front : OnPicture(model, kame[1], 1789f + 5.69f * units, 1003f); };
 
                 List<Node2D> all = new List<Node2D>();
                 Func<Texture2D, bool, Color, int, Sprite2D> add = delegate (Texture2D tex, bool additive, Color col, int z)
@@ -164,19 +167,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     layer.AddChildSafely(s); all.Add(s);
                     return s;
                 };
-                Sprite2D glow = add(Radial(), true, new Color(Blue.R, Blue.G, Blue.B, 0), 40);
-                string slicePath = "res://Vegeta/Images/Charui/vegeta_gogeta_luk_beam.png";
-                Texture2D slice = ResourceLoader.Exists(slicePath, "") ? ResourceLoader.Load<Texture2D>(slicePath, null, ResourceLoader.CacheMode.Reuse) : null;
-                float sy = Mathf.Abs(model.GlobalScale.Y);
-                List<Sprite2D> strips = new List<Sprite2D>();
-                if (slice != null)
-                {
-                    for (int i = 0; i < Strips; i++) { Sprite2D st = BeamStrip(slice); st.ZIndex = 41; layer.AddChildSafely(st); all.Add(st); strips.Add(st); }
-                }
-                // his poses: hands up as the sphere starts, hands cupped at his hip while it grows, the palm thrust while the beam
-                // pours out of it; on a copy of his sprite (the real one is hidden meanwhile, his idle animation would reset it)
-                Texture2D[] blk = BlockPictures(me);
-                Texture2D[] kame = MovePictures(me, "kame", VegetaGogetaVisuals.KameNames);
+                Node2D beam = new Node2D(); beam.ZIndex = 41; layer.AddChildSafely(beam); all.Add(beam);
+                ShaderMaterial ballPaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(VegetaMod.VegetaCode.Presentation.VegetaKiBall.Blue, 1f);
+                Sprite2D ball = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegetaGogetaKiBall", ballPaint);
+                ball.ZIndex = 46; layer.AddChildSafely(ball); all.Add(ball);
+                // his poses: hands up for a moment, then the palm thrust while it grows and while the beam pours out of it; on a
+                // copy of his sprite (the real one is hidden meanwhile, his idle animation would reset it)
                 Sprite2D actor = null;
                 if (blk != null && kame != null)
                 {
@@ -184,13 +180,9 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     actor.FlipH = model.FlipH; actor.Offset = model.Offset; actor.Centered = model.Centered; actor.GlobalTransform = model.GlobalTransform;
                     HideSprite(model, all);
                 }
-                Sprite2D muzzle = add(RingTex(), false, new Color(0.3f, 0.7f, 1f, 0), 45);
                 Sprite2D flare = add(Radial(), true, new Color(Pale.R, Pale.G, Pale.B, 0), 44);
                 List<Sprite2D> bands = new List<Sprite2D>();
                 for (int i = 0; i < 3; i++) { bands.Add(add(Radial(), true, new Color(0.85f, 0.95f, 1f, 0), 44)); }
-                Sprite2D sphereBody = add(Radial(), false, new Color(Pale.R, Pale.G, Pale.B, 0), 46);
-                Sprite2D sphereRim = add(RingTex(), false, new Color(Blue.R, Blue.G, Blue.B, 0), 47);
-                Sprite2D sphereCore = add(Radial(), true, new Color(1, 1, 1, 0), 48);
                 List<Sprite2D> sparks = new List<Sprite2D>();
                 for (int i = 0; i < 8; i++) { sparks.Add(add(Spark(), true, new Color(0.8f, 0.95f, 1f, 0), 48)); }
                 Sprite2D flash = add(Radial(), true, new Color(1, 1, 1, 0), 49);
@@ -200,28 +192,23 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Tween tw = layer.CreateTween();
                 tw.TweenMethod(Callable.From<float>(delegate (float t)
                 {
-                    float charge = EaseOut(Win(t, 0f, Charge));
                     float fly = EaseIn(Win(t, Charge, Charge + Fire));
-                    float pulse = 1f + 0.05f * Mathf.Sin(t * 22f);
                     float thin = 1f - Win(t, End - 0.25f, End);
                     bool beamOn = t >= Charge && t < End;
                     if (actor != null && GodotObject.IsInstanceValid(actor))
                     {
-                        Texture2D cur = t < 0.20f ? blk[0] : (t < Charge ? kame[0] : kame[1]);
+                        Texture2D cur = t < 0.06f ? blk[0] : kame[1];
                         actor.Texture = cur; actor.Modulate = new Color(1, 1, 1, t < End ? 1f : 0f);
                         if (t >= End && GodotObject.IsInstanceValid(model)) { ShowSprite(model); }
                     }
-                    // the sphere, the ring and the hand glow
-                    float size = (0.2f + 0.8f * charge) * pulse;
-                    if (GodotObject.IsInstanceValid(sphereBody)) { sphereBody.GlobalPosition = front; sphereBody.GlobalScale = Vector2.One * 5.2f * size; sphereBody.Modulate = new Color(Pale.R, Pale.G, Pale.B, 0.85f * thin); }
-                    if (GodotObject.IsInstanceValid(sphereRim)) { sphereRim.GlobalPosition = front; sphereRim.GlobalScale = Vector2.One * 2.7f * size; sphereRim.Modulate = new Color(Blue.R, Blue.G, Blue.B, 0.9f * thin); }
-                    if (GodotObject.IsInstanceValid(sphereCore)) { sphereCore.GlobalPosition = front; sphereCore.GlobalScale = Vector2.One * 3.6f * size; sphereCore.Modulate = new Color(1, 1, 1, thin); }
-                    if (GodotObject.IsInstanceValid(glow)) { glow.GlobalPosition = hands; glow.GlobalScale = Vector2.One * 2.8f * (0.5f + 0.5f * charge) * pulse; glow.Modulate = new Color(Blue.R, Blue.G, Blue.B, 0.7f * (1f - Win(t, End - 0.2f, End))); }
-                    if (GodotObject.IsInstanceValid(muzzle))
+                    // the ki ball at his palms; from the shot on it is the beam's own
+                    float units = (16f + 46f * VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, 0f, 0.50f) + 26f * VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, Charge - 0.05f, Charge)) * (1f + 0.03f * Mathf.Sin(t * 45f));
+                    Vector2 held = palms(units);
+                    if (GodotObject.IsInstanceValid(ball))
                     {
-                        muzzle.GlobalPosition = hands + new Vector2(56f * side, -16f); muzzle.GlobalRotation = (body - hands).Angle();
-                        muzzle.GlobalScale = new Vector2(0.8f, 3.4f + charge) * thin * pulse;
-                        muzzle.Modulate = new Color(0.3f, 0.7f, 1f, t < End ? 0.95f * Math.Min(1f, charge * 2f) : 0f);
+                        ball.Visible = t >= 0.06f && t < Charge;
+                        VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Rays(ballPaint, t < Charge - 0.05f ? 1f : 0f);
+                        if (ball.Visible) { VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(ball, ballPaint, held, units * size, t, 1f, 1f); }
                     }
                     for (int i = 0; i < sparks.Count; i++)
                     {
@@ -232,12 +219,16 @@ namespace VegetaMod.VegetaCode.Cards.Token
                         float p = Win(t, go, go + 0.2f);
                         float ang = k * Mathf.Tau + 0.7f;
                         Vector2 d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
-                        s.GlobalPosition = front + d * (400f * (1f - EaseOut(p)) + 80f); s.GlobalRotation = ang; s.GlobalScale = new Vector2(3.6f, 0.16f);
+                        s.GlobalPosition = held + d * (400f * (1f - EaseOut(p)) + 80f); s.GlobalRotation = ang; s.GlobalScale = new Vector2(3.6f, 0.16f);
                         s.Modulate = new Color(0.8f, 0.95f, 1f, t < go || p >= 1f || t >= Charge ? 0f : 0.9f);
                     }
-                    // the beam out of the sphere (Limit Ultra style strips; half-height 290 px at the sphere growing to 620 at the head)
-                    float blen = front.DistanceTo(front.Lerp(far, fly));
-                    DrawBeamStrips(strips, t, front, dirBody, blen, 290f * pulse, (290f + 330f * fly) * pulse, StripTex * sy, beamOn ? thin : 0f);
+                    // the beam out of the ball (half-height 125 px at his palms growing to 620 at the far end)
+                    if (GodotObject.IsInstanceValid(beam))
+                    {
+                        beam.Visible = beamOn;
+                        float total = front.DistanceTo(far);
+                        if (beamOn) { VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Smooth(beam, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Blue, t, front, dirBody, Math.Max(total * fly, 1f), total, 620f, thin, 88f * size, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Hands); }
+                    }
                     // where the beam runs through the enemy: it flares (no round fireball - only the beam is fired)
                     float e = t - hit;
                     float boom = Win(e, 0f, 0.7f);

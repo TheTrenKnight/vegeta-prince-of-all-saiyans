@@ -42,6 +42,11 @@ namespace VegetaMod.VegetaCode.Cards
                 CardModel picked = await CardSelectCmd.FromChooseACardScreen(ctx, new List<CardModel> { healPick, revivePick }, card.Owner, false);
                 if (picked == revivePick)
                 {
+                    if (fallen.Creature == null || !fallen.Creature.IsDead) { fallen = DeadTeammate(card); }
+                }
+                VegetaMod.VegetaCode.Presentation.VegetaSupportPose.Restored(me, picked == revivePick && fallen != null ? fallen.Creature : null);
+                if (picked == revivePick && fallen != null)
+                {
                     Creature body = fallen.Creature;
                     decimal back = Math.Max(1m, Math.Floor(body.MaxHp * card.DynamicVars["RevivePercent"].BaseValue / 100m));
                     await CreatureCmd.Heal(body, back, true);
@@ -61,6 +66,10 @@ namespace VegetaMod.VegetaCode.Cards
                 if (pcs == null || fight == null || fallen.RunState == null) { return; }
                 if (pcs.DrawPile.Cards.Count + pcs.Hand.Cards.Count + pcs.DiscardPile.Cards.Count > 0) { return; }   // still has cards
                 VegetaBetaCompat.PopulateCombatState(fallen, fallen.RunState.Rng.Shuffle, fight);
+                foreach (CardModel dealt in new List<CardModel>(pcs.DrawPile.Cards))
+                {
+                    if (dealt is VegetaMod.VegetaCode.Cards.Uncommon.VegetaPowerfulOverhandStrike) { VegetaCardsSadisticOverhandApe.OverhandCombatStart(dealt); }
+                }
             }
             catch (Exception ex)
             {

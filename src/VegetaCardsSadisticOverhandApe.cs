@@ -31,7 +31,6 @@ namespace VegetaMod.VegetaCode.Cards
 		public static async Task Overhand(CardModel card, PlayerChoiceContext ctx, CardPlay play)
 		{
 			await DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue).FromVegetaCard(card, play).Targeting(play.Target)
-				.WithHitVfxNode((Func<Creature, Node2D>)VegetaCombatPresentation.CreatePowerfulOverhandStrikeHitVfx)
 				.Execute(ctx);
 		}
 
@@ -63,7 +62,7 @@ namespace VegetaMod.VegetaCode.Cards
 			int hits = (int)card.DynamicVars["Hits"].BaseValue;
 			await DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue).WithHitCount(hits).FromVegetaCard(card, play)
 				.TargetingAllOpponents(card.CombatState)
-				.WithHitFx("vfx/vfx_attack_blunt", (string)null, "blunt_attack.mp3")
+				.WithHitFx((string)null, (string)null, "blunt_attack.mp3")
 				.Execute(ctx);
 			Creature me = card.Owner.Creature;
 			if (me != null && me.IsAlive)

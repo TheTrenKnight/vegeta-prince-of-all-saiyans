@@ -28,27 +28,23 @@ namespace VegetaMod.VegetaCode.Cards.Token
     public class VegetaGogetaLimitUltraKamehameha : VegetaGogetaCard
     {
         public const string CardId = "VEGETAMOD-VEGETA_GOGETA_LIMIT_ULTRA_KAMEHAMEHA";
-        private const float Fire = 1.73f;
-        private const float Fly = 0.30f;
+        private const float Fire = 1.58f;
+        private const float Fly = 0.45f;
         private const float BeamEnd = 3.53f;
         private const float Length = 3.9f;
         public const float Hold = 3.12f;       // round 3: the longer charge
-        private const int Segs = 64;
-        private const float SegTex = 260f;     // one strip's width in the slice's pixels
-        private const float SliceW = 800f, SliceH = 1400f;
-        private const float RTip = 580f;       // the drawn beam's half-height at its tip, in sprite pixels
-        private const float RGrow = 3068f;     // how much taller the far end gets, in sprite pixels
+        private const float R1 = 3648f, Orb = 255f;   // the beam's half-height at its far end, the ball in front of his palms; in sprite pixels
         private const string FrameDir = "res://Vegeta/Images/Charui/";
 
         // the pictures Play loads (its 9 frames and the beam), for VegetaGogetaVisuals.WarmMoves
         internal static IEnumerable<string> PicturePaths()
         {
-            for (int i = 1; i <= 9; i++) { yield return FrameDir + "vegeta_combat_model_frame_gogeta_luk_" + i + ".png"; }
-            yield return FrameDir + "vegeta_gogeta_luk_beam.png";
+            yield return FrameDir + "vegeta_combat_model_frame_gogeta_luk_1.png";
+            yield return FrameDir + "vegeta_combat_model_frame_gogeta_luk_9.png";
         }
         private static readonly Color Pale = new Color(0.8f, 0.93f, 1f);
         private static readonly Color FloorC = new Color(0.42f, 0.44f, 0.52f);
-        private static Texture2D s_radial, s_ring;
+        private static Texture2D s_radial;
 
         public override bool HasStarCostX { get { return true; } }
 
@@ -110,40 +106,11 @@ namespace VegetaMod.VegetaCode.Cards.Token
 
         private static Task Wait(float secs) { return Cmd.CustomScaledWait(secs, secs, false, default(CancellationToken)); }
 
-        private static Vector2 Feet(int n)
-        {
-            switch (n)
-            {
-                case 1: return new Vector2(1139.8f, 2279.6f);
-                case 2: return new Vector2(1306.6f, 2279.6f);
-                case 3: return new Vector2(1299.7f, 2279.6f);
-                case 4: return new Vector2(1640.2f, 2279.6f);
-                case 5: return new Vector2(1334.4f, 2279.6f);
-                case 6: return new Vector2(1424.8f, 2196.2f);
-                case 7: return new Vector2(1028.6f, 2210.1f);
-                case 8: return new Vector2(1049.5f, 2154.5f);
-                default: return new Vector2(1056.4f, 2237.9f);
-            }
-        }
+        private static Vector2 Feet(int n) { return n == 1 ? new Vector2(1139.8f, 2279.6f) : new Vector2(1056.4f, 2237.9f); }
+        private static readonly Vector2 Cup = new Vector2(845.9f, 1500.6f);      // the ball in his cupped hands, picture 1
+        private static readonly Vector2 Palms = new Vector2(1850f, 1212f);   // the ball in front of his palms, picture 9
 
-        private static Vector2 Tip(int n)
-        {
-            return n == 7 ? new Vector2(3725.2f, 1217.3f) : new Vector2(3961.5f, 1232.3f);
-        }
-
-        private static int FrameAt(float t)
-        {
-            if (t < 0.30f) { return 1; }
-            if (t < 0.60f) { return 2; }
-            if (t < 0.90f) { return 3; }
-            if (t < 1.20f) { return 4; }
-            if (t < 1.58f) { return 5; }
-            if (t < 1.73f) { return 6; }
-            if (t < 1.88f) { return 7; }
-            if (t < BeamEnd) { return ((int)(t * 10f)) % 2 == 0 ? 8 : 7; }
-            if (t < 3.83f) { return 9; }
-            return 0;
-        }
+        private static int FrameAt(float t) { return t < Fire - 0.04f ? 1 : (t < 3.83f ? 9 : 0); }
 
         // ------------------------------------------------------------ helpers
         private static Gradient Ramp(Color start, Color end)
@@ -168,14 +135,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
             Gradient g = Ramp(new Color(1, 1, 1, 1), new Color(1, 1, 1, 0)); g.AddPoint(0.45f, new Color(1, 1, 1, 0.55f));
             s_radial = MakeTex(g, 128);
             return s_radial;
-        }
-
-        private static Texture2D RingTex()
-        {
-            if (s_ring != null) { return s_ring; }
-            Gradient g = Ramp(new Color(1, 1, 1, 0), new Color(1, 1, 1, 0)); g.AddPoint(0.62f, new Color(1, 1, 1, 0)); g.AddPoint(0.8f, new Color(1, 1, 1, 1));
-            s_ring = MakeTex(g, 256);
-            return s_ring;
         }
 
         // one shared additive material
@@ -208,15 +167,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Node layer = room == null ? null : room.CombatVfxContainer;
                 if (model == null || model.Texture == null || foeNode == null || layer == null) { return fallback; }
                 Texture2D[] frames = new Texture2D[10];
-                for (int i = 1; i <= 9; i++)
+                foreach (int i in new int[] { 1, 9 })
                 {
                     string path = FrameDir + "vegeta_combat_model_frame_gogeta_luk_" + i + ".png";
                     frames[i] = ResourceLoader.Exists(path, "") ? ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse) : null;
                     if (frames[i] == null) { return fallback; }
                 }
-                string slicePath = FrameDir + "vegeta_gogeta_luk_beam.png";
-                Texture2D slice = ResourceLoader.Exists(slicePath, "") ? ResourceLoader.Load<Texture2D>(slicePath, null, ResourceLoader.CacheMode.Reuse) : null;
-                if (slice == null) { return fallback; }
                 Rect2 rect = model.GetRect();
                 Vector2 feet = model.ToGlobal(new Vector2(rect.GetCenter().X, rect.End.Y));
                 Vector2 gs = model.GlobalScale;
@@ -225,12 +181,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 float side = body.X >= feet.X ? 1f : -1f;
                 Vector2 sc = new Vector2(sy * side, sy);
                 float u = sy / 0.088f;
-                Func<int, Vector2> tipAt = delegate (int n) { Vector2 f = Feet(n), p = Tip(n); return feet + new Vector2((p.X - f.X) * sc.X, (p.Y - f.Y) * sc.Y); };
-                Vector2 tip8 = tipAt(8);
+                Func<int, Vector2, Vector2> spot = delegate (int n, Vector2 p) { Vector2 f = Feet(n); return feet + new Vector2((p.X - f.X) * sc.X, (p.Y - f.Y) * sc.Y); };
+                Vector2 cup = spot(1, Cup), palms = spot(9, Palms);
                 float edge = side > 0 ? 1920f : 0f;
                 try { Rect2 vr = layer.GetViewport().GetVisibleRect(); edge = side > 0 ? vr.End.X : vr.Position.X; } catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaGogetaLimitUltraKamehameha"); }
                 float farX = edge + 600f * side;
-                float hit = Fire + Fly * Mathf.Sqrt(Math.Max(0f, (body.X - tip8.X) * side) / Math.Max(1f, (farX - tip8.X) * side));
+                float hit = Fire + Fly * Mathf.Sqrt(Math.Max(0f, (body.X - palms.X) * side) / Math.Max(1f, (farX - palms.X) * side));
 
                 List<Node2D> all = new List<Node2D>();
                 Func<Node2D, int, Node2D> put = delegate (Node2D n, int z) { n.ZIndex = z; layer.AddChildSafely(n); all.Add(n); return n; };
@@ -248,8 +204,8 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     Line2D b = new Line2D(); b.Width = 2f * u / 2f; b.DefaultColor = new Color(0.6f, 0.85f, 1f, 0); b.Material = Additive();
                     put(a, 26); put(b, 27); cracks.Add(new Line2D[] { a, b });
                 }
-                List<Sprite2D> ripples = new List<Sprite2D>();
-                for (int i = 0; i < 4; i++) { ripples.Add(add(RingTex(), true, new Color(0.6f, 0.85f, 1f, 0), 27)); }
+                VegetaMod.VegetaCode.Presentation.VegetaKiPen ripples = new VegetaMod.VegetaCode.Presentation.VegetaKiPen(layer, "VegetaKiFloorRings", 27);
+                all.Add(ripples.Root);
                 List<Polygon2D> chunks = new List<Polygon2D>();
                 List<Vector2[]> shapes = new List<Vector2[]>();
                 for (int i = 0; i < 12; i++)
@@ -267,14 +223,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 }
                 List<Sprite2D> dust = new List<Sprite2D>();
                 for (int i = 0; i < 8; i++) { dust.Add(add(Radial(), false, new Color(0.62f, 0.6f, 0.62f, 0), 28)); }
+                Node2D kiBack = put(new Node2D(), 29), kiFront = put(new Node2D(), 31), beam = put(new Node2D(), 32);
+                VegetaMod.VegetaCode.Presentation.VegetaGogetaCharge gather = new VegetaMod.VegetaCode.Presentation.VegetaGogetaCharge(kiBack, kiFront);
                 Sprite2D actor = new Sprite2D(); actor.Centered = false; put(actor, 30);
-                List<Sprite2D> segs = new List<Sprite2D>();
-                for (int i = 0; i < Segs; i++)
-                {
-                    Sprite2D s = new Sprite2D(); s.Texture = slice; s.RegionEnabled = true; s.TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled; s.Modulate = new Color(1, 1, 1, 0);
-                    segs.Add((Sprite2D)put(s, 31));
-                }
-                Sprite2D headGlow = add(Radial(), true, new Color(Pale.R, Pale.G, Pale.B, 0), 32);
+                ShaderMaterial ballPaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(VegetaMod.VegetaCode.Presentation.VegetaKiBall.Blue, 1f);
+                Sprite2D ball = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegetaGogetaKiBall", ballPaint);
+                put(ball, 32);
                 Sprite2D flare = add(Radial(), true, new Color(Pale.R, Pale.G, Pale.B, 0), 33);
                 List<Sprite2D> bands = new List<Sprite2D>();
                 for (int i = 0; i < 3; i++) { bands.Add(add(Radial(), true, new Color(0.85f, 0.95f, 1f, 0), 33)); }
@@ -320,14 +274,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
                         if (GodotObject.IsInstanceValid(a)) { a.Points = pts; a.DefaultColor = new Color(0.12f, 0.1f, 0.12f, on ? 0.9f * buckle : 0f); }
                         if (GodotObject.IsInstanceValid(b)) { b.Points = pts; b.DefaultColor = new Color(0.6f, 0.85f, 1f, on ? (0.5f + 0.4f * Mathf.Sin(t * 30f + i)) * buckle : 0f); }
                     }
-                    for (int i = 0; i < ripples.Count; i++)
-                    {
-                        Sprite2D r = ripples[i];
-                        if (!GodotObject.IsInstanceValid(r)) { continue; }
-                        float ph = t * 1.6f + i * 0.25f; ph -= Mathf.Floor(ph);
-                        r.GlobalPosition = feet; r.GlobalScale = new Vector2(1f, 0.18f) * u * Mathf.Lerp(0.4f, 3.4f, ph);
-                        r.Modulate = new Color(0.6f, 0.85f, 1f, t < 0.28f || t > 1.63f ? 0f : 0.5f * (1f - ph) * charge);
-                    }
+                    if (ripples.Alive) { VegetaMod.VegetaCode.Presentation.VegetaKiGogetaFx.ChargeRings(ripples, feet, u / 2f, t, rt); }
                     float blast = EaseIn(Win(t, Fire, Fire + 0.45f));
                     for (int i = 0; i < chunks.Count; i++)
                     {
@@ -362,37 +309,23 @@ namespace VegetaMod.VegetaCode.Cards.Token
                         lastRumble[0] = rt;
                         game.ScreenShake(t > 1.0f ? ShakeStrength.Medium : ShakeStrength.Weak, ShakeDuration.Short, 180f);
                     }
-                    float fly = EaseIn(Win(t, Fire, Fire + Fly));
-                    bool beamOn = t >= Fire && t < BeamEnd;
-                    float gone = 1f - Win(t, BeamEnd - 0.25f, BeamEnd);
-                    float pulse = 1f + 0.05f * Mathf.Sin(t * 22f);
-                    Vector2 tip = tipAt(fi == 7 ? 7 : 8);
-                    float total = Math.Max(1f, (farX - tip.X) * side);
-                    float blen = total * fly;
-                    float segW = SegTex * sy;
-                    float scroll = t * 2600f; scroll -= Mathf.Floor(scroll / SliceW) * SliceW;
-                    bool flip = ((int)(t * 10f)) % 2 == 0;
-                    for (int i = 0; i < segs.Count; i++)
+                    // ---- the ki he gathers: his aura flaring, ribbons round him, strands of ki into the ball in his hands (it moves in real time, the charge is stretched)
+                    float gathered = 52f + 60f * VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, 0f, 1.30f);
+                    if (GodotObject.IsInstanceValid(kiBack) && GodotObject.IsInstanceValid(kiFront)) { gather.Set(feet, side, sy / 0.176f, t, rt, (Cup - Feet(1)) * 0.176f, gathered * 0.176f, actor); }
+                    if (GodotObject.IsInstanceValid(ball))
                     {
-                        Sprite2D s = segs[i];
-                        if (!GodotObject.IsInstanceValid(s)) { continue; }
-                        float x0 = i * segW;
-                        if (!beamOn || x0 > blen) { s.Modulate = new Color(1, 1, 1, 0); continue; }
-                        float k = x0 / total;
-                        float r = (RTip + RGrow * Mathf.Pow(k, 1.3f) * fly) * pulse;
-                        float rx = SliceW - scroll + i * SegTex; rx -= Mathf.Floor(rx / SliceW) * SliceW;
-                        s.RegionRect = new Rect2(rx, 0, SegTex, SliceH);
-                        s.GlobalPosition = tip + new Vector2((x0 + segW / 2f) * side, 0);
-                        s.GlobalScale = new Vector2(sy * 1.04f * side, sy * (r / RTip) * (flip ? -1f : 1f));
-                        float a = x0 + segW < blen ? 1f : Mathf.Clamp((blen - x0) / segW, 0f, 1f);
-                        s.Modulate = new Color(1, 1, 1, a * gone);
+                        ball.Visible = t < Fire;
+                        VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Rays(ballPaint, t < Fire - 0.04f ? 1f : 0f);
+                        if (ball.Visible) { VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(ball, ballPaint, cup.Lerp(palms, VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, Fire - 0.04f, Fire)), (gathered + (Orb - 112f) * VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, Fire - 0.04f, Fire)) * sy * (1f + 0.03f * Mathf.Sin(rt * 45f)), rt, 1f, 1f); }
                     }
-                    Vector2 head = tip + new Vector2(blen * side, 0);
-                    if (GodotObject.IsInstanceValid(headGlow))
+                    // ---- the beam
+                    float fly = EaseIn(Win(t, Fire, Fire + Fly));
+                    float gone = 1f - Win(t, BeamEnd - 0.25f, BeamEnd);
+                    if (GodotObject.IsInstanceValid(beam))
                     {
-                        float rh = (RTip + RGrow * fly) * sy;
-                        headGlow.GlobalPosition = head; headGlow.GlobalScale = new Vector2(1.6f, 2.4f) * (rh / 110f);
-                        headGlow.Modulate = new Color(Pale.R, Pale.G, Pale.B, beamOn && fly < 1f ? 0.8f : 0f);
+                        beam.Visible = t >= Fire && t < BeamEnd;
+                        float total = Math.Max(1f, (farX - palms.X) * side);
+                        if (beam.Visible) { VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Smooth(beam, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Blue, t, palms, new Vector2(side, 0f), Math.Max(total * fly, 1f), total, R1 * sy, gone, Orb * sy, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Hands); }
                     }
                     // ---- the hit
                     float e = t - hit;

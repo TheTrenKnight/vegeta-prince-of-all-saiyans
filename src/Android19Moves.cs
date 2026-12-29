@@ -36,15 +36,53 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
         public const string StandingPath = Dir + ".png";
         private const float CanvasW = 950f, CanvasH = 1100f, GemX = 327.2f, GemY = 457.6f;
         public static readonly Color Ki = new Color(1f, 0.82f, 0.25f);
-        private static readonly Color GemRed = new Color(0.95f, 0.12f, 0.1f);
-        private static readonly Color MoteStart = new Color(1f, 0.55f, 0.1f);
         public const float PunchStrike = 0.46f, DrainStrike = 0.32f, DrainHold = 1.80f, LifeforceStrike = 0.32f, LifeforceUp = 0.95f;
         // the palm gem in the palm-up frame (android19_drain_2) on the 950x1100 canvas
         private const float Gem2X = 266.3f, Gem2Y = 517.6f;
         // the palm of the Ki Volley fire frame (android19_ki_2) on the 950x1100 canvas: the ki bolts start here
-        private const float PalmX = 40f, PalmY = 290f;
-        private static readonly Color KiCore = new Color(1f, 0.96f, 0.75f);
+        private const float PalmX = 40f, PalmY = 290f, BallSize = 19f;
         private static readonly Dictionary<ulong, int> s_run = new Dictionary<ulong, int>();
+
+        internal static void ForgetSprites() { foreach (ulong id in new List<ulong>(s_run.Keys)) { if (!GodotObject.IsInstanceIdValid(id)) { s_run.Remove(id); } } }
+
+        // where his model stood before the slide or lunge that is running
+        private static readonly Dictionary<ulong, Vector2> s_home = new Dictionary<ulong, Vector2>();
+
+        private static async Task HealWhereHeStands(Creature me, int amount)
+        {
+            Vector2 off = Vector2.Zero;
+            List<Node> places = new List<Node>();
+            HashSet<ulong> before = new HashSet<ulong>();
+            try
+            {
+                Node2D root = VegetaCellStage.ModelRoot(me);
+                Vector2 home;
+                if (root != null && s_home.TryGetValue(root.GetInstanceId(), out home)) { off = root.GlobalPosition - home; }
+                Node a = me.GetVfxContainer(), b = NCombatRoom.Instance == null ? null : NCombatRoom.Instance.CombatVfxContainer;
+                if (a != null) { places.Add(a); }
+                if (b != null && b != a) { places.Add(b); }
+                foreach (Node place in places) { foreach (Node n in place.GetChildren()) { before.Add(n.GetInstanceId()); } }
+            }
+            catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+            Task heal = CreatureCmd.Heal(me, (decimal)amount, true);
+            try
+            {
+                if (off.LengthSquared() > 1f)
+                {
+                    foreach (Node place in places)
+                    {
+                        foreach (Node n in place.GetChildren())
+                        {
+                            if (before.Contains(n.GetInstanceId())) { continue; }
+                            if (n is Node2D flat) { flat.GlobalPosition += off; }
+                            else if (n is Control box) { box.GlobalPosition += off; }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+            await heal;
+        }
 
         // ---------------- moves
 
@@ -53,10 +91,10 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             Creature me = self.Creature;
             float due = Lunge(me, "punch", 5, Times(0f, 0.10f, 0.28f, 0.38f, 0.46f, 0.80f), 0.28f, 0.46f, 0.80f);
             Android19Voice.PunchShout(me);
+            VegetaKiSfx.Play(me, "android19_punch");
             if (due > 0f) { await Cmd.CustomScaledWait(due, due, false, default(CancellationToken)); }
-            VegetaKiSfx.Play(me, "gogeta_drive_hit");
             AttackCommand hit = await DamageCmd.Attack((decimal)Android19.PunchDamage).FromMonster(self).WithNoAttackerAnim()
-                .WithHitFx("vfx/vfx_attack_blunt", null, null)
+                .WithHitFx(null, null, null)
                 .WithHitVfxNode(VegetaFxKi.HitMaker(KiHitStyle.Fist, 1.1f, Ki, -1f))
                 .Execute(null);
             // heals half the damage that got past Block (rounded down)
@@ -65,7 +103,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             {
                 me.GetPower<Android19AbsorberPower>()?.FlashNow();
                 PulseGold(me);
-                await CreatureCmd.Heal(me, (decimal)heal, true);
+                await HealWhereHeStands(me, heal);
             }
         }
 
@@ -80,14 +118,17 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             }
             Android19Voice.Say(me, "ki_volley_line");
             VegetaKiSfx.Play(me, "android19_ki_volley");
-            Creature prey = null;
-            foreach (Creature t in targets) { if (t != null && t.IsPlayer && t.IsAlive) { prey = t; break; } }
-            try { if (s != null && prey != null) { VolleyFx(s, prey); } }
-            catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+            bool first = true;
+            foreach (Creature t in targets)
+            {
+                if (s == null || t == null || !t.IsPlayer || !t.IsAlive) { continue; }
+                try { VolleyFx(s, t, first); first = false; }
+                catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+            }
             // the first bolt leaves at 0.35 and lands 0.24 s later
             await Cmd.CustomScaledWait(0.59f, 0.59f, false, default(CancellationToken));
             await DamageCmd.Attack((decimal)Android19.VolleyDamage).WithHitCount(Android19.VolleyHits).FromMonster(self).WithNoAttackerAnim()
-                .WithHitFx("vfx/vfx_attack_blunt", null, null)
+                .WithHitFx(null, null, null)
                 .Execute(null);
         }
 
@@ -102,23 +143,24 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
                 SlideToPrey(me, 0.12f, 0.24f, DrainHold, DrainHold + 0.20f);
             }
             Android19Voice.Say(me, "drain");
-            VegetaKiSfx.Play(me, "cell_tail_drain");
+            VegetaKiSfx.Play(me, "android19_absorption");
             await Cmd.CustomScaledWait(DrainStrike, DrainStrike, false, default(CancellationToken));
             // the drain motes leave the players at the strike
             try
             {
+                bool first = true;   // one palm gem, however many players he drains
                 foreach (Creature t in targets)
                 {
                     if (t != null && t.IsPlayer && t.IsAlive)
                     {
-                        DrainFx(me, t);
-                        if (s != null) { DrainStream(me, s, t, DrainHold - DrainStrike - 0.3f, 0.3f); }
+                        DrainFx(me, t, first);
+                        first = false;
                     }
                 }
             }
             catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
             AttackCommand hit = await DamageCmd.Attack((decimal)Android19.DrainDamage).FromMonster(self).WithNoAttackerAnim()
-                .WithHitFx("vfx/vfx_attack_blunt", null, null)
+                .WithHitFx(null, null, null)
                 .Execute(null);
             List<Creature> hitPlayers = new List<Creature>();
             int drained = Unblocked(hit, hitPlayers);
@@ -126,7 +168,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             if (drained > 0 && me.IsAlive)
             {
                 absorber?.FlashNow();
-                await CreatureCmd.Heal(me, (decimal)drained, true);
+                await HealWhereHeStands(me, drained);
             }
             // takes up to 1 Ki from each Vegeta it hit (Ki = the game's Stars)
             foreach (Creature p in hitPlayers)
@@ -150,15 +192,15 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             if (s != null && f != null)
             {
                 Play(s, new Texture2D[] { f[0], f[1], f[1], f[1], f[0] }, Times(0f, 0.12f, LifeforceUp, LifeforceUp, LifeforceUp, LifeforceUp + 0.10f));
-                try { GatherFx(s, 32, 0.12f, 0.35f); } catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+                try { GatherFx(s); } catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
             }
             VegetaKiSfx.Play(me, "android19_steal_lifeforce");
             await Cmd.CustomScaledWait(LifeforceStrike, LifeforceStrike, false, default(CancellationToken));
             await DamageCmd.Attack((decimal)Android19.LifeforceDamage).FromMonster(self).WithNoAttackerAnim()
-                .WithHitFx("vfx/vfx_attack_blunt", null, null)
+                .WithHitFx(null, null, null)
                 .WithHitVfxNode(VegetaFxKi.HitMaker(KiHitStyle.Fist, 0.8f, Ki, -1f))
                 .Execute(null);
-            Android19Voice.Say(me, "lifeforce");
+            if (me.IsAlive) { Android19Voice.Say(me, "lifeforce"); }
             float rest = LifeforceUp + 0.10f - LifeforceStrike - 0.25f;
             if (rest > 0f) { await Cmd.CustomScaledWait(rest, rest, false, default(CancellationToken)); }
             PulseGold(me);
@@ -170,8 +212,17 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
         {
             Creature me = self.Creature;
             Android19Voice.Say(me, "surge");
-            VegetaKiSfx.Play(me, "cell_solar_charge");
-            CellVfxKit.PlayTransformFlash(me, Ki);
+            VegetaKiSfx.Play(me, "android19_surge");
+            bool aura = false;
+            try
+            {
+                Sprite2D s = VegetaCellStage.ModelSprite(me);
+                NCombatRoom room = NCombatRoom.Instance;
+                aura = room != null && VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Surge19(room.CombatVfxContainer, s, room.GetCreatureNode(me), delegate { return CanvasWorld(s, 481.5f, 1087f); },
+                    delegate { StrengthPower p = me.GetPower<StrengthPower>(); return p != null && p.Amount > 0; }, delegate { return me.IsDead || s.HasMeta(Fallen); });
+            }
+            catch (Exception ex) { VegetaLog.Caught(ex, "Android19Moves"); }
+            if (!aura) { CellVfxKit.PlayTransformFlash(me, Ki); }
             await Cmd.CustomScaledWait(0.35f, 0.35f, false, default(CancellationToken));
             await VegetaPowerCmd.Apply<StrengthPower>(me, (decimal)Android19.SurgeStrength, me, null, false);
             await CreatureCmd.GainBlock(me, (decimal)Android19.SurgeBlock, (ValueProp)8, null, false);
@@ -223,6 +274,34 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] hurt pose failed: " + ex.Message); }
         }
 
+        public const float FallSeconds = 0.8f;
+        private const string Fallen = "vegeta_a19_fallen";
+
+        public static void Fall(Creature me)
+        {
+            try
+            {
+                Sprite2D s = VegetaCellStage.ModelSprite(me);
+                Texture2D[] h = Frames("hurt", 2), f = Frames("death", 4);
+                if (s == null || h == null || f == null || s.HasMeta(Fallen)) { return; }
+                Play(s, new Texture2D[] { h[0], f[0], f[1], f[2], f[3] }, Times(0f, 0.12f, 0.23f, 0.33f, 0.39f, 30f));
+                s.SetMeta(Fallen, true);   // nothing takes his picture from here on
+                bool landed = false;
+                Tween tw = s.CreateTween();
+                tw.TweenMethod(Callable.From<float>(delegate (float t)
+                {
+                    if (!landed && t >= 0.33f) { landed = true; VegetaKiSfx.PlayFree("android19_fall"); }
+                }), 0f, 4f, 4f);
+                tw.TweenCallback(Callable.From(new Action(delegate
+                {
+                    if (!GodotObject.IsInstanceValid(s) || me == null || !me.IsAlive) { return; }
+                    s.RemoveMeta(Fallen);
+                    Play(s, new Texture2D[] { h[1], h[1], h[1], h[1], h[1] }, Times(0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f));
+                })));
+            }
+            catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] fall failed: " + ex.Message); }
+        }
+
         // ---------------- poses
 
         private static float[] Times(float a, float b, float c, float d, float e, float f)
@@ -249,7 +328,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
 
         private static void Play(Sprite2D s, Texture2D[] frames, float[] starts)
         {
-            if (s == null || frames == null) { return; }
+            if (s == null || frames == null || s.HasMeta(Fallen)) { return; }
             Texture2D stand = Standing();
             if (stand == null) { return; }
             ulong id = s.GetInstanceId();
@@ -285,6 +364,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
                 NCreature pn = room == null || prey == null ? null : room.GetCreatureNode(prey);
                 if (s == null || root == null || pn == null) { return false; }
                 Vector2 home = root.GlobalPosition;
+                s_home[root.GetInstanceId()] = home;
                 float h = CanvasH * Math.Abs(s.GlobalScale.Y);
                 float side = pn.VfxSpawnPosition.X < home.X ? -1f : 1f;
                 float dx = (pn.VfxSpawnPosition.X - side * 0.85f * h) - home.X;
@@ -299,95 +379,18 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
                     else if (t >= holdTo && t < outB) { float a = (t - holdTo) / (outB - holdTo); k = (1f - a) * (1f - a); }
                     root.GlobalPosition = new Vector2(home.X + dx * k, home.Y);
                 }), 0f, outB, outB);
-                tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(root)) { root.GlobalPosition = home; } })));
+                tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(root)) { root.GlobalPosition = home; s_home.Remove(root.GetInstanceId()); } })));
                 return true;
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] slide failed: " + ex.Message); return false; }
         }
 
-        private static void DrainStream(Creature me, Sprite2D s, Creature prey, float seconds, float delay)
+        private static void GatherFx(Sprite2D s)
         {
             Node layer = s.GetParent();
             if (layer == null) { return; }
-            Node2D holder = new Node2D { Name = "A19DrainStream" };
-            layer.AddChild(holder, false, Node.InternalMode.Disabled);
-            Tween tw = holder.CreateTween();
-            if (delay > 0f) { tw.TweenInterval(delay); }
-            int n = Math.Max(1, (int)(seconds / 0.3f));
-            for (int i = 0; i < n; i++)
-            {
-                int k = i;
-                if (k > 0) { tw.TweenInterval(0.3f); }
-                tw.TweenCallback(Callable.From(new Action(delegate
-                {
-                    if (!GodotObject.IsInstanceValid(s) || !me.IsAlive || prey == null || !prey.IsAlive) { return; }
-                    Motes(me, prey, GemWorld(s), 4, k % 3 == 2, null);
-                })));
-            }
-            tw.TweenInterval(0.8f);
-            tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(holder)) { holder.QueueFree(); } })));
-        }
-
-        private static void GatherFx(Sprite2D s, int count, float start, float spread)
-        {
-            Node layer = s.GetParent();
-            if (layer == null) { return; }
-            Node2D holder = new Node2D { Name = "A19Gather" };
-            layer.AddChild(holder, false, Node.InternalMode.Disabled);
-            Tween tw = holder.CreateTween();
-            tw.TweenInterval(start);
-            tw.TweenCallback(Callable.From(new Action(delegate
-            {
-                if (!GodotObject.IsInstanceValid(s) || !GodotObject.IsInstanceValid(layer)) { return; }
-                Vector2 c = CanvasWorld(s, Gem2X, Gem2Y);
-                float r0 = 0.34f * CanvasH * Math.Abs(s.GlobalScale.Y);
-                Random rnd = new Random();
-                float last = 0f;
-                for (int i = 0; i < count; i++)
-                {
-                    float a0 = (float)(rnd.NextDouble() * Math.PI * 2.0);
-                    float r1 = r0 * (0.45f + 0.55f * (float)rnd.NextDouble());
-                    float curl = (rnd.Next(2) == 0 ? -1f : 1f) * (0.35f + 0.5f * (float)rnd.NextDouble());
-                    float size = 0.08f + 0.16f * (float)rnd.NextDouble();
-                    float delay = spread * (float)rnd.NextDouble();
-                    float fly = 0.28f + 0.14f * (float)rnd.NextDouble();
-                    last = Math.Max(last, delay + fly);
-                    Sprite2D orb = Glow(layer, c, size, Ki, false);
-                    Sprite2D halo = Glow(layer, c, size * 1.7f, Ki, true);
-                    orb.Modulate = new Color(Ki.R, Ki.G, Ki.B, 0f); halo.Modulate = new Color(Ki.R, Ki.G, Ki.B, 0f);
-                    Tween t = orb.CreateTween();
-                    t.TweenInterval(delay);
-                    t.TweenMethod(Callable.From<float>(delegate (float u)
-                    {
-                        if (!GodotObject.IsInstanceValid(orb)) { return; }
-                        float k = u * u;   // pulled in faster and faster
-                        float r = r1 * (1f - k);
-                        float ang = a0 + curl * k;
-                        Vector2 p = c + new Vector2((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r * 0.8f);
-                        float sc = size * (1f - 0.45f * k);
-                        Color col = Ki.Lerp(GemRed, k);
-                        float al = u < 0.15f ? u / 0.15f : 1f;
-                        orb.GlobalPosition = p; orb.GlobalScale = new Vector2(sc, sc); orb.Modulate = new Color(col.R, col.G, col.B, al);
-                        if (GodotObject.IsInstanceValid(halo)) { halo.GlobalPosition = p; halo.GlobalScale = new Vector2(sc * 1.7f, sc * 1.7f); halo.Modulate = new Color(Ki.R, Ki.G, Ki.B, 0.5f * al); }
-                    }), 0f, 1f, fly);
-                    t.TweenCallback(Callable.From(new Action(delegate
-                    {
-                        if (GodotObject.IsInstanceValid(orb)) { orb.QueueFree(); }
-                        if (GodotObject.IsInstanceValid(halo)) { halo.QueueFree(); }
-                    })));
-                }
-                Sprite2D gem = Glow(layer, c, 0.08f, GemRed, false);
-                gem.Modulate = new Color(GemRed.R, GemRed.G, GemRed.B, 0f);
-                Tween gt = gem.CreateTween();
-                gt.TweenInterval(Math.Max(0.05f, last - 0.12f));
-                gt.TweenProperty(gem, "modulate:a", 0.95f, 0.08);
-                gt.Parallel().TweenProperty(gem, "global_scale", new Vector2(0.5f, 0.5f), 0.18).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-                gt.TweenInterval(0.2f);
-                gt.TweenProperty(gem, "modulate:a", 0f, 0.2);
-                gt.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(gem)) { gem.QueueFree(); } })));
-            })));
-            tw.TweenInterval(spread + 1.5f);
-            tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(holder)) { holder.QueueFree(); } })));
+            Vector2 last = CanvasWorld(s, Gem2X, Gem2Y);
+            Android19Ki.Gather(layer, delegate { if (GodotObject.IsInstanceValid(s) && s.IsInsideTree()) { last = CanvasWorld(s, Gem2X, Gem2Y); } return last; }, 0.34f * CanvasH * Math.Abs(s.GlobalScale.Y));
         }
 
         // a move's frames plus the lunge toward the first living player and back (Cell Jr.'s Rush dash, shorter)
@@ -406,6 +409,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
                 NCreature pn = room == null || prey == null ? null : room.GetCreatureNode(prey);
                 if (root == null || pn == null) { return inB; }
                 Vector2 home = root.GlobalPosition;
+                s_home[root.GetInstanceId()] = home;
                 float h = CanvasH * Math.Abs(s.GlobalScale.Y);
                 float side = pn.VfxSpawnPosition.X < home.X ? -1f : 1f;
                 float dx = (pn.VfxSpawnPosition.X - side * 0.85f * h) - home.X;
@@ -420,7 +424,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
                     else if (t >= inB + 0.06f && t < outB) { float a = (t - inB - 0.06f) / (outB - inB - 0.06f); k = (1f - a) * (1f - a); }
                     root.GlobalPosition = new Vector2(home.X + dx * k, home.Y);
                 }), 0f, outB, outB);
-                tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(root)) { root.GlobalPosition = home; } })));
+                tw.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(root)) { root.GlobalPosition = home; s_home.Remove(root.GetInstanceId()); } })));
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] " + move + " pose failed: " + ex.Message); }
             return inB;
@@ -455,7 +459,7 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] gold pulse failed: " + ex.Message); }
         }
 
-        private static void VolleyFx(Sprite2D s, Creature prey)
+        private static void VolleyFx(Sprite2D s, Creature prey, bool palm)
         {
             NCombatRoom room = NCombatRoom.Instance;
             NCreature pn = room == null ? null : room.GetCreatureNode(prey);
@@ -464,6 +468,10 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             Vector2 to = pn.VfxSpawnPosition;
             Node2D holder = new Node2D { Name = "A19KiVolley" };
             layer.AddChild(holder, false, Node.InternalMode.Disabled);
+            // the first ball gathers in his palm before it flies
+            if (palm) { VegetaKiBall.Alone(layer, VegetaKiBall.Gold, 0.35f, 31,
+                delegate (float t) { return GodotObject.IsInstanceValid(s) && s.IsInsideTree() ? CanvasWorld(s, PalmX - 12f, PalmY) : Vector2.Zero; },
+                delegate (float t) { return GodotObject.IsInstanceValid(s) && s.IsInsideTree() && t >= 0.30f ? BallSize * (0.5f + 0.5f * VegetaKiBall.Rise(t, 0.30f, 0.35f)) : 0f; }); }
             Tween tw = holder.CreateTween();
             for (int i = 0; i < Android19.VolleyHits; i++)
             {
@@ -481,32 +489,24 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
 
         private static void KiBall(Node layer, Vector2 from, Vector2 to, int k)
         {
-            Sprite2D halo = Glow(layer, from, 0.9f, Ki, true);
-            Sprite2D ball = Glow(layer, from, 0.42f, Ki, false);
-            Sprite2D core = Glow(layer, from, 0.22f, KiCore, false);
+            ShaderMaterial paint = VegetaChargeOrb.Paint(VegetaKiBall.Gold, 1f);
+            Sprite2D ball = VegetaChargeOrb.Make("A19KiBall", paint);
+            ball.ZIndex = 31;
+            layer.AddChild(ball, false, Node.InternalMode.Disabled);
             Vector2 ctrl = (from + to) / 2f + new Vector2(0f, k % 2 == 0 ? -40f : 25f);
             Tween t = ball.CreateTween();
             t.TweenMethod(Callable.From<float>(delegate (float u)
             {
                 Vector2 p = from.Lerp(ctrl, u).Lerp(ctrl.Lerp(to, u), u);
-                foreach (Sprite2D g in new Sprite2D[] { halo, ball, core }) { if (GodotObject.IsInstanceValid(g)) { g.GlobalPosition = p; } }
+                if (GodotObject.IsInstanceValid(ball) && ball.IsInsideTree()) { ball.Visible = true; VegetaChargeOrb.Place(ball, paint, p, BallSize, u * 0.24f + k, 1f, 1f); }
             }), 0f, 1f, 0.24);
             t.TweenCallback(Callable.From(new Action(delegate
             {
-                foreach (Sprite2D g in new Sprite2D[] { halo, ball, core }) { if (GodotObject.IsInstanceValid(g)) { g.QueueFree(); } }
+                if (GodotObject.IsInstanceValid(ball)) { ball.QueueFree(); }
                 try
                 {
                     if (!GodotObject.IsInstanceValid(layer)) { return; }
-                    Node2D at = VegetaCellSparks.NewHolder(layer, to, "A19KiBurst", 31);
-                    VegetaCellSparks.SpawnBoltImpact(at, KiCore, Ki, 1.0f);
-                    Sprite2D flash = Glow(layer, to, 0.35f, Ki, false);
-                    Tween ft = flash.CreateTween();
-                    ft.TweenProperty(flash, "global_scale", new Vector2(0.9f, 0.9f), 0.14).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-                    ft.Parallel().TweenProperty(flash, "modulate:a", 0f, 0.22);
-                    ft.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(flash)) { flash.QueueFree(); } })));
-                    Tween at2 = at.CreateTween();
-                    at2.TweenInterval(1.0f);
-                    at2.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(at)) { at.QueueFree(); } })));
+                    Android19Ki.Landing(layer, to, k);
                 }
                 catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] ki burst failed: " + ex.Message); }
             })));
@@ -519,86 +519,39 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             NCombatRoom room = NCombatRoom.Instance;
             NCreature mine = room == null ? null : room.GetCreatureNode(me);
             if (s == null || mine == null) { return; }
-            Motes(me, from, mine.VfxSpawnPosition, 6, false, "his body");
+            Vector2 body = mine.VfxSpawnPosition;
+            Motes(me, from, delegate { return body; }, 6, 0, 0f, false, "his body");
             PulseGold(me);
         }
 
-        private static void DrainFx(Creature me, Creature from)
+        // Energy Absorption, from the strike on: a burst of 10 bits, then 4 more every 0.3 s until his hand drops; the palm gem takes them in
+        private static void DrainFx(Creature me, Creature from, bool gem)
         {
             Sprite2D s = VegetaCellStage.ModelSprite(me);
             if (s == null) { return; }
-            Motes(me, from, GemWorld(s), 10, true, "the palm gem");
+            Vector2 last = GemWorld(s);
+            Motes(me, from, delegate { if (GodotObject.IsInstanceValid(s) && s.IsInsideTree()) { last = GemWorld(s); } return last; }, 10, 4, DrainHold - DrainStrike - 0.3f, gem, "the palm gem");
+            Tween st = s.CreateTween();
+            st.TweenInterval(0.5f);
+            st.TweenProperty(s, "modulate", new Color(1.35f, 1.25f, 0.85f), 0.18);
+            st.TweenProperty(s, "modulate", Colors.White, 0.22);
         }
 
-        // drain motes from a player to a point on him; gemFlare = the red palm gem flares when they arrive; where = the log line's target
-        // (null: no log line, for Steal Lifeforce's stream of small bursts)
-        private static void Motes(Creature me, Creature from, Vector2 b, int count, bool gemFlare, string where)
+        // stolen ki from a player to a point on him; where = the log line's target
+        private static void Motes(Creature me, Creature from, Func<Vector2> to, int first, int then, float seconds, bool gem, string where)
         {
             try
             {
                 NCombatRoom room = NCombatRoom.Instance;
                 Sprite2D s = VegetaCellStage.ModelSprite(me);
                 NCreature pn = room == null || from == null ? null : room.GetCreatureNode(from);
-                if (room == null || s == null || pn == null) { return; }
-                Node layer = s.GetParent();
-                if (layer == null) { return; }
+                Node layer = s == null ? null : s.GetParent();
+                if (pn == null || layer == null) { return; }
                 Vector2 a = pn.VfxSpawnPosition;
-                if (where != null) GD.Print("[Vegeta][Android19] drain fx: from " + a + " to " + where + " at " + b + " (sprite at " + s.GlobalPosition + ", scale " + s.GlobalScale + ")");
-                Vector2 ctrl = (a + b) / 2f + new Vector2(0f, -200f);
-                for (int i = 0; i < count; i++)
-                {
-                    int k = i;
-                    Sprite2D orb = Glow(layer, a, 0.3f, MoteStart, false);
-                    Sprite2D halo = Glow(layer, a, 0.45f, Ki, true);
-                    Tween t = orb.CreateTween();
-                    t.TweenInterval(0.03f * k);
-                    t.TweenMethod(Callable.From<float>(delegate (float u)
-                    {
-                        if (!GodotObject.IsInstanceValid(orb)) { return; }
-                        Vector2 p = a.Lerp(ctrl, u).Lerp(ctrl.Lerp(b, u), u) + new Vector2(0f, (float)Math.Sin(u * Math.PI * 2.0 + k) * 14f);
-                        float sc = 0.3f - 0.12f * u;
-                        Color c = MoteStart.Lerp(GemRed, u);
-                        float al = u < 1f ? 1f : 0f;
-                        orb.GlobalPosition = p; orb.GlobalScale = new Vector2(sc, sc); orb.Modulate = new Color(c.R, c.G, c.B, al);
-                        if (GodotObject.IsInstanceValid(halo)) { halo.GlobalPosition = p; halo.GlobalScale = new Vector2(sc * 1.5f, sc * 1.5f); halo.Modulate = new Color(Ki.R, Ki.G, Ki.B, 0.6f * al); }
-                    }), 0f, 1f, 0.45);
-                    t.TweenCallback(Callable.From(new Action(delegate
-                    {
-                        if (GodotObject.IsInstanceValid(orb)) { orb.QueueFree(); }
-                        if (GodotObject.IsInstanceValid(halo)) { halo.QueueFree(); }
-                    })));
-                }
-                if (!gemFlare) { return; }
-                // the gem flares red when the motes arrive, then a soft gold pulse
-                Sprite2D gem = Glow(layer, b, 0.08f, GemRed, false);
-                gem.Modulate = new Color(GemRed.R, GemRed.G, GemRed.B, 0f);
-                Tween gt = gem.CreateTween();
-                gt.TweenInterval(0.42f);
-                gt.TweenProperty(gem, "modulate:a", 0.95f, 0.08);
-                gt.Parallel().TweenProperty(gem, "global_scale", new Vector2(0.55f, 0.55f), 0.18).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-                gt.TweenInterval(0.25f);
-                gt.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(gem)) { gem.QueueFree(); } })));
-                Tween st = s.CreateTween();
-                st.TweenInterval(0.5f);
-                st.TweenProperty(s, "modulate", new Color(1.35f, 1.25f, 0.85f), 0.18);
-                st.TweenProperty(s, "modulate", Colors.White, 0.22);
+                GD.Print("[Vegeta][Android19] drain fx: from " + a + " to " + where + " at " + to() + " (sprite at " + s.GlobalPosition + ", scale " + s.GlobalScale + ")");
+                Android19Ki.Drain(layer, a, to, delegate { return me.IsAlive && from.IsAlive; }, first, then, seconds, gem, DrainHold - DrainStrike);
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] drain fx failed: " + ex.Message); }
-        }
-
-        private static Sprite2D Glow(Node layer, Vector2 at, float scale, Color tint, bool additive)
-        {
-            Sprite2D g = new Sprite2D
-            {
-                Texture = VegetaFxKit.KiGlow(),
-                Material = additive ? VegetaFxKit.Additive() : null,
-                Modulate = new Color(tint.R, tint.G, tint.B, 1f),
-                ZIndex = 30
-            };
-            layer.AddChild(g, false, Node.InternalMode.Disabled);
-            g.GlobalPosition = at;
-            g.GlobalScale = new Vector2(scale, scale);
-            return g;
         }
     }
 }

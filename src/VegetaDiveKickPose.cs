@@ -42,6 +42,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (string.IsNullOrEmpty(attack) || !attack.EndsWith("_attack_pose.png", StringComparison.Ordinal)) { return; }
                 string pose = attack.Substring(0, attack.Length - "_attack_pose.png".Length) + (kick ? "_divekick_pose.png" : id == Uppercut ? "_uppercut_pose.png" : "_dragonthrow_pose.png");
                 VegetaPoseAttacks.Melee(player, cardPlay, id, me, model, node.Visuals, ResourceLoader.Exists(pose, "") ? pose : attack, kick ? 0.61f : id == Uppercut ? 0.59f : 0.62f);
+                if (id == Throw) { VegetaDragonThrowSwoosh.Start(model, pose, false); }
             }
             catch (Exception ex)
             {
@@ -67,7 +68,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 Creature me;
                 NCreature node;
                 Sprite2D model = ThrowModel(card, out me, out node);
-                if (model != null) { VegetaPoseHold.Bump(model, null, 1.1f); }
+                if (model != null) { VegetaRunUp.WaitForSecond(me); VegetaPoseHold.Bump(model, null, 1.1f); }
             }
             catch (Exception ex)
             {
@@ -82,7 +83,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 Creature me;
                 NCreature node;
                 Sprite2D model = ThrowModel(card, out me, out node);
-                if (model != null) { VegetaPoseHold.Release(model); }
+                if (model != null) { VegetaRunUp.Leave(me); VegetaPoseHold.Release(model); }
             }
             catch (Exception ex)
             {
@@ -104,6 +105,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (!ResourceLoader.Exists(pose, "")) { pose = attack; }
                 VegetaHakaiVfx.SwapPose(me, model, pose, 0.48f);
                 VegetaFrames.ReplayLastLead(model, pose, 0.08f);
+                VegetaDragonThrowSwoosh.Start(model, pose, true);
                 VegetaPoseAttacks.MeleeMotion(card.Owner, cardPlay, Throw, me, model, node.Visuals);
             }
             catch (Exception ex)

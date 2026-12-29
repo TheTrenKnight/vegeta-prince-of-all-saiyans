@@ -1,5 +1,8 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using VegetaMod.VegetaCode.Characters;
 using VegetaMod.VegetaCode.Cards;
@@ -13,10 +16,24 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
         private const float Db = -4f;
         private const float DetachedDb = -4f;
 
+        private static string s_line = "";
+        private static ulong s_until;
+
+        public static async Task Finish(string line, float most)
+        {
+            ulong now = Time.GetTicksMsec();
+            if (s_line != line || s_until <= now || VegetaMod.VegetaCode.Config.VegetaModConfig.VoicesMuted || VegetaMod.VegetaCode.Config.VegetaModConfig.VoiceVolume <= 0) { return; }
+            float left = Math.Min(most, (s_until - now) / 1000f);
+            await Cmd.CustomScaledWait(left, left, false, default(CancellationToken));
+        }
+
         public static void Say(Creature boss, string line)
         {
             try
             {
+                AudioStream sound = VegetaBasics.LoadSound("voice/cell_" + line + ".wav");
+                s_line = line;
+                s_until = Time.GetTicksMsec() + (ulong)(sound == null ? 0.0 : sound.GetLength() * 1000.0);
                 Node2D body = VegetaCellStage.ModelRoot(boss);
                 string path = Dir + line + ".wav";
                 if (body != null && GodotObject.IsInstanceValid(body)) { VegetaFxKit.Play(body, "CellVoice", path, Db, false); }

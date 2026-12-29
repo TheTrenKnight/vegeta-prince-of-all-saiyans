@@ -32,6 +32,7 @@ namespace VegetaMod.VegetaCode.Powers
             }
             Flash();
             VegetaCellMoveEffects.Regeneration(Owner);
+            VegetaMod.VegetaCode.Presentation.VegetaKiSfx.PlayOn(Owner, "cell_regeneration", 2);
             await CreatureCmd.Heal(Owner, (decimal)Amount, true);
         }
     }

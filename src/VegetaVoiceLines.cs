@@ -80,10 +80,36 @@ namespace VegetaMod.VegetaCode.Characters
         {
             AudioStream s = null;
             delayedShout = null;
+            Creature speaker = null;
+            bool line = false;      // words or a shout of his, not a grunt or an effect
             try
             {
-                if (path != null && path.StartsWith(Combat, StringComparison.Ordinal) && Fused(OwnerOf(visualsRoot))) { return; }
+                speaker = OwnerOf(visualsRoot);
+                if (path != null && path.StartsWith(Combat, StringComparison.Ordinal) && Fused(speaker)) { return; }
                 string swapped = Swap(path);
+                if (swapped != null && swapped.Length == 0) { delayedShout = null; return; }   // he is still cursing about the last hit
+                if (path != null && path.StartsWith(Combat + "charge/", StringComparison.Ordinal) && noteFrame == Engine.GetProcessFrames() && noteWho == speaker)
+                {
+                    string form = VegetaFormSounds.Of(speaker, noteCard);
+                    if (form != null && !Is(noteCard, "SUPER_VEGETA"))
+                    {
+                        if (VegetaTransformScene.GoesOn(speaker, noteCard)) { return; }
+                        string mine = VegetaFormSounds.LineOf(speaker, form);
+                        AudioStream own = mine == null ? null : VegetaFxKit.Sound(mine);
+                        if (own == null) { own = VegetaFxKit.Sound(swapped); }
+                        if (own == null) { own = VegetaFxKit.Sound(path); }
+                        Creature he = speaker;
+                        VegetaFormSounds.Later(he, VegetaFormSounds.LineAt(he, form), delegate
+                        {
+                            if (own == null || visualsRoot == null || !GodotObject.IsInstanceValid(visualsRoot) || !visualsRoot.IsInsideTree()) { return; }
+                            Emit(visualsRoot, playerName, own, volumeDb, false);
+                            VegetaQuieterPrince.Spoke(he, own);
+                        });
+                        return;
+                    }
+                }
+                line = Line(swapped);
+                if (line && Common(swapped) && VegetaQuieterPrince.Quiet(speaker)) { delayedShout = null; return; }
                 if (swapped != path)
                 {
                     s = VegetaFxKit.Sound(swapped);
@@ -103,28 +129,41 @@ namespace VegetaMod.VegetaCode.Characters
                 return;
             }
             Emit(visualsRoot, playerName, s, volumeDb, varyPitch);
+            if (line) { VegetaQuieterPrince.Spoke(speaker, s); }
             if (shout != null)
             {
                 Shout(visualsRoot, shout, volumeDb, varyPitch);
             }
         }
 
+        internal static bool Line(string path)
+        {
+            if (path == null) { return false; }
+            if (path.StartsWith(Voice + "hurt_", StringComparison.Ordinal)) { return false; }   // a grunt
+            if (path.StartsWith(Voice, StringComparison.Ordinal)) { return true; }
+            return path.StartsWith(Combat, StringComparison.Ordinal) && path != Combat + "hit/sfx_hit_light_a.wav" && path != Combat + "skill/sfx_battle_armor.wav";
+        }
+
+        // the shouts that come again and again on ordinary cards ("Quieter Prince" leaves some of them out)
+        internal static bool Common(string path)
+        {
+            return path.StartsWith(Voice + "attack_", StringComparison.Ordinal) || path.StartsWith(Voice + "defend_", StringComparison.Ordinal)
+                || path == Voice + "charge_ki_line.wav" || path == Combat + "charge/sfx_charge_up_a.wav" || path == Combat + "skill/sfx_skill_generic_a.wav"
+                || path == Combat + "attack_windup/sfx_attack_windup_a.wav" || path == Combat + "defend/sfx_defend_a.wav";
+        }
+
         private static void Emit(Node visualsRoot, string playerName, AudioStream s, float volumeDb, bool varyPitch)
         {
-            AudioStreamPlayer2D p = visualsRoot.GetNodeOrNull<AudioStreamPlayer2D>(playerName);
+            AudioStreamPlayer p = visualsRoot.GetNodeOrNull<AudioStreamPlayer>(playerName);
             if (p == null)
             {
-                p = new AudioStreamPlayer2D();
-                p.Bus = "SFX";
-                p.Attenuation = 0f;
-                p.MaxDistance = 100000f;
+                p = new AudioStreamPlayer();
                 p.Name = playerName;
-                p.VolumeDb = volumeDb;
                 visualsRoot.AddChild(p);
             }
+            p.Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(s);
             p.Stream = s;
-            p.VolumeDb = volumeDb;
-            p.PitchScale = varyPitch ? (float)GD.RandRange(0.97, 1.03) : 1f;
+            p.VolumeDb = 0f;
             p.Play();
         }
 
@@ -171,11 +210,7 @@ namespace VegetaMod.VegetaCode.Characters
             bool prince = Is(card, "PRINCE_OF_ALL_SAIYANS");
             if (file == "hit/sfx_hit_light_a.wav")
             {
-                if (hitFrame == frame)
-                {
-                    LowHp(hitWho);
-                }
-                return path;
+                return Hurt(hitFrame == frame ? hitWho : null);
             }
             if (file == "defend/sfx_defend_a.wav")
             {
@@ -199,7 +234,7 @@ namespace VegetaMod.VegetaCode.Characters
             }
             if (file == "skill/sfx_skill_generic_a.wav" || file == "charge/sfx_charge_up_a.wav")
             {
-                return prince ? OneOf("prince", 2) : path;
+                return Is(card, "CHARGE_KI") ? Voice + "charge_ki_line.wav" : prince ? OneOf("prince", 2) : path;
             }
             if (file == "attack_windup/sfx_big_bang_attack_a.wav")
             {
@@ -249,6 +284,7 @@ namespace VegetaMod.VegetaCode.Characters
                     if (GodotObject.IsInstanceValid(visualsRoot) && visualsRoot.IsInsideTree())
                     {
                         Emit(visualsRoot, "FinalFlashShout", s, volumeDb, varyPitch);
+                        VegetaQuieterPrince.Spoke(OwnerOf(visualsRoot), s);
                     }
                 }
                 catch (Exception __caught3) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught3, "VegetaVoiceLines");
@@ -256,18 +292,50 @@ namespace VegetaMod.VegetaCode.Characters
             };
         }
 
-        // the first time in a fight he is at half HP or below after a hit
-        private static void LowHp(Creature c)
+        private const ulong CurseMs = 1150;
+        private static Creature curseWho;
+        private static ulong curseUntil, lowHpUntil;
+        private static int sinceCurse;
+
+        private static string Hurt(Creature who)
+        {
+            ulong now = Time.GetTicksMsec();
+            bool low = who != null && LowHp(who);
+            if (low) { lowHpUntil = now + 4000; }
+            if (who != null && who == curseWho && now < curseUntil && !low) { return ""; }
+            sinceCurse++;
+            if (who != null && now >= lowHpUntil && sinceCurse > 6 && GD.Randi() % 5u == 0)
+            {
+                sinceCurse = 0; curseWho = who; curseUntil = now + CurseMs;
+                return Voice + "damn_it.wav";
+            }
+            curseUntil = who == curseWho ? 0 : curseUntil;
+            return OneOf("hurt", 3);   // any of the three, by chance
+        }
+
+        private static Creature fusedFell;
+        private static ulong fusedFellAt;
+        internal static void FusionFell(Creature c) { fusedFell = c; fusedFellAt = Time.GetTicksMsec(); }
+
+        internal static void Fell(NCreature node)
+        {
+            Creature c = node == null ? null : node.Entity;
+            if (c == null || node.Visuals == null || !VegetaFxKit.IsVegeta(c) || Fused(c) || (c == fusedFell && Time.GetTicksMsec() - fusedFellAt < 5000)) { return; }
+            Play(node.Visuals, "HitSfx", Voice + "last_words.wav", -4f, false);
+        }
+
+        // the first time in a fight he is at half HP or below after a hit; true: he says it now
+        private static bool LowHp(Creature c)
         {
             if (c == null || c.IsDead || !VegetaFxKit.IsVegeta(c) || c.MaxHp <= 0 || c.CurrentHp * 2 > c.MaxHp)
             {
-                return;
+                return false;
             }
             object fight = c.CombatState;
             object said;
             if (fight == null || (lowHpSaid.TryGetValue(c, out said) && ReferenceEquals(said, fight)))
             {
-                return;
+                return false;
             }
             lowHpSaid.AddOrUpdate(c, fight);
             NCombatRoom room = NCombatRoom.Instance;
@@ -276,6 +344,7 @@ namespace VegetaMod.VegetaCode.Characters
             {
                 Play(node.Visuals, "VoiceSfx", Voice + "low_hp.wav", -4f, false);
             }
+            return true;
         }
 
         // a fight won: one of his two lines, after Cell's last words in the Cell Games

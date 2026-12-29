@@ -96,6 +96,7 @@ namespace VegetaMod.VegetaCode.Characters
 			bool flag = !string.IsNullOrWhiteSpace(id) && VegetaCombatPresentation.GalickGunPoseCardIds.Contains(id);
 			bool flag2 = Is(id, "VEGETAMOD-VEGETA_FINAL_FLASH");
 			float zoom = (flag && Is(id, "VEGETAMOD-VEGETA_FINAL_SHINE_ATTACK")) ? 1.12f : 1f;
+			VegetaRunUp.Go(id, player.Creature, cardPlay);
 			VegetaChargeAndGalickPoses.PoseZoom = zoom;
 			if (!flag2)
 			{
@@ -115,7 +116,7 @@ namespace VegetaMod.VegetaCode.Characters
 				}
 				else if (Is(id, "VEGETAMOD-VEGETA_BIG_BANG_ATTACK"))
 				{
-					VegetaHakaiVfx.SwapPose(player.Creature, model, VegetaFormVisuals.ResolveAttackPosePath(player.Creature), 0.42f);
+					VegetaHakaiVfx.SwapPose(player.Creature, model, VegetaBigBangPose.For(player.Creature), VegetaBigBangPose.Hold);
 					VegetaFxBlast.BigBang(player, cardPlay, (Node)(object)visuals, model, null);
 				}
 				else if (Is(id, "VEGETAMOD-VEGETA_ENERGY_RINGS"))
@@ -139,6 +140,7 @@ namespace VegetaMod.VegetaCode.Characters
 		{
 			VegetaFxKit.Play((Node)(object)visuals, "AttackSfx", VegetaCombatPresentation.ResolveAttackSfx(id), -4f, true);
 			float durationSeconds = 0.14f * (float)Math.Max(1, Math.Min(5, punches)) + 0.12f;
+			durationSeconds = Math.Max(durationSeconds, VegetaRunUp.Hold(id));   // his fist stays out as long as he is at the enemy
 			VegetaHakaiVfx.SwapPose(player.Creature, model, VegetaFormVisuals.ResolveAttackPosePath(player.Creature), durationSeconds);
 			VegetaHakaiVfx.ScheduleMelee(model, (Node)(object)visuals, player, cardPlay, punches);
 			if (Is(id, "VEGETAMOD-VEGETA_HAKAI"))
@@ -167,7 +169,12 @@ namespace VegetaMod.VegetaCode.Characters
 			}
 			if (Is(id, "VEGETAMOD-VEGETA_COUNTER_BLAST"))
 			{
+				VegetaFxKit.Play((Node)(object)visuals, "AttackSfx", VegetaCombatPresentation.ResolveAttackSfx(id), -4f, false);
 				VegetaCounterBlastVfx.CounterBlast((Node)(object)visuals, model, player, cardPlay);
+			}
+			if (VegetaSoundPicks.LineDue(player.Creature, id))
+			{
+				return;
 			}
 			if (VegetaFxKit.IsGuardCard(card, id))
 			{
@@ -186,7 +193,7 @@ namespace VegetaMod.VegetaCode.Characters
 				return;
 			}
 			int num = (int)card.Type;
-			if (num == 2 || num == 3)
+			if ((num == 2 || num == 3) && !VegetaSoundPicks.OwnSound(id))
 			{
 				VegetaFxKit.Play((Node)(object)visuals, "SkillSfx", "res://Vegeta/Audio/sfx/combat/skill/sfx_skill_generic_a.wav", -5f, true);
 			}
@@ -195,6 +202,7 @@ namespace VegetaMod.VegetaCode.Characters
 		public static void GotHit(Creature creature)
 		{
 			VegetaVoiceLines.NoteHit(creature);
+			VegetaTransformScene.Cut(creature);
 			try
 			{
 				if (creature != null && VegetaFxKit.IsVegeta(creature))
@@ -205,7 +213,6 @@ namespace VegetaMod.VegetaCode.Characters
 					{
 						if (creature.IsDead)
 						{
-							VegetaFxKit.Play((Node)(object)visuals, "HitSfx", "res://Vegeta/Audio/sfx/combat/hit/sfx_hit_light_a.wav", -5f, false);
 							return;
 						}
 						ValueTuple<Vector2, Vector2> restTransform = VegetaFormVisuals.GetRestTransform(creature);

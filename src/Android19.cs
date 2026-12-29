@@ -1,5 +1,3 @@
-// Android19: Android 19, the mod's first elite (Act 1, Underdocks only; spawned by Android19ElitePoolPatch). Moves, poses and effects are in
-// Android19Moves; Steal Lifeforce's absorbing is in Android19StealLifeforcePower.
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BaseLib.Abstracts;
@@ -26,22 +24,22 @@ public sealed class Android19 : CustomMonsterModel
 
 	protected override string VisualsPath => VisualScene;
 
-	public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, 150, 140);
+	public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, 100, 90);
 
 	public override int MaxInitialHp => MinInitialHp;
 
 	public override DamageSfxType TakeDamageSfxType => DamageSfxType.Armor;   // he is a machine
 
 	// the move numbers (Deadly Enemies values first, like the game's own monsters)
-	public static int PunchDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 20, 18);   // v2: was 22 / 20
+	public static int PunchDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 22, 20);
 
-	public static int VolleyDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 7, 6);
+	public static int VolleyDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 8, 7);
 
 	public const int VolleyHits = 3;
 
 	public static int DrainDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 16, 14);
 
-	public static int LifeforceDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 10, 8);
+	public static int LifeforceDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 12, 10);
 
 	public static int LifeforceBlock => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 12, 10);
 
@@ -49,7 +47,7 @@ public sealed class Android19 : CustomMonsterModel
 
 	public static int SurgeStrength => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 3, 2);
 
-	public const int SurgeBlock = 12;
+	public const int SurgeBlock = 15;
 
 	public const int KiSteal = 1;
 
@@ -57,6 +55,7 @@ public sealed class Android19 : CustomMonsterModel
 	{
 		await base.AfterAddedToRoom();
 		await VegetaPowerCmd.Apply<Android19AbsorberPower>(Creature, 1m, Creature, null, false);
+		VegetaMod.VegetaCode.Characters.VegetaIdle.Enemy(Creature);
 		Android19Voice.Intro(Creature);
 	}
 
@@ -83,8 +82,16 @@ public sealed class Android19 : CustomMonsterModel
 	// any HP loss: tipped back, flash, small knock-back (Android19Moves.Hurt) and a hurt sound (Android19Voice.Hurt)
 	public override Task AfterDamageReceivedLate(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
 	{
-		if (target == null || result == null) { return Task.CompletedTask; }
+		if (target == null || result == null || VegetaMod.VegetaCode.Presentation.VegetaHitMoment.Seen(result)) { return Task.CompletedTask; }
 		if (target == Creature && !result.WasTargetKilled && result.UnblockedDamage > 0 && target.IsAlive) { Android19Moves.Hurt(Creature); Android19Voice.Hurt(Creature); }
+		return Task.CompletedTask;
+	}
+
+	public override float DeathAnimLengthOverride => Android19Moves.FallSeconds;
+
+	public override Task AfterCurrentHpChanged(Creature creature, decimal delta)
+	{
+		if (creature != null && creature == Creature && delta < 0m && creature.CurrentHp <= 0) { Android19Moves.Fall(creature); }
 		return Task.CompletedTask;
 	}
 
@@ -92,7 +99,7 @@ public sealed class Android19 : CustomMonsterModel
 	{
 		if (wasRemovalPrevented || creature == null) { return Task.CompletedTask; }
 		if (creature == Creature) { Android19Voice.SayDetached("defeat"); }
-		else if (creature.IsPlayer && Creature != null && Creature.IsAlive) { Android19Voice.SayDetached("victory"); }
+		else if (creature.IsPlayer && Creature != null && Creature.IsAlive) { Android19Voice.Victory(); }
 		return Task.CompletedTask;
 	}
 

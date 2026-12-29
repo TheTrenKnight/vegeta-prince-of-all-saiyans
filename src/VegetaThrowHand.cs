@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using VegetaMod.VegetaCode.Powers;
 using VegetaMod.VegetaCode.Cards;
+using VegetaMod.VegetaCode.Forms;
 
 namespace VegetaMod.VegetaCode.Presentation
 {
@@ -19,6 +20,8 @@ namespace VegetaMod.VegetaCode.Presentation
 			return Hand((player != null) ? player.Creature : null).Y;
 		}
 
+		private static readonly Vector2 Smooth = new Vector2(0.7275f, 0.3906f);
+
 		private static Vector2 Hand(Creature c)
 		{
 			if (c == null)
@@ -27,7 +30,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 			if (c.HasPower<VegetaGreatApePower>())
 			{
-				return new Vector2(0.552f, 0.565f);
+				return new Vector2(0.63f, 0.61f);
 			}
 			if (VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(c))
 			{
@@ -47,7 +50,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 			if (c.HasPower<VegetaUltraEgoPower>())
 			{
-				return new Vector2(0.892f, 0.353f);
+				return Smooth;
 			}
 			if (c.HasPower<VegetaSuperSaiyan4Power>())
 			{
@@ -63,13 +66,13 @@ namespace VegetaMod.VegetaCode.Presentation
 				}
 				if (amount == 2)
 				{
-					return new Vector2(0.835f, 0.345f);
+					return Smooth;
 				}
-				return new Vector2(0.928f, 0.496f);
+				return VegetaTransformRules.IsSuperVegeta(c) ? new Vector2(0.96f, 0.559f) : Smooth;
 			}
 			if (c.HasPower<VegetaMajinPower>())
 			{
-				return new Vector2(0.779f, 0.477f);
+				return Smooth;
 			}
 			return new Vector2(0.76f, 0.48f);
 		}

@@ -1,30 +1,19 @@
-using System;
-using Godot;
-using HarmonyLib;
-using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using VegetaMod.VegetaCode.Cards;
+using VegetaMod.VegetaCode.Cards.Common;
+using VegetaMod.VegetaCode.Cards.Uncommon;
 
 namespace VegetaMod.VegetaCode.Presentation
 {
-    // Dirty Fireworks' ki sound: a postfix on VegetaPoseEventAndVfxFixes.MeleeImpact - the impact of each of his punches, where the
-    // card's purple tint is applied while Dirty Fireworks is playing (s_dfUntilMs) - plays one explosion per punch, in step with it.
-    [HarmonyPatch(typeof(VegetaPoseEventAndVfxFixes), "MeleeImpact")]
+    // Dirty Fireworks: four firecrackers in one sound.
     public static class VegetaKiSfxPunch
     {
-        private static int s_slot;
-
-        public static void Postfix(Creature enemy)
+        public static void Start(Player player, CardPlay cardPlay)
         {
-            try
-            {
-                if (enemy == null || Time.GetTicksMsec() > VegetaPoseEventAndVfxFixes.s_dfUntilMs) { return; }
-                s_slot = s_slot % 4 + 1;
-                VegetaKiSfx.PlayOn(enemy, "vegeta_df_boom", s_slot);
-            }
-            catch (Exception ex)
-            {
-                GD.PrintErr("[Vegeta] Dirty Fireworks ki sound skipped: " + ex.Message);
-            }
+            if (player == null || cardPlay == null) { return; }
+            if (cardPlay.Card is VegetaDirtyFireworks) { VegetaKiSfx.PlayOn(player.Creature, "vegeta_df_1", 1); }
+            else if (cardPlay.Card is VegetaAllOutAttack) { VegetaKiSfx.Play(player.Creature, "vegeta_all_out_attack"); }
         }
     }
 }

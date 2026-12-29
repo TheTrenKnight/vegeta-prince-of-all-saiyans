@@ -48,9 +48,16 @@ namespace VegetaMod.VegetaCode.Presentation
 				if (creatureNode != null && creatureNode.Visuals != null)
 				{
 					Sprite2D nodeOrNull = ((Node)creatureNode.Visuals).GetNodeOrNull<Sprite2D>((NodePath)("StaticModel"));
+					string thrown = null;
 					string text = VegetaPoseEventAndVfxFixes.PbProbe(player.Creature);
 					bool flag = text == "res://Vegeta/Images/Charui/vegeta_combat_model_attack_pose.png" && ResourceLoader.Exists("res://Vegeta/Images/Charui/vegeta_combat_model_power_ball_pose.png", "");
 					SwapToPose(player.Creature, nodeOrNull, flag ? VegetaPoseEventAndVfxFixes.PbLast() : text, flag ? 0.24f : 1.3f);
+					if (nodeOrNull != null)
+					{
+						string shown = flag ? VegetaPoseEventAndVfxFixes.PbLast() : text;
+						thrown = VegetaPowerBallOrb.Has(shown) ? shown : null;
+						VegetaBallThrow.After(player.Creature, nodeOrNull, shown, VegetaBallThrow.ThrowPose(nodeOrNull, shown), 0.2f, 0.5f);
+					}
 					float num = ((nodeOrNull != null && nodeOrNull.FlipH) ? (-1f) : 1f);
 					Vector2 val;
 					if (nodeOrNull != null && nodeOrNull.Texture != null)
@@ -93,6 +100,15 @@ namespace VegetaMod.VegetaCode.Presentation
 					((Node2D)val7).Scale = Vector2.One * 0.04f;
 					((Node)val2).AddChild((Node)(object)val7, false, (Node.InternalMode)0);
 					((Node2D)val7).GlobalPosition = val;
+					if (thrown != null)
+					{
+						((CanvasItem)val7).Visible = false;
+						val6.Texture = (Texture2D)(object)VegetaLookCraft.FinalFlashGlow();   // the same glow in plain white
+						val7.Texture = val6.Texture;
+						((CanvasItem)val6).Modulate = new Color(1f, 1f, 1f, 0f);
+						((Node)val2).CreateTween().TweenCallback(Callable.From((Action)((CanvasItem)val7).Show)).SetDelay(0.2);
+						VegetaPowerBallOrb.Fly(nodeOrNull, thrown, val7, 0.2f, 0.84f, 1f, null);
+					}
 					Tween val8 = ((Node)val2).CreateTween();
 					val8.TweenProperty((GodotObject)(object)val7, (NodePath)("scale"), (Variant)(Vector2.One * 0.8f), 0.22).SetTrans((Tween.TransitionType)1).SetEase((Tween.EaseType)1);
 					val8.TweenProperty((GodotObject)(object)val7, (NodePath)("global_position:x"), (Variant)(globalPosition.X), 0.5).SetTrans((Tween.TransitionType)0);

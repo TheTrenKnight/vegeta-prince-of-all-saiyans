@@ -22,7 +22,7 @@ namespace VegetaMod.VegetaCode.Presentation
         private const float PodK = 0.7f;
         private static readonly Vector2 Win = new Vector2(-8f, -16f);
         private const float WinR = 88f;
-        private static readonly Rect2 Head = new Rect2(470f, 470f, 480f, 820f);
+        private static readonly Rect2 Head = new Rect2(330f, 470f, 760f, 820f);
         private const float HeadK = 0.24f;
         private static readonly Color Liq = new Color(0.30f, 0.95f, 0.72f, 1f);
         private const float HealAt = 1.1f;
@@ -142,6 +142,7 @@ namespace VegetaMod.VegetaCode.Presentation
             at.Atlas = model.Texture;
             at.Region = Head;
             head.Texture = at;
+            head.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
             head.Scale = Vector2.One * HeadK;
             head.Position = new Vector2(-2f, -4f);
             inner.AddChild(head);

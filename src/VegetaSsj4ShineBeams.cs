@@ -173,17 +173,26 @@ namespace VegetaMod.VegetaCode.Presentation
 			}), (Variant)(0f), (Variant)(1f), 1.05);
 			val3.TweenCallback(Callable.From((Action)delegate
 			{
-				((CanvasItem)orbBack).Visible = false;
-				((CanvasItem)orbFront).Visible = false;
 				Texture2D val4 = ResourceLoader.Load<Texture2D>("res://Vegeta/Images/Charui/vegeta_combat_model_final_flash_throw_pose_ssj4.png", (string)null, (ResourceLoader.CacheMode)1);
 				if (val4 != null && GodotObject.IsInstanceValid((GodotObject)(object)model))
 				{
 					Do("CrossfadeTexture", () => VegetaCombatPresentation.CrossfadeTexture(model, val4, 0.1f));
 				}
 			}));
-			val3.TweenInterval(0.07);
+			// as in Final Flash: the front ball goes to his palms with his hands, the back one shrinks away, and the beam comes out of the ball
+			Vector2 palms = VegetaChargeOrb.InFront(model, "res://Vegeta/Images/Charui/vegeta_combat_model_final_flash_throw_pose_ssj4.png", ShineOrigin(model), VegetaStripBeams.GalickBall);
+			val3.TweenMethod(Callable.From<float>((Action<float>)delegate(float f)
+			{
+				float with = f * f * (3f - 2f * f);
+				SetOrb(orbBack, 150f * Mathf.Max(0f, 1f - f / 0.4f), 1f);
+				orbFront.GlobalPosition = at2.Lerp(palms, with);
+				SetOrb(orbFront, Mathf.Lerp(150f, VegetaStripBeams.GalickBall / 0.2f, with), 1f, 1f - Mathf.Min(f / 0.3f, 1f));
+			}), (Variant)(0f), (Variant)(1f), 0.07);
 			val3.TweenCallback(Callable.From((Action)delegate
 			{
+				((CanvasItem)orbBack).Visible = false;
+				((CanvasItem)orbFront).Visible = false;
+				if (GodotObject.IsInstanceValid((GodotObject)(object)model)) { VegetaChargeOrb.Leave(model, palms, VegetaStripBeams.GalickBall); }
 				Do("TryPlayGalickGunBeamVfx", () => VegetaCombatPresentation.TryPlayGalickGunBeamVfx(player, cardPlay, visualsRoot, model));
 			}));
 			val3.TweenInterval(1.2);
@@ -206,40 +215,13 @@ namespace VegetaMod.VegetaCode.Presentation
 			Node2D val = new Node2D();
 			((Node)parent).AddChild((Node)(object)val, false, (Node.InternalMode)0);
 			val.GlobalPosition = at;
-			float[] array = new float[3] { 2.6f, 1.4f, 0.7f };
-			Color[] array2 = (Color[])(object)new Color[3]
-			{
-				new Color(0.18f, 1f, 0.32f, 0.55f),
-				new Color(0.6f, 1f, 0.6f, 0.85f),
-				new Color(1f, 1f, 1f, 1f)
-			};
-			for (int i = 0; i < 3; i++)
-			{
-				Sprite2D val2 = new Sprite2D();
-				val2.Texture = (Texture2D)(object)Glow();
-				((CanvasItem)val2).Material = (Material)(object)Additive();
-				((CanvasItem)val2).Modulate = array2[i];
-				((GodotObject)val2).SetMeta((StringName)("k"), (Variant)(array[i]));
-				((GodotObject)val2).SetMeta((StringName)("a"), (Variant)(array2[i].A));
-				((Node)val).AddChild((Node)(object)val2, false, (Node.InternalMode)0);
-			}
+			VegetaKiBall.On(val, VegetaKiBall.Green);
 			return val;
 		}
 
-		private static void SetOrb(Node2D orb, float sizeGame, float alpha)
+		private static void SetOrb(Node2D orb, float sizeGame, float alpha, float rays = 1f)
 		{
-			foreach (Node child in ((Node)orb).GetChildren(false))
-			{
-				Sprite2D val = (Sprite2D)(object)((child is Sprite2D) ? child : null);
-				if (val != null)
-				{
-					float num = (float)((GodotObject)val).GetMeta((StringName)("k"), default(Variant));
-					float num2 = (float)((GodotObject)val).GetMeta((StringName)("a"), default(Variant));
-					((Node2D)val).Scale = Vector2.One * sizeGame * num / 128f;
-					Color modulate = ((CanvasItem)val).Modulate;
-					((CanvasItem)val).Modulate = new Color(modulate.R, modulate.G, modulate.B, num2 * alpha);
-				}
-			}
+			VegetaKiBall.Set(((Node)orb).GetNodeOrNull<Sprite2D>("VegetaKiBall"), sizeGame * 0.2f, alpha, rays);
 		}
 
 		private static CanvasItemMaterial Additive()
@@ -285,9 +267,9 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		static VegetaSsj4ShineBeams()
 		{
-			Ssj4Back = new Vector2(640f, 470f);
-			Ssj4Front = new Vector2(1560f, 900f);
-			Ssj4Fire = new Vector2(1730f, 1240f);
+			Ssj4Back = new Vector2(665f, 395f);
+			Ssj4Front = new Vector2(1550f, 855f);
+			Ssj4Fire = new Vector2(1632f, 1147f);
 		}
 	}
 }

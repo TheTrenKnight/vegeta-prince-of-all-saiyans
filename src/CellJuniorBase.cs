@@ -18,6 +18,12 @@ public abstract class CellJuniorBase : CustomMonsterModel
 
 	public override DamageSfxType TakeDamageSfxType => DamageSfxType.Magic;
 
+	public override async Task AfterAddedToRoom()
+	{
+		await base.AfterAddedToRoom();
+		VegetaMod.VegetaCode.Characters.VegetaIdle.Enemy(Creature);
+	}
+
 	public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
 	{
 		return VegetaCellBrood.KeepBreathing(this, side, participants, combatState);

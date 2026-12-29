@@ -16,20 +16,9 @@ namespace VegetaMod.VegetaCode.Presentation
 {
 	public static class VegetaFinalExplosionVfx
 	{
-		private sealed class FlowClock
-		{
-			public double Time;
-
-			public ulong Last;
-		}
-
 		private const string FinalExplosionId = "VEGETAMOD-VEGETA_FINAL_EXPLOSION";
 
 		private static ulong s_dueUsec;
-
-		private static readonly ConditionalWeakTable<ShaderMaterial, FlowClock> s_clocks;
-
-		private static readonly StringName FlowTime;
 
 		private static void Logged(string method, Action call)
 		{
@@ -64,35 +53,6 @@ namespace VegetaMod.VegetaCode.Presentation
 			catch (Exception ex)
 			{
 				GD.PrintErr("[Vegeta][Vfx] final explosion skipped: " + ex.Message);
-			}
-		}
-
-		public static void AuraFlow(ShaderMaterial material, StringName name, Variant value)
-		{
-			if (material != null)
-			{
-				material.SetShaderParameter(name, value);
-				ulong ticksUsec = Time.GetTicksUsec();
-				FlowClock value2;
-				if (!s_clocks.TryGetValue(material, out value2))
-				{
-					value2 = new FlowClock();
-					value2.Last = ticksUsec;
-					s_clocks.Add(material, value2);
-				}
-				double num = ((ticksUsec > value2.Last) ? ((double)(ticksUsec - value2.Last) / 1000000.0) : 0.0);
-				value2.Last = ticksUsec;
-				if (num > 0.25)
-				{
-					num = 0.25;
-				}
-				value2.Time += num * (double)value.AsSingle();
-				if (value2.Time >= 3600.0)
-				{
-					value2.Time -= 3600.0;
-				}
-				Variant val = (Variant)((float)value2.Time);
-				material.SetShaderParameter(FlowTime, val);
 			}
 		}
 
@@ -136,8 +96,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		static VegetaFinalExplosionVfx()
 		{
-			s_clocks = new ConditionalWeakTable<ShaderMaterial, FlowClock>();
-			FlowTime = new StringName("flow_time");
 		}
 	}
 }

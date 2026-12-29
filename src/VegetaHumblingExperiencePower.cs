@@ -39,7 +39,7 @@ namespace VegetaMod.VegetaCode.Powers
             }
         }
 
-        public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+        public override async Task AfterEnergyReset(Player player)
         {
             if (Owner != null && player == Owner.Player)
             {

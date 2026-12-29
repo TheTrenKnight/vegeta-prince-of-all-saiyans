@@ -49,12 +49,14 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			{
 				if (player.Creature.IsAlive)
 				{
+					List<CardPileAddResult> added = new List<CardPileAddResult>();
 					int left = 2;
 					while (left-- > 0)
 					{
 						CardModel card = (CardModel)(object)((MonsterModel)self).CombatState.CreateCard<VegetaKiExhaustion>(player);
-						await CardPileCmd.AddGeneratedCardToCombat(card, pile, player, (CardPilePosition)1);
+						added.Add(await CardPileCmd.AddGeneratedCardToCombat(card, pile, player, (CardPilePosition)1));
 					}
+					VegetaPileCounts.Show(added);
 				}
 			}
 		}
@@ -75,17 +77,18 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				VegetaCellSolarKamehamehaBeam.QueueDetonate(item);
 			}
 			VegetaCellSolarKamehamehaBeam.ThrowShockwave(boss, new Color(1.5f, 0.35f, 0.05f, 1f), 1.65f);
-			CellBossVisuals.PlayHeavyWindup(boss, true);
+			WindupBeforeBeam(boss);
 			ValueProp blast = (ValueProp)8;
-			using (IEnumerator<Creature> enumerator2 = self.LivingPlayerCreatures().GetEnumerator())
-			{
-				while (enumerator2.MoveNext())
-				{
-					await VegetaCellSolarKamehamehaBeam.DetonateDamage(target: enumerator2.Current, context: (PlayerChoiceContext)new ThrowingPlayerChoiceContext(), amount: 70m, props: blast, dealer: boss);
-				}
-			}
+			await VegetaCellSolarKamehamehaBeam.DetonateDamage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), new List<Creature>(self.LivingPlayerCreatures()), (decimal)CellBoss.SolarKamehamehaDamage, blast, boss);
 			CellBossVisuals.PlayHitStop(true);
 			await HandOut(self, (PileType)3);
+		}
+
+		private static void WindupBeforeBeam(Creature boss)
+		{
+			SceneTree tree = Engine.GetMainLoop() as SceneTree;
+			if (tree == null) { return; }
+			tree.CreateTimer(VegetaCellBeamEffects.Lead - 0.35f, false, false, false).Timeout += delegate { if (!boss.IsDead) { CellBossVisuals.PlayHeavyWindup(boss, true); } };
 		}
 
 		public static Task FinishFullPowerMove(CellBoss self)

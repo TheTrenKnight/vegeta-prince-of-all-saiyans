@@ -239,9 +239,9 @@ namespace VegetaMod.VegetaCode.Patches
 			return Done;
 		}
 
-		public static Task SsTurnStartEarly(PowerModel power, PlayerChoiceContext ctx, Player player)
+		public static Task SsNewTurn(PowerModel power, Player player)
 		{
-			return VegetaFormRules.SsTurnStartEarly(power, ctx, player);
+			return VegetaFormRules.SsNewTurn(power, player);
 		}
 
 		public static string SsTextKey(PowerModel power, string defaultKey)

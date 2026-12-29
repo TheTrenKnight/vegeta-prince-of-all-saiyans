@@ -24,7 +24,7 @@ namespace VegetaMod.VegetaCode.Powers
         private const float PreviewScale = 0.088f;
         private const float SheetK = 1.21f;
         private const float GX = 190f;            // Goku stands this far toward the enemies
-        private const float SheetMid = 150f;
+        private const float Fine = 8f;
         private const float StandScale = 0.176f;  // Vegeta's sprite scale (for another character's size)
         private const float ItK = 0.3372f;
 
@@ -34,14 +34,15 @@ namespace VegetaMod.VegetaCode.Powers
         public static void ForgetFights() { s_runs.Clear(); }
         private const float SafetyNet = 4f;
 
-        private static readonly string[] Names = { "veg_out", "goku_out", "veg_up", "goku_up", "veg_ha", "goku_ha", "glow", "swirl", "goku_it_salute" };
+        private static readonly string[] Names = { "veg_out", "goku_out", "veg_up", "goku_up", "veg_ha", "goku_ha", "goku_it_salute" };
 
         private sealed class Run
         {
             public CanvasItem Hold;
             public Color HoldColor;
             public Node2D Root;
-            public Sprite2D Vd, Gd, Fx, Fx2, Burst;
+            public Sprite2D Vd, Gd, Him;
+            public VegetaDanceKi Ki;
             public Polygon2D[] Streaks;
             public ColorRect Flash;
             public Texture2D[] Pics;
@@ -57,6 +58,7 @@ namespace VegetaMod.VegetaCode.Powers
             public float Mirror(float x) { return Flip ? -x : x; }
         }
 
+        private const float VegOut = -8.85f, GokuOut = 12.1f;   // so their feet stand on the spot, not the middle of the drawing with the arm held out
         private static float Win(float t, float a, float b) { return Mathf.Clamp((t - a) / (b - a), 0f, 1f); }
         private static float Bump(float t, float a, float b) { return Mathf.Sin(Win(t, a, b) * Mathf.Pi); }
         private static float EaseOut(float x) { return 1f - (1f - x) * (1f - x); }
@@ -101,12 +103,15 @@ namespace VegetaMod.VegetaCode.Powers
                     scale = visuals.GlobalScale * StandScale;
                     r.Feet = visuals.GlobalPosition;     // = Vegeta's stand spot + half his sprite (VegetaGogetaStandIn)
                 }
+                scale = FullSize(creature, node, scale);
                 r.F = Mathf.Abs(scale.X) / PreviewScale;
                 r.Root = new Node2D();
                 r.Root.Name = "VegetaFusionDance";
                 r.Root.TopLevel = true;
                 r.Root.ZIndex = 5;
                 node.GetParent().AddChild(r.Root);
+                Node2D behind = new Node2D(); r.Root.AddChild(behind);
+                r.Him = Piece(r.Root, false);
                 r.Vd = Piece(r.Root, r.Flip);
                 r.Gd = Piece(r.Root, r.Flip);
                 r.Streaks = new Polygon2D[10];
@@ -118,11 +123,8 @@ namespace VegetaMod.VegetaCode.Powers
                     r.Root.AddChild(s);
                     r.Streaks[i] = s;
                 }
-                r.Fx = Piece(r.Root, r.Flip);
-                r.Fx2 = Piece(r.Root, r.Flip);
-                r.Burst = Piece(r.Root, false);
-                r.Burst.Texture = Radial();
-                r.Burst.Material = Additive();
+                Node2D before = new Node2D(); r.Root.AddChild(before);
+                r.Ki = new VegetaDanceKi(r.Root, behind, before, r.Feet, r.Flip ? -1f : 1f, r.F / VegetaFusionKi.F);
                 CanvasLayer layer = new CanvasLayer();
                 layer.Layer = 50;
                 r.Root.AddChild(layer);
@@ -145,6 +147,9 @@ namespace VegetaMod.VegetaCode.Powers
                 return 0f;
             }
         }
+
+        // his fusion animation is on the screen (the scouter bar is away meanwhile)
+        internal static bool Playing(Creature creature) { return creature != null && s_runs.ContainsKey(creature); }
 
         public static Task Wait(float seconds)
         {
@@ -170,32 +175,23 @@ namespace VegetaMod.VegetaCode.Powers
             return s_additive;
         }
 
-        private static Texture2D s_radial;
-        private static Texture2D Radial()
-        {
-            if (s_radial != null) { return s_radial; }
-            Gradient g = new Gradient();
-            g.Offsets = new float[] { 0f, 0.4f, 1f };
-            g.Colors = new Color[] { new Color(1f, 1f, 1f, 1f), new Color(1f, 0.9f, 0.5f, 0.5f), new Color(1f, 0.8f, 0.3f, 0f) };
-            GradientTexture2D t = new GradientTexture2D();
-            t.Gradient = g;
-            t.Fill = GradientTexture2D.FillEnum.Radial;
-            t.FillFrom = new Vector2(0.5f, 0.5f);
-            t.FillTo = new Vector2(1f, 0.5f);
-            t.Width = 256;
-            t.Height = 256;
-            s_radial = t;
-            return t;
-        }
-
         private static void Put(Run r, Sprite2D s, string name, float dx, float k)
         {
             Texture2D tex = r.Pic(name);
-            float sc = SheetK * r.F * k;
+            float sc = SheetK * r.F * k / (name == "goku_it_salute" ? 1f : Fine);
             s.Texture = tex;
             s.Scale = new Vector2(sc, sc);
             s.Visible = true;
             s.Position = r.Feet + new Vector2(r.Mirror(dx * r.F), -tex.GetHeight() * sc / 2f);
+        }
+
+        internal static Vector2 FullSize(Creature creature, NCreature node, Vector2 scale)
+        {
+            if (creature.HasPower<VegetaGreatApePower>() && node.Visuals.DefaultScale > 1f) { scale /= node.Visuals.DefaultScale; }
+            float now = node.Visuals.DefaultScale > 0f ? Mathf.Abs(node.Visuals.Scale.X) / node.Visuals.DefaultScale : 1f;
+            if (now < 0.05f || !creature.HasPower<MegaCrit.Sts2.Core.Models.Powers.ShrinkPower>()) { return scale; }
+            node.ScaleTo(1f, 0.4);
+            return scale / now;
         }
 
         private static void Hold(Run r, float alpha)
@@ -208,33 +204,31 @@ namespace VegetaMod.VegetaCode.Powers
             if (r.Done || !GodotObject.IsInstanceValid(r.Root)) { return; }
             try
             {
-                r.Vd.Visible = false; r.Gd.Visible = false; r.Fx.Visible = false; r.Fx2.Visible = false;
-                r.Vd.Modulate = Colors.White; r.Gd.Modulate = Colors.White; r.Fx.Modulate = Colors.White; r.Fx2.Modulate = Colors.White;
-                float mid = GX * 0.5f;
+                r.Vd.Visible = false; r.Gd.Visible = false;
+                r.Vd.Modulate = Colors.White; r.Gd.Modulate = Colors.White;
+                float shake = VegetaDanceKi.Shake(t);
+                r.Root.Position = new Vector2(Mathf.Sin(t * 70f), Mathf.Cos(t * 53f)) * (shake * r.F);
                 // Vegeta: his real sprite until 0.45, fading into the dance; hidden until Gogeta is revealed
                 if (t < 0.55f)
                 {
                     float c = Win(t, 0.45f, 0.55f);
                     Hold(r, 1f - c);
-                    if (c > 0f) { Put(r, r.Vd, "veg_out", 0f, 1f); r.Vd.Modulate = new Color(1f, 1f, 1f, c); }
+                    if (c > 0f) { Put(r, r.Vd, "veg_out", VegOut, 1f); r.Vd.Modulate = new Color(1f, 1f, 1f, c); }
                 }
                 else { Hold(r, r.Revealed && t >= RevealAt ? 1f : 0f); }
-                if (t >= 0.55f && t < 2.20f)
+                if (t >= 0.55f && t < VegetaDanceKi.One)
                 {
-                    if (t < 1.15f) { Put(r, r.Vd, "veg_out", 0f, 1f); Put(r, r.Gd, "goku_out", GX, 1f); }
+                    if (t < 1.15f) { Put(r, r.Vd, "veg_out", VegOut, 1f); Put(r, r.Gd, "goku_out", GX + GokuOut, 1f); }
                     else if (t < 1.70f) { Put(r, r.Vd, "veg_up", 6f, 1f); Put(r, r.Gd, "goku_up", GX - 6f, 1f); }
                     else
                     {
-                        float s = 1f - EaseOut(Win(t, 1.70f, 1.90f));
-                        Put(r, r.Vd, "veg_ha", mid + (15f + 69f - SheetMid) * SheetK - 24f * s, 1f);
-                        Put(r, r.Gd, "goku_ha", mid + (152f + 66f - SheetMid) * SheetK + 24f * s, 1f);
+                        float lit = VegetaDanceKi.Lit(t);
+                        Put(r, r.Vd, "veg_ha", VegetaDanceKi.VegetaX(t), 1f); r.Vd.Modulate = new Color(lit, lit, lit);
+                        Put(r, r.Gd, "goku_ha", VegetaDanceKi.GokuX(t), 1f); r.Gd.Modulate = new Color(lit, lit, lit);
                     }
-                    float glowIn = Win(t, 2.05f, 2.20f);
-                    r.Vd.Modulate = new Color(1f, 1f, 1f, 1f - glowIn);
-                    r.Gd.Modulate = new Color(1f, 1f, 1f, 1f - glowIn);
                 }
                 // Goku: Instant Transmission in (0.20-0.32), a thin bright line opening into him
-                if (t >= 0.45f && t < 0.55f) { Put(r, r.Gd, "goku_out", GX, 1f); }
+                if (t >= 0.45f && t < 0.55f) { Put(r, r.Gd, "goku_out", GX + GokuOut, 1f); }
                 if (t >= 0.20f && t < 0.45f)
                 {
                     Put(r, r.Gd, "goku_it_salute", GX, ItK);
@@ -256,26 +250,21 @@ namespace VegetaMod.VegetaCode.Powers
                     s.Polygon = VegetaShapePool.Quad(c + new Vector2(0f, -len / 2f), c + new Vector2(wid / 2f, 0f), c + new Vector2(0f, len / 2f), c + new Vector2(-wid / 2f, 0f));
                     s.Color = new Color(1f, 0.95f, 0.75f, 0.9f * Bump(t, 0.17f + 0.008f * i, 0.34f + 0.008f * i));
                 }
-                if (t >= 2.05f && t < 2.75f)
+                // the ki between them, the figure of light, Gogeta (VegetaDanceKi). From the flash on his own sprite is shown under this overlay; a copy of it stands in front of the
+                // ribbons that pass behind him.
+                bool there = r.Revealed && t >= RevealAt;
+                Sprite2D shown = there ? (r.Real != null ? r.Real : VegetaGogetaStandIn.Find(r.Who)) : null;
+                r.Him.Visible = shown != null && GodotObject.IsInstanceValid(shown) && shown.Visible && shown.IsInsideTree() && t < Length;
+                if (r.Him.Visible)
                 {
-                    Put(r, r.Fx, "glow", mid + (24f + 132f - SheetMid) * SheetK, 1f + 0.03f * Mathf.Sin(t * 40f));
-                    r.Fx.Modulate = new Color(1f, 1f, 1f, Win(t, 2.05f, 2.20f) * (1f - Win(t, 2.60f, 2.75f)));
+                    r.Him.Texture = shown.Texture; r.Him.FlipH = shown.FlipH; r.Him.Material = shown.Material; r.Him.Modulate = shown.Modulate;
+                    r.Him.GlobalPosition = shown.GlobalPosition; r.Him.Scale = shown.GlobalScale;
                 }
-                if (t >= 2.60f && t < RevealAt)
-                {
-                    Put(r, r.Fx2, "swirl", mid, Mathf.Lerp(1f, 1.25f, Win(t, 2.60f, RevealAt)));
-                    float b = Win(t, 2.75f, 3.10f);
-                    r.Fx2.Modulate = new Color(1f + 1.5f * b, 1f + 1.5f * b, 1f + 1.2f * b, Win(t, 2.60f, 2.75f));
-                }
+                r.Ki.Draw(t, there);
                 if (GodotObject.IsInstanceValid(r.Flash))
                 {
-                    r.Flash.Color = new Color(1f, 1f, 1f, 0.9f * Win(t, 2.95f, RevealAt) * (1f - Win(t, 3.30f, Length)));
+                    r.Flash.Color = new Color(1f, 1f, 1f, 0.88f * Mathf.Clamp(Win(t, 3.06f, 3.19f) - Win(t, 3.21f, 3.46f), 0f, 1f));
                 }
-                float bb = Win(t, RevealAt, Length);
-                r.Burst.Visible = bb > 0f && bb < 1f;
-                r.Burst.Position = r.Feet + new Vector2(r.Mirror(Mathf.Lerp(mid, 0f, bb) * r.F), -90f * r.F);
-                r.Burst.Scale = Vector2.One * Mathf.Lerp(0.6f, 2.8f, bb) * r.F;
-                r.Burst.Modulate = new Color(1f, 1f, 1f, 1f - bb);
             }
             catch (Exception ex)
             {

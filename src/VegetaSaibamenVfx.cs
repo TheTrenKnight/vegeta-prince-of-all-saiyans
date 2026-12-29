@@ -17,7 +17,7 @@ namespace VegetaMod.VegetaCode.Presentation
         public const string SaibamanTexturePath = "res://Vegeta/Images/Vfx/vegeta_saibaman.png";
         public const string SaibamanLeapTexturePath = "res://Vegeta/Images/Vfx/vegeta_saibaman_leap.png";
 
-        private const float BaseSpriteScale = 0.176f;  // Vegeta's AliveScale the numbers were measured at
+        private const float BaseSpriteScale = 0.176f;
         private const float SaiScale = 0.339f;         // S: 60 % of Vegeta's idle height (211.5 game px)
         private const float LeapScale = 0.4407f;       // L = 1.30 S
         private const float SaiFoot = 626f;            // feet row of vegeta_saibaman.png (438x629)
@@ -47,12 +47,8 @@ namespace VegetaMod.VegetaCode.Presentation
         // Saibaman debris: vx, vy, size, spin, colour (3 GreenDark, 4 Green, 5 Claw)
         private static readonly float[][] Debris = Table("-420 -520 8 9 3; -300 -700 6 -7 4; -160 -820 7 6 5; -40 -760 9 -8 3; 90 -800 6 7 4; 220 -720 8 -6 3; " +
             "340 -560 7 8 5; 430 -380 6 -9 4; -470 -300 7 7 3");
-        // fireball lobes / smoke puffs: dx, dy, delay
+        // smaller bursts round the big one: dx, dy, delay
         private static readonly float[][] Lobes = Table("-80 -25 0; 70 -45 0.03; -45 60 0.05; 65 50 0.02; 5 -95 0.06");
-        private static readonly float[][] Smoke = Table("-70 -10 0.10; 60 -30 0.12; -20 -70 0.14; 30 40 0.11; -50 50 0.16; 80 20 0.15; 0 -10 0.10");
-        // sparks: angle deg (0 = away from Vegeta, negative = up), distance, life
-        private static readonly float[][] Sparks = Table("-10 250 0.40; -35 320 0.45; -60 200 0.38; -85 340 0.48; -110 230 0.42; -140 300 0.46; -165 210 0.40; " +
-            "170 280 0.44; 145 170 0.36; 120 200 0.34; 95 150 0.32; 65 190 0.36; 35 230 0.40; 12 300 0.44");
         private static readonly Vector2[][] Cracks = {
             new Vector2[] { new Vector2(0, 0), new Vector2(-22, 3), new Vector2(-38, -1), new Vector2(-58, 4), new Vector2(-74, 2) },
             new Vector2[] { new Vector2(0, 0), new Vector2(18, -2), new Vector2(34, 3), new Vector2(52, -1), new Vector2(72, 3) },
@@ -117,7 +113,7 @@ namespace VegetaMod.VegetaCode.Presentation
             }
 
             float dir = staticModel.FlipH ? -1f : 1f;
-            Vector2 fist = VegetaKiFistFlight.FistFor(null);      // base attack pose fist (1980, 1012)
+            Vector2 fist = VegetaKiFistFlight.FistFor(null);      // base attack pose fist (VegetaFrames.BaseFist)
             try
             {
                 if (player.Creature != null)
@@ -155,7 +151,7 @@ namespace VegetaMod.VegetaCode.Presentation
             Tween tw = root.CreateTween();
             tw.SetParallel(true);
             Build(root, tw, sai, leapTex, hand, P, G, Q0, S, L, dir);
-            tw.TweenCallback(Callable.From(new Action(() => Do("PlayImpactFeedback", () => VegetaCombatPresentation.PlayImpactFeedback((ShakeStrength)2, (ShakeDuration)1, false))))).SetDelay(BoomT);
+            VegetaMod.VegetaCode.Presentation.VegetaKiSfx.PlayAfter(player.Creature, "vegeta_saibaman", (float)BoomT - 0.31f, 5);
             tw.TweenCallback(Callable.From(new Action(() => Free(root)))).SetDelay(EndT);
         }
 
@@ -391,97 +387,18 @@ namespace VegetaMod.VegetaCode.Presentation
             }
 
             // ---- 6. self-destruct at E = G (1.94) ----
-            Explosion(root, tw, add, G, P.Y, dir);
+            Explosion(root, tw, G, P.Y, dir, L / LeapScale);
         }
 
-        private static void Explosion(Node2D root, Tween tw, CanvasItemMaterial add, Vector2 E, float groundY, float dir)
+        private static void Explosion(Node2D root, Tween tw, Vector2 E, float groundY, float dir, float unit)
         {
             double B = BoomT;
-            Texture2D fireGlow = Radial("fglow", 128, "0 1", new Color[] { new Color(1f, 0.92f, 0.55f, 0.9f), new Color(1f, 0.55f, 0.10f, 0f) });
-            Texture2D fire = Radial("fire", 128, "0 0.35 0.7 1",
-                new Color[] { new Color(1f, 0.97f, 0.78f, 1f), new Color(1f, 0.80f, 0.28f, 1f), new Color(0.96f, 0.45f, 0.10f, 0.85f), new Color(0.65f, 0.18f, 0.04f, 0f) });
-            Color darkTo = new Color(0.8f, 0.6f, 0.5f, 1f);
-            // ground light
-            Sprite2D gl = Spr(root, fireGlow, new Vector2(E.X, groundY + 2f), new Vector2(3.2f, 0.6f), 0f, 21, add);
-            Window(tw, gl, B, B + 0.45);
-            Prop(tw, gl, "modulate:a", 0.7f, 0.05, B, Quad, Out);
-            Prop(tw, gl, "modulate:a", 0f, 0.40, B + 0.05, Sine, In);
-            // big additive glow
-            Sprite2D big = Spr(root, fireGlow, E, Vector2.One, 0.85f, 35, add);
-            Window(tw, big, B, B + 0.40);
-            Prop(tw, big, "scale", Vector2.One * 3.6f, 0.40, B, Quad, Out);
-            Prop(tw, big, "modulate:a", 0f, 0.40, B, Sine, In);
-            // smoke (behind the fireball)
-            Texture2D smokeTex = Radial("smoke", 64, "0 0.6 1",
-                new Color[] { new Color(0.36f, 0.33f, 0.31f, 0.85f), new Color(0.36f, 0.33f, 0.31f, 0.5f), new Color(0.36f, 0.33f, 0.31f, 0f) });
-            foreach (float[] s in Smoke)
-            {
-                double t0 = B + s[2];
-                Vector2 pos = E + new Vector2(s[0] * dir, s[1]);
-                Sprite2D sm = Spr(root, smokeTex, pos, Vector2.One, 0f, 34, null);
-                Window(tw, sm, t0, t0 + 0.70);
-                Prop(tw, sm, "position:y", pos.Y - 45f, 0.70, t0, Quad, Out);
-                Prop(tw, sm, "scale", Vector2.One * 3f, 0.70, t0, Quad, Out);
-                Prop(tw, sm, "modulate:a", 0.85f, 0.08, t0, Quad, Out);
-                Prop(tw, sm, "modulate:a", 0f, 0.55, t0 + 0.15, Sine, In);
-            }
-            // fireball: main + 5 lobes, darkening on self_modulate (alpha on modulate)
-            Sprite2D main = Spr(root, fire, E, Vector2.One * 0.6f, 1f, 36, null);
-            Window(tw, main, B, B + 0.40);
-            Prop(tw, main, "scale", Vector2.One * 2.4f, 0.30, B, Quad, Out);
-            Prop(tw, main, "modulate:a", 0f, 0.28, B + 0.12, Sine, In);
-            Prop(tw, main, "self_modulate", darkTo, 0.44, B, Linear, In);
-            foreach (float[] lb in Lobes)
-            {
-                double d = lb[2];
-                Sprite2D l = Spr(root, fire, E + new Vector2(lb[0] * dir, lb[1]), Vector2.One * 0.4f, 1f, 36, null);
-                Window(tw, l, B + d, B + 0.40 + d);
-                Prop(tw, l, "scale", Vector2.One * 2f, 0.30, B + d, Quad, Out);
-                Prop(tw, l, "modulate:a", 0f, 0.28, B + 0.12 + d, Sine, In);
-                Prop(tw, l, "self_modulate", darkTo, 0.44, B, Linear, In);
-            }
-            // shock ring
-            Sprite2D ring = Spr(root, Radial("ring", 256, "0 0.76 0.88 1",
-                new Color[] { new Color(1f, 0.9f, 0.6f, 0f), new Color(1f, 0.9f, 0.6f, 0f), new Color(1f, 0.97f, 0.85f, 1f), new Color(1f, 0.75f, 0.35f, 0f) }),
-                E, Vector2.One * 0.25f, 1f, 37, add);
-            Window(tw, ring, B, B + 0.36);
-            Prop(tw, ring, "scale", Vector2.One * 1.9f, 0.36, B, Quad, Out);
-            Prop(tw, ring, "modulate:a", 0f, 0.36, B, Quad, In);
-            // debris: bits of him (behind the fireball)
+            tw.TweenCallback(Callable.From(new Action(() => { if (GodotObject.IsInstanceValid(root)) { VegetaKiBlows.Saibaman(root, E, groundY, unit, dir, Lobes); } }))).SetDelay(B);
+            // bits of him (behind the fire)
             Color[] cols = { Dirt, DirtDark, Rock, GreenDark, Green, Claw };
             foreach (float[] c in Debris)
             {
-                Chunk(root, tw, E, c[0] * dir, c[1], c[2], c[3] * dir, cols[(int)c[4]], B, 0.70, 0.25, 35);
-            }
-            // white core on top
-            Sprite2D core = Spr(root, Radial("core", 128, "0 0.4 1",
-                new Color[] { new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 0.92f, 0.95f), new Color(1f, 0.95f, 0.70f, 0f) }),
-                E, Vector2.One, 1f, 38, null);
-            Window(tw, core, B, B + 0.26);
-            Prop(tw, core, "scale", Vector2.One * 2.4f, 0.12, B, Expo, Out);
-            Prop(tw, core, "modulate:a", 0f, 0.20, B + 0.06, Sine, In);
-            // spark streaks
-            foreach (float[] sp in Sparks)
-            {
-                float ang = Mathf.DegToRad(sp[0]);
-                Vector2 v = new Vector2(Mathf.Cos(ang) * dir, Mathf.Sin(ang));
-                double life = sp[2];
-                Line2D ln = new Line2D();
-                ln.Points = new Vector2[] { Vector2.Zero, new Vector2(-40f, 0f) };
-                ln.Width = 5f;
-                ln.DefaultColor = new Color(1f, 0.93f, 0.6f, 1f);
-                ln.Material = add;
-                ln.BeginCapMode = Line2D.LineCapMode.Round;
-                ln.EndCapMode = Line2D.LineCapMode.Round;
-                ln.Position = E + v * 20f;
-                ln.Rotation = v.Angle();
-                ln.ZIndex = 39;
-                ln.Visible = false;
-                root.AddChild(ln);
-                Window(tw, ln, B, B + life);
-                Prop(tw, ln, "position", E + v * (20f + sp[1]), life, B, Quad, Out);
-                Prop(tw, ln, "scale:x", 0.3f, life, B, Linear, In);
-                Prop(tw, ln, "default_color:a", 0f, life, B, Sine, In);
+                Chunk(root, tw, E, c[0] * dir, c[1], c[2] * 1.25f, c[3] * dir, cols[(int)c[4]], B, 0.70, 0.25, 35);
             }
         }
 
@@ -655,18 +572,6 @@ namespace VegetaMod.VegetaCode.Presentation
                 GD.PrintErr("[Vegeta][Vfx] Saibamen helper " + "TryGetCreatureChestWorld skipped: " + ex.Message);
                 return false;
             }
-        }
-
-        private static void Do(string name, Action call)
-        {
-        	try
-        	{
-        		call();
-        	}
-        	catch (Exception ex)
-        	{
-        		GD.PrintErr("[Vegeta][Vfx] Saibamen helper " + name + " skipped: " + ex.Message);
-        	}
         }
 
         private static object Get(string name, Func<object> call)

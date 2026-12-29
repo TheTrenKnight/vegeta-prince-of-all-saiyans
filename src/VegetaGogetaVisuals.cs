@@ -45,6 +45,8 @@ namespace VegetaMod.VegetaCode.Characters
         }
 
         public static readonly string[] KameNames = { "charge", "fire" };   // Big Bang / Final Shine Kamehameha (SSJ4)
+        public static readonly string[] ShineNames = { "spread" };          // Final Shine Kamehameha: both arms stretched out
+        public static readonly string[] StardustNames = { "palm" };         // Stardust Breaker: the raised open hand
         private static readonly System.Collections.Generic.Dictionary<string, Texture2D> s_warm = new System.Collections.Generic.Dictionary<string, Texture2D>();
         private static readonly System.Collections.Generic.HashSet<string> s_warmSet = new System.Collections.Generic.HashSet<string>();
         private static readonly System.Collections.Generic.HashSet<string> s_warmPending = new System.Collections.Generic.HashSet<string>();
@@ -68,6 +70,8 @@ namespace VegetaMod.VegetaCode.Characters
                 AddSet(pre + "it_", VegetaMod.VegetaCode.Cards.Token.VegetaGogetaInstantTransmission.PoseNames);
                 AddSet(pre + "me_", VegetaMod.VegetaCode.Cards.Token.VegetaGogetaMeteorExplosion.OwnPoseNames);
                 AddSet(pre + "kame_", KameNames);
+                AddSet(pre + "fsk_", ShineNames);
+                AddSet(pre + "sb_", StardustNames);
                 if (g == BlueGogetaPath) { foreach (string p in VegetaMod.VegetaCode.Cards.Token.VegetaGogetaLimitUltraKamehameha.PicturePaths()) { s_warmSet.Add(p); } }
                 foreach (string path in s_warmSet)
                 {

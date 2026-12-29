@@ -126,10 +126,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		private static readonly Color KiOrange;
 
-		private static readonly Color BlastCore;
-
-		private static readonly Color BlastEdge;
-
 		private static float Facing(Sprite2D model)
 		{
 			if (!model.FlipH)
@@ -354,21 +350,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			{
 				BlastLook blastLook = (echo ? EchoBlast : NormalBlast);
 				Node2D val = VegetaFxKi.HolderAtChest(blastLook.HitName, enemy);
-				Color kiOrange = KiOrange;
-				Color val2 = kiOrange.Lerp(Colors.White, blastLook.HitWhite);
-				float hitK = blastLook.HitK;
-				Sprite2D val3 = Settle(Dress(new Sprite2D(), (Texture2D)(object)VegetaFxKit.KiGlow(), new Color(val2.R, val2.G, val2.B, 1f)), new Vector2(0.14f * hitK, 0.14f * hitK), 2);
-				((Node)val).AddChild((Node)(object)val3, false, (Node.InternalMode)0);
-				Tween val4 = ((Node)val3).CreateTween();
-				Step(val4, (GodotObject)(object)val3, (NodePath)("scale"), (Variant)(new Vector2(0.78f * hitK, 0.78f * hitK)), 0.08, (Tween.TransitionType)5, (Tween.EaseType)1);
-				Step(val4.Parallel(), (GodotObject)(object)val3, (NodePath)("modulate:a"), (Variant)(0f), 0.18, (Tween.TransitionType)4, (Tween.EaseType)0);
-				Release(val4, (Node)(object)val3);
-				if (blastLook.HitRing)
-				{
-					VegetaFxBursts.BlastRing(val, val2, KiOrange, 1.7f, 0.62f, 0.26f);
-				}
-				VegetaFxBursts.KiSparks(val, blastLook.HitSparks, 0.42f * hitK, val2, 0f, Mathf.DegToRad(70f), 120f, blastLook.HitSparkMax, 0.2f);
-				((Node)val).AddChild((Node)(object)VegetaFxBursts.Burst((Texture2D)(object)VegetaFxKit.Dot(), val2, KiOrange, blastLook.HitDots, 0.3f, 110f, blastLook.HitDotMax, 0.45f, 1.15f * hitK, 0f, Mathf.DegToRad(90f), new Vector2(0f, 280f), 0f), false, (Node.InternalMode)0);
+				VegetaKiHits.Land(val, 0.92f * blastLook.HitK, VegetaKiPen.Orange);
 				return val;
 			}
 			catch (Exception ex)
@@ -410,36 +392,7 @@ namespace VegetaMod.VegetaCode.Presentation
 					float dir = Facing(val);
 					Vector2 val2 = VegetaFxKi.BeamOrigin(val, me);
 					Vector2 val3 = VegetaFxKit.KiBlastLanding(cardPlay.Target, val2, dir);
-					Color kiOrange = KiOrange;
-					Color clear = default(Color);
-					clear = new Color(kiOrange.R, kiOrange.G, kiOrange.B, 0f);
-					Color val4 = kiOrange.Lerp(Colors.White, blastLook.ShotWhite);
-					float num = 132f * blastLook.ShotGrow;
-					Node2D val5 = Named(blastLook.ShotName, 26);
-					((Node)visuals).AddChild((Node)(object)val5, false, (Node.InternalMode)0);
-					Aim(val5, val2, val3, true);
-					Sprite2D[] array = (Sprite2D[])(object)new Sprite2D[3];
-					for (int i = 0; i < 3; i++)
-					{
-						array[i] = Glows(ShotBall, i, kiOrange, clear, val4, ShotBall[i].Alpha);
-						Settle(array[i], ShellSize(ShotBall[i], num, 1f, false), i - 1);
-						((Node)val5).AddChild((Node)(object)array[i], false, (Node.InternalMode)0);
-					}
-					((Node)val5).AddChild((Node)(object)VegetaFxBursts.Stream((Texture2D)(object)VegetaFxKit.Dot(), val4, kiOrange, blastLook.ShotTrail, 0.24f, 0.18f, -190f, num * 0.2f, 0.5f, 1.7f * blastLook.ShotGrow, Vector2.Zero), false, (Node.InternalMode)0);
-					float num2 = num * 0.35f / 128f;
-					ImageTexture tex = VegetaFxKit.SoftGlowTexture(128, Colors.White, kiOrange, 0.45f, 1.9f);
-					Sprite2D val6 = Settle(Dress(new Sprite2D(), (Texture2D)(object)tex, new Color(1f, 1f, 1f, 0.95f)), new Vector2(num2, num2), 27);
-					((Node)visuals).AddChild((Node)(object)val6, false, (Node.InternalMode)0);
-					((Node2D)val6).GlobalScale = Vector2.One * num2;
-					((Node2D)val6).GlobalPosition = val2;
-					Pop(val6, new Vector2(num * 1.15f / 128f, num * 1.15f / 128f), 0.14, 0.18);
-					Tween val7 = ((Node)val5).CreateTween();
-					Step(val7, (GodotObject)(object)val5, (NodePath)("global_position"), (Variant)(val3), 0.18000000715255737, (Tween.TransitionType)4, (Tween.EaseType)0);
-					for (int num3 = 2; num3 > 0; num3--)
-					{
-						Step(val7.Parallel(), (GodotObject)(object)array[num3], (NodePath)("scale"), (Variant)(ShellSize(ShotBall[num3], num, 1f, true)), 0.18000000715255737, (Tween.TransitionType)4, (Tween.EaseType)0);
-					}
-					Release(val7, (Node)(object)val5);
+					VegetaKiHits.KiBlast((Node)(object)visuals, val2, val3, blastLook.ShotGrow);
 				}
 			}
 			catch (Exception ex)
@@ -630,21 +583,6 @@ namespace VegetaMod.VegetaCode.Presentation
 			Unroll(val3, val2, new Vector2(num / 256f, 0.425f), 0.2, val, 0.42, 0.11, val);
 		}
 
-		private static Texture2D BigBangPicture(Color? tint)
-		{
-			string text = "res://Vegeta/Images/Vfx/vegeta_big_bang_attack_sphere.png";
-			if (!Present(text, "[Vegeta][Vfx] Big Bang Attack / Shenron effect texture missing", ""))
-			{
-				return null;
-			}
-			Texture2D val = ResourceLoader.Load<Texture2D>(text, (string)null, (ResourceLoader.CacheMode)1);
-			if (val == null)
-			{
-				GD.PrintErr("[Vegeta][Vfx] Big Bang Attack / Shenron effect texture failed to load.");
-			}
-			return val;
-		}
-
 		public static void BigBangAttack(Player player, CardPlay cardPlay, Node visualsRoot, Sprite2D model, Color? tint)
 		{
 			try
@@ -654,51 +592,39 @@ namespace VegetaMod.VegetaCode.Presentation
 				{
 					return;
 				}
-				Texture2D val = BigBangPicture(tint);
-				if (val != null)
+				Creature val2 = VegetaFxKit.MainTarget(player, cardPlay);
+				if (cardPlay.Target != null)
 				{
-					Creature val2 = VegetaFxKit.MainTarget(player, cardPlay);
-					if (cardPlay.Target != null)
-					{
-						VegetaFormVisuals.RefreshFacingToTarget(player.Creature, cardPlay.Target);
-					}
-					float num = Facing(model);
-					Vector2 val3 = ((Node2D)model).GlobalPosition + new Vector2(70f * num, -70f);
-					Vector2 val4 = PastTheFoes(player, model, val2, val3, num, 880f);
-					Vector2 world;
-					Vector2 burstAt = (Vector2)((val2 != null && VegetaFxKit.ChestOf(val2, out world)) ? new Vector2(world.X, val3.Y) : val4);
-					Node2D holder = Named("VegetaBigBangAttackFx", 26);
-					VegetaBigBangScale.TagHolder(holder, tint);
-					((Node)anchor).AddChild((Node)(object)holder, false, (Node.InternalMode)0);
-					float heading = Aim(holder, val3, val4, true);
-					float k;
-					Sprite2D val5 = BigBangBall(val, tint, heading, out k);
-					ShaderMaterial val6 = VegetaFxBlast.DragonWarp(val5);
-					((Node)holder).AddChild((Node)(object)val5, false, (Node.InternalMode)0);
-					Sprite2D val7 = VegetaFxKit.BlueGlowSprite(0.95f, 0f);
-					float num2 = VegetaBigBangScale.BigBangScale(0.25f, tint);
-					float num3 = VegetaBigBangScale.BigBangScale(1.15f, tint);
-					Settle(val7, new Vector2(num2, num2), 27);
-					((Node)anchor).AddChild((Node)(object)val7, false, (Node.InternalMode)0);
-					((Node2D)val7).GlobalPosition = val3;
-					Pop(val7, new Vector2(num3, num3), 0.2, 0.24);
-					if (val6 != null)
-					{
-						Step(((Node)val5).CreateTween(), (GodotObject)(object)val6, (NodePath)("shader_parameter/progress"), (Variant)(1f), 0.375, (Tween.TransitionType)4, (Tween.EaseType)1);
-					}
-					Tween val8 = ((Node)holder).CreateTween();
-					val8.SetParallel(false);
-					Step(val8, (GodotObject)(object)holder, (NodePath)("global_position"), (Variant)(val4), 0.5, (Tween.TransitionType)4, (Tween.EaseType)0);
-					Step(val8.Parallel(), (GodotObject)(object)val5, (NodePath)("scale"), (Variant)(new Vector2(k * 2f, k)), 0.5, (Tween.TransitionType)7, (Tween.EaseType)1);
-					BigBangTrail(anchor, val3, val4);
-					val8.TweenCallback(Callable.From((Action)delegate
-					{
-						Jolt();
-						VegetaFxBursts.RadialBurst(anchor, burstAt, VegetaBigBangScale.BurstScale(3.4f, holder), 0.38f);
-					}));
-					Step(val8, (GodotObject)(object)val5, (NodePath)("modulate:a"), (Variant)(0f), 0.22);
-					Release(val8, (Node)(object)holder);
+					VegetaFormVisuals.RefreshFacingToTarget(player.Creature, cardPlay.Target);
 				}
+				float num = Facing(model);
+				Vector2 mid = ((Node2D)model).GlobalPosition + new Vector2(70f * num, -70f);
+				Vector2 val4 = PastTheFoes(player, model, val2, mid, num, 880f);
+				Vector2 world;
+				Vector2 burstAt = (Vector2)((val2 != null && VegetaFxKit.ChestOf(val2, out world)) ? new Vector2(world.X, mid.Y) : val4);
+				if (val2 != null) { val4 = burstAt; }
+				Vector2 val3;
+				if (!VegetaFrames.TryOrigin(model, player.Creature, out val3))
+				{
+					val3 = mid;
+				}
+				Node2D holder = Named("VegetaBigBangAttackFx", 26);
+				VegetaBigBangScale.TagHolder(holder, tint);
+				((Node)anchor).AddChild((Node)(object)holder, false, (Node.InternalMode)0);
+				Aim(holder, val3, val4, true);
+				VegetaBigBangOrb.Ride(holder, tint);
+				NCombatRoom here = NCombatRoom.Instance;
+				NCreature ground = ((here == null) ? null : here.GetCreatureNode((val2 != null) ? val2 : player.Creature));
+				VegetaKiHits.BigBang((Node)(object)anchor, val3, val4, (ground != null) ? ground.GlobalPosition.Y : (val4.Y + 150f), VegetaBigBangScale.BigBangScale(0.625f, tint), 0.5f, tint);
+				Tween val8 = ((Node)holder).CreateTween();
+				val8.SetParallel(false);
+				Step(val8, (GodotObject)(object)holder, (NodePath)("global_position"), (Variant)(val4), 0.5, (Tween.TransitionType)4, (Tween.EaseType)0);
+				val8.TweenCallback(Callable.From((Action)delegate
+				{
+					Jolt();
+				}));
+				val8.TweenInterval(VegetaBigBangOrb.Blast + 0.03f);   // the blast burns out by itself
+				Release(val8, (Node)(object)holder);
 			}
 			catch (Exception ex)
 			{
@@ -706,98 +632,59 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
-		private static Sprite2D BigBangBall(Texture2D tex, Color? tint, float heading, out float k)
-		{
-			int num = Math.Max(tex.GetWidth(), 1);
-			int num2 = Math.Max(tex.GetHeight(), 1);
-			k = VegetaBigBangScale.BigBangScale(300f, tint) / (float)num2;
-			float num3 = k * 0.35f;
-			Sprite2D val = new Sprite2D();
-			val.Texture = tex;
-			val.Centered = true;
-			val.Offset = new Vector2((float)(-num) * 0.5f, 0f);
-			((Node2D)val).Scale = new Vector2(num3 * 2f, num3);
-			val.FlipV = Mathf.Cos(heading) < 0f;
-			if (tint.HasValue)
-			{
-				((CanvasItem)val).Modulate = tint.Value;
-			}
-			return val;
-		}
-
-		public static void BigBangTrail(Node2D anchor, Vector2 from, Vector2 to)
-		{
-			for (int i = 1; i <= 10; i++)
-			{
-				GoldMote(anchor, from, to, (float)i / 11f);
-			}
-		}
-
-		private static void GoldMote(Node2D anchor, Vector2 from, Vector2 to, float along)
-		{
-			Sprite2D val = VegetaFxKit.BlueGlowSprite(0.9f, 0f);
-			float num = Mathf.Lerp(0.1f, 0.2f, 1f - along);
-			((Node2D)val).Scale = new Vector2(num, num);
-			((CanvasItem)val).Modulate = new Color(1f, 0.82f, 0.35f, 0f);
-			((CanvasItem)val).ZIndex = 25;
-			((Node)anchor).AddChild((Node)(object)val, false, (Node.InternalMode)0);
-			((Node2D)val).GlobalPosition = from.Lerp(to, along) + new Vector2(0f, Mathf.Sin(along * 6.28318f) * 18f);
-			Tween val2 = ((Node)val).CreateTween();
-			val2.SetParallel(false);
-			val2.TweenInterval((double)(along * 0.5f));
-			Step(val2, (GodotObject)(object)val, (NodePath)("modulate:a"), (Variant)(0.85f), 0.05);
-			Step(val2, (GodotObject)(object)val, (NodePath)("modulate:a"), (Variant)(0f), 0.3);
-			Step(val2.Parallel(), (GodotObject)(object)val, (NodePath)("scale"), (Variant)(new Vector2(num * 0.3f, num * 0.3f)), 0.3);
-			Release(val2, (Node)(object)val);
-		}
-
-		private static Sprite2D Ember(Color inner, Color outer, float size, int layer)
-		{
-			return Settle(Dress(new Sprite2D(), (Texture2D)(object)VegetaFxKit.GlowTexture(128, inner, outer), new Color(1f, 1f, 1f, 0f)), new Vector2(size, size), layer);
-		}
-
-		private static void Detonate(Node2D holder)
-		{
-			Jolt();
-			VegetaFxBursts.BlastRing(holder, BlastCore, BlastEdge, 5.6f, 0.44f, 0.42f);
-			VegetaFxBursts.BlastShards(holder, 26, BlastCore, BlastEdge, 1.4f, 320f, 820f, 0.42f);
-			((Node)holder).AddChild((Node)(object)VegetaFxBursts.Burst((Texture2D)(object)VegetaFxKit.Dot(), BlastCore, BlastEdge, 130, 0.9f, 240f, 880f, 0.7f, 2.2f, 0f, (float)Math.PI, new Vector2(0f, 220f), 0f), false, (Node.InternalMode)0);
-		}
-
 		public static void FinalExplosionBurst(Player player, Node visualsRoot, Sprite2D model)
 		{
 			try
 			{
 				Node2D val = (Node2D)(object)((visualsRoot is Node2D) ? visualsRoot : null);
-				if (val != null && model != null)
+				if (val == null || model == null)
 				{
-					Node2D holder = Named("VegetaFinalExplosionFx", 30);
-					((Node)val).AddChild((Node)(object)holder, false, (Node.InternalMode)0);
-					Node2D obj = holder;
-					Rect2 rect = model.GetRect();
-					obj.GlobalPosition = ((Node2D)model).ToGlobal(rect.GetCenter());
-					holder.GlobalScale = Vector2.One;
-					Sprite2D val2 = Ember(new Color(1f, 0.8f, 0.42f, 1f), BlastEdge, 0.2f, 1);
-					Sprite2D val3 = Ember(new Color(1f, 0.98f, 0.9f, 1f), BlastCore, 0.3f, 2);
-					((Node)holder).AddChild((Node)(object)val2, false, (Node.InternalMode)0);
-					((Node)holder).AddChild((Node)(object)val3, false, (Node.InternalMode)0);
-					((Node)holder).AddChild((Node)(object)VegetaFxBursts.Stream((Texture2D)(object)VegetaFxKit.Dot(), BlastCore, BlastEdge, 90, 0.34f, 0.22f, -520f, 230f, 0.5f, 1.4f, Vector2.Zero), false, (Node.InternalMode)0);
-					Tween val4 = ((Node)holder).CreateTween();
-					Step(val4, (GodotObject)(object)val2, (NodePath)("modulate:a"), (Variant)(0.9f), 0.12);
-					Step(val4.Parallel(), (GodotObject)(object)val2, (NodePath)("scale"), (Variant)(new Vector2(1.1f, 1.1f)), 0.2, (Tween.TransitionType)7, (Tween.EaseType)1);
-					Step(val4, (GodotObject)(object)val2, (NodePath)("scale"), (Variant)(new Vector2(0.72f, 0.72f)), 0.06, (Tween.TransitionType)4, (Tween.EaseType)0);
-					val4.TweenCallback(Callable.From((Action)delegate
-					{
-						Detonate(holder);
-					}));
-					Step(val4, (GodotObject)(object)val3, (NodePath)("modulate:a"), (Variant)(1f), 0.05);
-					Step(val4.Parallel(), (GodotObject)(object)val3, (NodePath)("scale"), (Variant)(new Vector2(4.4f, 4.4f)), 0.26, (Tween.TransitionType)5, (Tween.EaseType)1);
-					Step(val4.Parallel(), (GodotObject)(object)val2, (NodePath)("scale"), (Variant)(new Vector2(3.2f, 3.2f)), 0.32, (Tween.TransitionType)5, (Tween.EaseType)1);
-					Step(val4.Parallel(), (GodotObject)(object)val2, (NodePath)("modulate:a"), (Variant)(0.45f), 0.26);
-					Step(val4.Chain(), (GodotObject)(object)val3, (NodePath)("modulate:a"), (Variant)(0f), 0.3, (Tween.TransitionType)1, (Tween.EaseType)0);
-					Step(val4.Parallel(), (GodotObject)(object)val2, (NodePath)("modulate:a"), (Variant)(0f), 0.34, (Tween.TransitionType)1, (Tween.EaseType)0);
-					Release(val4.Chain(), (Node)(object)holder);
+					return;
 				}
+				Node2D holder = Named("VegetaFinalExplosionFx", 30);
+				((Node)val).AddChild((Node)(object)holder, false, (Node.InternalMode)0);
+				Rect2 rect = model.GetRect();
+				Vector2 at = ((Node2D)model).ToGlobal(rect.GetCenter());
+				Vector2 feet = ((Node2D)model).ToGlobal(new Vector2(rect.GetCenter().X, rect.End.Y));
+				holder.GlobalPosition = at;
+				holder.GlobalScale = Vector2.One;
+				Sprite2D ring = VegetaKiMoves.Ring(holder, VegetaKiMoves.Fire);
+				const int count = 16;
+				Sprite2D[] rush = new Sprite2D[count];
+				for (int i = 0; i < count; i++)
+				{
+					rush[i] = VegetaKiMoves.Tail(holder, VegetaKiMoves.Gold);
+				}
+				Sprite2D ball = VegetaKiMoves.Ball(holder, VegetaKiMoves.Gold), blast = VegetaKiMoves.Ball(holder, VegetaKiMoves.Sun);
+				VegetaKiMoves.Sparks sparks = new VegetaKiMoves.Sparks(holder, VegetaKiMoves.Fire, 34, 520f, 1250f, 500f, 0.55f, 2, 9f);
+				bool gone = false;
+				const float length = 0.9f, bang = 0.26f;
+				Tween tw = ((Node)holder).CreateTween();
+				tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float t)
+				{
+					for (int i = 0; i < count; i++)
+					{
+						float late = Mathf.PosMod(i * 0.618f, 1f), p = VegetaKiMoves.Win(t, 0.1f * late, 0.1f * late + 0.15f), an = i * 0.3927f + late, r = 230f * (1f - p * p);
+						Vector2 way = new Vector2(Mathf.Cos(an), Mathf.Sin(an));
+						VegetaKiMoves.SetTail(rush[i], at + way * (r + 130f), at + way * r, 7f, t, 14f, (p > 0f && p < 1f) ? 1f : 0f, true);
+					}
+					if (t < bang)
+					{
+						VegetaKiMoves.SetBall(ball, at, 62f * VegetaKiMoves.Out(VegetaKiMoves.Win(t, 0.02f, 0.2f)) * (1f - 0.35f * VegetaKiMoves.Win(t, 0.2f, 0.26f)), t, 0f, 0.96f);
+						return;
+					}
+					if (!gone)
+					{
+						gone = true;
+						VegetaKiMoves.Hide(ball);
+						Jolt();
+					}
+					float u = t - bang, k = VegetaKiMoves.Out(u / 0.42f);
+					VegetaKiMoves.SetRing(ring, feet, new Vector2(150f + 600f * k, 45f + 190f * k), t, 1f - VegetaKiMoves.Win(u, 0.12f, 0.46f), 1.2f);
+					VegetaKiMoves.SetBall(blast, at, 60f + 190f * VegetaKiMoves.Out(u / 0.26f), t, Mathf.Max(0f, (u - 0.24f) / 0.36f) * 1.5f, 1f - VegetaKiMoves.Win(u, 0.5f, 0.62f));
+					sparks.Set(at, u);
+				}), (Variant)(0f), (Variant)(length), (double)length);
+				Release(tw, (Node)(object)holder);
 			}
 			catch (Exception ex)
 			{
@@ -974,8 +861,6 @@ namespace VegetaMod.VegetaCode.Presentation
 				ShotTrail = 64
 			};
 			KiOrange = new Color(1f, 0.62f, 0.16f, 1f);
-			BlastCore = new Color(1f, 0.94f, 0.68f, 1f);
-			BlastEdge = new Color(1f, 0.52f, 0.1f, 1f);
 		}
 	}
 }

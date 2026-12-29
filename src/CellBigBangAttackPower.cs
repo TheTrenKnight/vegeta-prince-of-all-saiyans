@@ -23,10 +23,11 @@ public sealed class CellBigBangAttackPower : VegetaPower
 
 	public int Damage => Math.Max(0, base.Amount % 10000 - 1);
 
-	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Damage", 0m), new DynamicVar("Threshold", 70m) };
+	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Damage", 0m), new DynamicVar("Threshold", 70m), new DynamicVar("Impact", 30m) };
 
 	public void SetProgress(int targetIndex, int damage, int threshold)
 	{
+		DynamicVars["Impact"].BaseValue = CellBoss.BigBangDamage;
 		VegetaPowerCode.DiscProgress(this, targetIndex, damage, threshold);
 	}
 }

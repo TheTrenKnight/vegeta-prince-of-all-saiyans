@@ -45,8 +45,6 @@ public static class VegetaCombatPresentation
 
 	public static Color FinalExplosionEdge;
 
-	private static int _powerfulOverhandStrikeHitIndex;
-
 	public static void PlayKiBlastProjectile(Player player, CardPlay cardPlay, bool echo)
 	{
 		VegetaFxKi.Shot(player, cardPlay, echo);
@@ -172,11 +170,6 @@ public static class VegetaCombatPresentation
 		VegetaFxPunch.Schedule(staticModel, visualsRoot, player, cardPlay, repeatCount);
 	}
 
-	public static void SpawnMeleeImpactFx(Creature enemy)
-	{
-		VegetaFxPunch.Impact(enemy);
-	}
-
 	public static GpuParticles2D CreateBurst(Texture2D texture, Color startColor, Color endColor, int amount, float lifetime, float speedMin, float speedMax, float scaleMin, float scaleMax, float baseAngle, float halfSpread, Vector2 gravity, float damping)
 	{
 		return VegetaFxBursts.Burst(texture, startColor, endColor, amount, lifetime, speedMin, speedMax, scaleMin, scaleMax, baseAngle, halfSpread, gravity, damping);
@@ -202,136 +195,9 @@ public static class VegetaCombatPresentation
 		VegetaFxBlast.FinalExplosion(player, visualsRoot, staticModel);
 	}
 
-	public static Node2D CreateAllOutAttackHitVfx(Creature enemy)
-	{
-		Node2D node2D;
-		try
-		{
-			Node2D holder = new Node2D
-			{
-				Name = "VegetaAllOutAttackFx",
-				ZIndex = 31
-			};
-			if (TryGetCreatureChestWorld(enemy, out var chest))
-			{
-				holder.TreeEntered += delegate
-				{
-					if (GodotObject.IsInstanceValid(holder))
-					{
-						holder.GlobalPosition = chest;
-					}
-				};
-			}
-			Color color = KiDefaultColor.Lerp(new Color(1f, 1f, 1f), 0.74f);
-			Sprite2D pillar = new Sprite2D
-			{
-				Texture = CreateRadialGlowTexture(128, color, KiDefaultColor),
-				Centered = true,
-				Material = CreateAdditiveMaterial(),
-				Modulate = new Color(1f, 1f, 1f, 0f),
-				Scale = new Vector2(0.55f, 0.4f),
-				Position = new Vector2(0f, 30f),
-				ZIndex = 1
-			};
-			holder.AddChild(pillar, forceReadableName: false, Node.InternalMode.Disabled);
-			Tween tween = pillar.CreateTween();
-			tween.SetParallel();
-			tween.TweenProperty(pillar, "modulate:a", 1f, 0.05);
-			tween.TweenProperty(pillar, "scale", new Vector2(0.62f, 4.4f), 0.2).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-			tween.TweenProperty(pillar, "position", new Vector2(0f, -190f), 0.2).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-			tween.Chain().TweenProperty(pillar, "modulate:a", 0f, 0.16).SetTrans(Tween.TransitionType.Sine)
-				.SetEase(Tween.EaseType.In);
-			tween.Chain().TweenCallback(Callable.From(delegate
-			{
-				FreeIfValid(pillar);
-			}));
-			SpawnBlastRing(holder, color, KiDefaultColor, 1.5f, 0.34f, 0.22f);
-			SpawnKiSparks(holder, 6, 0.62f, color, -(float)Math.PI / 2f, Mathf.DegToRad(24f), 200f, 430f, 0.24f);
-			holder.AddChild(CreateBurst(GetParticleDotTexture(), color, KiDefaultColor, 40, 0.5f, 280f, 640f, 0.6f, 1.6f, -(float)Math.PI / 2f, Mathf.DegToRad(20f), new Vector2(0f, 260f), 0f), forceReadableName: false, Node.InternalMode.Disabled);
-			node2D = holder;
-		}
-		catch (Exception value)
-		{
-			GD.PrintErr($"[Vegeta][Vfx] Heaven piercing failed: {value}");
-			node2D = null;
-		}
-		Node2D node2D2 = node2D;
-		VegetaRunAndUiHooks.AutoFree(node2D2);
-		return node2D2;
-	}
-
-	public static Node2D CreatePowerfulOverhandStrikeHitVfx(Creature enemy)
-	{
-		Node2D node2D;
-		try
-		{
-			int num = _powerfulOverhandStrikeHitIndex++;
-			Node2D holder = new Node2D
-			{
-				Name = "VegetaPowerfulOverhandStrikeFx",
-				ZIndex = 31
-			};
-			if (TryGetCreatureChestWorld(enemy, out var chest))
-			{
-				holder.TreeEntered += delegate
-				{
-					if (GodotObject.IsInstanceValid(holder))
-					{
-						holder.GlobalPosition = chest;
-					}
-				};
-			}
-			Color color = KiDefaultColor.Lerp(new Color(1f, 1f, 1f), 0.72f);
-			float num2 = ((num % 2 == 0) ? 1f : (-1f));
-			for (int num3 = 0; num3 < 3; num3++)
-			{
-				float weight = (float)num3 / 2f;
-				float num4 = Mathf.Lerp(-56f, 56f, weight) * num2;
-				Vector2 position = new Vector2(Mathf.Cos(Mathf.DegToRad(num4)) * 52f - 34f, Mathf.Sin(Mathf.DegToRad(num4)) * 66f);
-				Sprite2D hit = new Sprite2D
-				{
-					Texture = GetKiGlowTexture(),
-					Centered = true,
-					Material = CreateAdditiveMaterial(),
-					Modulate = new Color(color.R, color.G, color.B),
-					Scale = new Vector2(0.16f, 0.16f),
-					Position = position,
-					ZIndex = 2
-				};
-				holder.AddChild(hit, forceReadableName: false, Node.InternalMode.Disabled);
-				float num5 = (float)num3 * 0.028f;
-				Tween tween = hit.CreateTween();
-				tween.TweenInterval(num5);
-				tween.TweenProperty(hit, "scale", new Vector2(0.95f, 0.95f), 0.07).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-				tween.Parallel().TweenProperty(hit, "modulate:a", 0f, 0.16).SetTrans(Tween.TransitionType.Quad)
-					.SetEase(Tween.EaseType.In);
-				tween.TweenCallback(Callable.From(delegate
-				{
-					FreeIfValid(hit);
-				}));
-				SpawnKiSparks(holder, 3, 0.42f, color, Mathf.DegToRad(num4 * 0.5f), Mathf.DegToRad(30f), 90f, 190f, 0.18f);
-			}
-			holder.AddChild(CreateBurst(GetParticleDotTexture(), color, KiDefaultColor, 26, 0.32f, 130f, 400f, 0.5f, 1.3f, 0f, Mathf.DegToRad(90f), new Vector2(0f, 300f), 0f), forceReadableName: false, Node.InternalMode.Disabled);
-			node2D = holder;
-		}
-		catch (Exception value)
-		{
-			GD.PrintErr($"[Vegeta][Vfx] Eight armed failed: {value}");
-			node2D = null;
-		}
-		Node2D node2D2 = node2D;
-		VegetaRunAndUiHooks.AutoFree(node2D2);
-		return node2D2;
-	}
-
 	public static Func<Creature, Node2D> KiBlastHit(bool echo)
 	{
 		return VegetaFxKi.BlastHitMaker(echo);
-	}
-
-	public static void SpawnBlastRing(Node2D holder, Color core, Color edge, float peak, float squash, float life)
-	{
-		VegetaFxBursts.BlastRing(holder, core, edge, peak, squash, life);
 	}
 
 	public static void SpawnBlastShards(Node2D holder, int count, Color core, Color edge, float size, float speedMin, float speedMax, float life)

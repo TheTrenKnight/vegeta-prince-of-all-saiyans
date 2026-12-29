@@ -55,7 +55,8 @@ namespace VegetaMod.VegetaCode.Presentation
                 Creature me = player.Creature;
                 if (!VegetaFxKit.IsVegeta(me) || VegetaGogetaPower.IsFused(me)) { return; }
                 if (transform && (id != EndId || SteppingToSsj(me))) { HoldLook(me); }
-                Charge(me);
+                if (!transform || !VegetaTransformScene.Begin(me, id)) { Charge(me); }
+                if ((id == "VEGETAMOD-VEGETA_CHARGE_KI" || id == "VEGETAMOD-VEGETA_BORN_A_PRINCE") && me.HasPower<VegetaGreatApePower>()) { VegetaApeHowl.Charge(me); }
                 if (transform) { Reshow(me); }
             }
             catch (Exception ex)

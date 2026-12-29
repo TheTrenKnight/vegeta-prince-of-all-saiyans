@@ -4,6 +4,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using VegetaMod.VegetaCode.Characters;
@@ -54,6 +55,8 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		public static VegetaAuraForm CurrentForm(Creature c)
 		{
+			VegetaAuraForm kept;
+			if (VegetaMod.VegetaCode.Patches.VegetaAfterFight.Kept(c, out kept)) { return kept; }
 			if (VegetaTransformRules.IsSuperVegeta(c))
 			{
 				return VegetaAuraForm.SuperSaiyan1;
@@ -182,6 +185,10 @@ namespace VegetaMod.VegetaCode.Presentation
 				VegetaAura.HideBolts(aura);
 				return;
 			}
+			if (VegetaFormLightning.Show(aura, num))
+			{
+				return;
+			}
 			if (aura.BoltClock >= aura.NextBolt)
 			{
 				VegetaAura.NewFlash(aura);
@@ -217,7 +224,7 @@ namespace VegetaMod.VegetaCode.Presentation
 		{
 			float num = 1f - VegetaAura.Smooth(age);
 			float num2 = VegetaAura.Unit(a.Level / 0.24f);
-			float num3 = Mathf.Lerp(0.52f, 1f, a.Activity);
+			float num3 = Mathf.Lerp(a.To.Strong ? 0.75f : 0.52f, 1f, a.Activity);
 			return presence * num * num2 * num3;
 		}
 
@@ -245,10 +252,10 @@ namespace VegetaMod.VegetaCode.Presentation
 			branch.DefaultColor = main.DefaultColor;
 		}
 
-		public static void Shape(object b, int index, int round)
+		public static void Shape(object b, int index, int round, float size)
 		{
 			VegetaAura.Bolt bolt = (VegetaAura.Bolt)b;
-			BoltPlan p = PlanBolt(index, round);
+			BoltPlan p = PlanBolt(index, round, size);
 			Vector2[] array = Trunk(p);
 			Vector2[] points = Twig(p, array);
 			SharePoints(bolt.Glow, bolt.Core, array);
@@ -285,16 +292,19 @@ namespace VegetaMod.VegetaCode.Presentation
 			return MathF.Sin(f * (float)Math.PI);
 		}
 
-		private static BoltPlan PlanBolt(int index, int round)
+		private static BoltPlan PlanBolt(int index, int round, float size)
 		{
 			BoltPlan result = default(BoltPlan);
 			result.Seed = (float)round * 19.7f + (float)index * 31.1f;
-			result.Side = Pick(result.Seed, 0.71f, 0.5f);
-			result.Top = Span(result.Seed, 1.37f, -175f, 280f);
-			result.Length = Span(result.Seed, 2.11f, 46f, 48f);
+			result.Side = Pick((float)round * 19.7f, 0.71f, 0.5f) * ((index % 2 == 0) ? 1f : -1f);
+			float place = Hash((float)round * 19.7f + (float)(index % 2) * 31.1f, 1.37f);
+			result.Top = -150f + ((place + (float)(index / 2) * 0.5f) % 1f) * 290f;
+			result.Length = Span(result.Seed, 2.11f, 46f, 48f) * size;
 			result.Down = Pick(result.Seed, 2.73f, 0.24f);
-			result.X = result.Side * Span(result.Seed, 3.19f, 74f, 55f);
-			result.Drift = (Hash(result.Seed, 4.07f) - 0.5f) * 2f * 32f;
+			result.Top = Mathf.Clamp(result.Top, (result.Down < 0f) ? (result.Length - 170f) : -170f, (result.Down < 0f) ? 160f : (160f - result.Length));
+			float middle = result.Top + result.Down * result.Length * 0.5f;
+			result.X = result.Side * Span(result.Seed, 3.19f, (middle < -70f) ? 38f : 42f, 18f);
+			result.Drift = (Hash(result.Seed, 4.07f) - 0.5f) * 2f * 18f;
 			return result;
 		}
 
@@ -314,7 +324,7 @@ namespace VegetaMod.VegetaCode.Presentation
 		{
 			int num = Math.Min(2 + ((Hash(p.Seed, 8.41f) < 0.38f) ? 1 : 0), 3);
 			Vector2 val = trunk[num];
-			float num2 = Span(p.Seed, 9.13f, 28f, 24f);
+			float num2 = Span(p.Seed, 9.13f, 20f, 16f);
 			Vector2 val2 = val + new Vector2(p.Side * num2, (Hash(p.Seed, 10.37f) - 0.5f) * 34f);
 			float seed = p.Seed + 11.71f;
 			Vector2[] array = (Vector2[])(object)new Vector2[3];
@@ -468,11 +478,16 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		public static void FaceNearest(Creature c, Sprite2D sprite)
 		{
-			NCreature val = NodeFor(c);
-			Node val2 = ((val != null) ? ((Node)val).GetParent() : null);
-			if (val2 != null)
+			SurroundedPower between = ((c != null) ? c.GetPower<SurroundedPower>() : null);
+			if (between != null)
 			{
-				NCreature val3 = ClosestFoe(c, val, val2);
+				sprite.FlipH = between.Facing == SurroundedPower.Direction.Left;
+				return;
+			}
+			NCreature val = NodeFor(c);
+			if (val != null)
+			{
+				NCreature val3 = ClosestFoe(c, val);
 				if (val3 != null)
 				{
 					sprite.FlipH = ((Control)val3).GlobalPosition.X < ((Control)val).GlobalPosition.X;
@@ -480,13 +495,12 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
-		private static NCreature ClosestFoe(Creature c, NCreature me, Node row)
+		private static NCreature ClosestFoe(Creature c, NCreature me)
 		{
 			NCreature result = null;
 			float num = float.MaxValue;
-			foreach (Node child in row.GetChildren(false))
+			foreach (NCreature val in NCombatRoom.Instance.CreatureNodes)
 			{
-				NCreature val = (NCreature)(object)((child is NCreature) ? child : null);
 				Creature val2 = FoeOn(val, c);
 				if (val2 != null)
 				{
@@ -664,15 +678,6 @@ namespace VegetaMod.VegetaCode.Presentation
 			Color result = sphereDark.Lerp(SphereEdge, Mathf.Pow(d, 2.2f));
 			result.A = Mathf.Clamp((1f - d) / 0.12f, 0f, 1f);
 			return result;
-		}
-
-		public static Texture2D DfRing()
-		{
-			if (s_ring == null)
-			{
-				s_ring = (Texture2D)(object)RadialSheet(RingFade(new Color(0.78f, 0.45f, 1f, 0.7f), 0.74f, 0.9f));
-			}
-			return s_ring;
 		}
 
 		private static Gradient RingFade(Color ring, float clearTo, float ringAt)

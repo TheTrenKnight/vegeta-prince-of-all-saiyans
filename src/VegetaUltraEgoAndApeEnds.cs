@@ -15,7 +15,7 @@ namespace VegetaMod.VegetaCode.Forms
 {
 	public static class VegetaUltraEgoAndApeEnds
 	{
-		public static async Task<CardPileAddResult> UltraEgoEndEgoAddHakai(CardModel unused, PileType pile, Player player, CardPilePosition position)
+		public static async Task<CardPileAddResult> UltraEgoEndEgoAddHakai(Player player)
 		{
 			Creature creature = player.Creature;
 			await PowerCmd.Remove<VegetaEgoPower>(creature);

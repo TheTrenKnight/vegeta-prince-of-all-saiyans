@@ -63,25 +63,21 @@ namespace VegetaMod.VegetaCode.Characters
 					VegetaFormVisuals.RefreshFacingToTarget(player.Creature, cardPlay.Target);
 				}
 				Vector2 val2 = VegetaFxKi.BeamOrigin(model, (player != null) ? player.Creature : null);
+				Vector2 mouth;
+				if (!VegetaGreatApeBeam.TryMouthOrigin(model, (player != null) ? player.Creature : null, out mouth))
+				{
+					val2 = VegetaChargeOrb.InFront(model, VegetaFrames.ShownPath(model), val2, VegetaStripBeams.GalickBall);   // the ball in front of his palms, not on them
+				}
+				else if (VegetaFrames.ShownPath(model) == VegetaMod.VegetaCode.Characters.VegetaGreatApeVisuals.IdlePath)
+				{
+					val2 += new Vector2(VegetaStripBeams.GalickBall * 0.85f * (model.FlipH ? -1f : 1f), 0f);   // the Great Ape: just outside his jaws, so his face stays clear
+				}
 				Vector2 to = VegetaFxKi.BeamEnd(model, target, val2, player);
 				CardModel card = cardPlay.Card;
 				Color beam;
 				Color core;
 				Colours((card != null) ? ((AbstractModel)card).Id.Entry : null, out beam, out core);
-				if (GalickShader(val, val2, to, beam, core))
-				{
-					return;
-				}
-				if (ResourceLoader.Exists("res://Vegeta/Images/Vfx/galick_gun_beam.png", ""))
-				{
-					Texture2D val3 = ResourceLoader.Load<Texture2D>("res://Vegeta/Images/Vfx/galick_gun_beam.png", (string)null, (ResourceLoader.CacheMode)1);
-					if (val3 != null)
-					{
-						GalickFromTexture(val, val2, to, val3);
-						return;
-					}
-				}
-				GalickPlain(val, val2, to);
+				VegetaStripBeams.SmoothGalick(val, val2, to, beam, model);
 			}
 			catch (Exception ex)
 			{

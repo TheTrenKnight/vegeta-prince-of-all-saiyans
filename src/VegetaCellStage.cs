@@ -243,7 +243,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			if (val != null && text != null)
 			{
 				Texture2D val2 = Art(text);
-				if (val2 != null && SwapArt(val, val2) && animate)
+				if (val2 != null) { ((GodotObject)val).SetMeta((StringName)("vegeta_cell_semi_stand"), (Variant)((GodotObject)(object)val2)); }
+				if (val2 != null && !(phase == 2 && VegetaCellOrbHold.Holding(val)) && SwapArt(val, val2) && animate)
 				{
 					FlashBack(val, new Color(1.8f, 1.8f, 1.8f, 1f), 0.12, 0.28);
 				}
@@ -283,6 +284,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				Tween t = Shape(((Node)val).CreateTween().SetLoops(0), (Tween.TransitionType)1, (Tween.EaseType)2);
 				Sway(t, val, position + new Vector2(0f, -amplitude), scale, true);
 				Sway(t, val, position, scale, false);
+				VegetaMod.VegetaCode.Characters.VegetaIdle.OldBreath(val, t, position, scale);
 			}
 		}
 
@@ -330,9 +332,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			if (val != null)
 			{
 				FlashBack(val, color, 0.11999999731779099, 0.2800000011920929);
-				Pulse(creature, color, 0.42f, 0.22f);
+				VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Pulse((Node)(object)VfxLayer(), val);
 			}
 		}
+
+		private static int s_arrived;
 
 		public static void Arrive(Creature creature)
 		{
@@ -357,10 +361,10 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			{
 				Vector2 scale = val.Scale;
 				val.Scale = scale * 0.84f;
-				((CanvasItem)val2).Modulate = new Color(1.15f, 1.5f, 1.15f, 0.15f);
+				((CanvasItem)val2).Modulate = new Color(1f, 1f, 1f, 0f);
 				To(Shape(((Node)val).CreateTween(), (Tween.TransitionType)10, (Tween.EaseType)1), (GodotObject)(object)val, "scale", scale, 0.3199999928474426);
-				To(((Node)val2).CreateTween(), (GodotObject)(object)val2, "modulate", Colors.White, 0.2800000011920929);
-				CellVfxKit.PlaySummonSwirl(creature, new Color(0.35f, 1f, 0.45f, 1f));
+				To(((Node)val2).CreateTween(), (GodotObject)(object)val2, "modulate", Colors.White, 0.02).SetDelay(0.12);
+				VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Junior((Node)(object)VfxLayer(), val2, s_arrived = (s_arrived + 1) % 5);
 				CellBossVisuals.EnsureBreathing(creature);
 			}
 			else if (allowDeferred)
@@ -394,11 +398,6 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			try
 			{
 				LungeNow(creature, strongest ? 88f : 64f);
-				NCombatRoom instance = NCombatRoom.Instance;
-				if (instance != null)
-				{
-					instance.RadialBlur((VfxPosition)1);
-				}
 				NGame instance2 = NGame.Instance;
 				if (instance2 != null)
 				{
@@ -559,26 +558,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		public static void MarkBigBangTargetNow(CellBoss boss)
 		{
-			NCombatRoom instance = NCombatRoom.Instance;
-			if (instance == null)
-			{
-				return;
-			}
-			Creature val = LivingPlayer(boss, true);
-			if (val == null)
-			{
-				val = LivingPlayer(boss, false);
-			}
-			NCreature val2 = ((boss.IsBigBangPending && val != null) ? instance.GetCreatureNode(val) : null);
-			SweepMarkers(instance, val2);
-			if (val2 != null && ((Node)val2).GetNodeOrNull((NodePath)("VegetaCellBigBangTarget")) == null)
-			{
-				Texture2D val3 = Art("res://Vegeta/Images/Cell/big_bang_target.png");
-				if (val3 != null)
-				{
-					PlantMarker(val2, val3);
-				}
-			}
+			VegetaCellOrbHold.Begin(boss);
 		}
 
 		public static void UnmarkAll()
@@ -593,59 +573,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		public static void UnmarkAllNow()
 		{
-			NCombatRoom instance = NCombatRoom.Instance;
-			if (instance != null)
-			{
-				SweepMarkers(instance, null);
-			}
-		}
-
-		private static Creature LivingPlayer(CellBoss boss, bool chosenOnly)
-		{
-			ICombatState combatState = ((MonsterModel)boss).Creature.CombatState;
-			if (combatState == null)
-			{
-				return null;
-			}
-			foreach (Player player in combatState.Players)
-			{
-				if ((!chosenOnly || player.NetId == boss.BigBangTargetNetId) && player.Creature.IsAlive)
-				{
-					return player.Creature;
-				}
-			}
-			return null;
-		}
-
-		private static void SweepMarkers(NCombatRoom room, NCreature keep)
-		{
-			IEnumerable<NCreature> creatureNodes = room.CreatureNodes;
-			IEnumerable<NCreature> removingCreatureNodes = room.RemovingCreatureNodes;
-			List<NCreature> list = new List<NCreature>(creatureNodes);
-			list.AddRange(removingCreatureNodes);
-			for (int i = 0; i < list.Count; i++)
-			{
-				NCreature val = list[i];
-				Node nodeOrNull = ((Node)val).GetNodeOrNull((NodePath)("VegetaCellBigBangTarget"));
-				if (nodeOrNull != null && val != keep)
-				{
-					GodotTreeExtensions.QueueFreeSafely(nodeOrNull);
-				}
-			}
-		}
-
-		private static void PlantMarker(NCreature host, Texture2D art)
-		{
-			Sprite2D val = new Sprite2D();
-			((Node)val).Name = (StringName)("VegetaCellBigBangTarget");
-			Dress(val, art, new Vector2(0.14f, 0.14f), new Color(1f, 1f, 1f, 0.9f));
-			((CanvasItem)val).ZIndex = 40;
-			GodotTreeExtensions.AddChildSafely((Node)(object)host, (Node)(object)val);
-			((Node2D)val).GlobalPosition = host.VfxSpawnPosition + new Vector2(0f, -35f);
-			VegetaFinalExplosionVfx.SpinFromZero(((Node)val).CreateTween().SetLoops(0), (GodotObject)(object)val, (NodePath)("rotation"), (Variant)((float)Math.PI * 2f), 1.2000000476837158).SetTrans((Tween.TransitionType)0);
-			Tween t = ((Node)val).CreateTween().SetLoops(0);
-			To(t, (GodotObject)(object)val, "modulate:a", 0.55f, 0.44999998807907104);
-			To(t, (GodotObject)(object)val, "modulate:a", 0.9f, 0.44999998807907104);
+			VegetaCellOrbHold.End();
 		}
 	}
 }

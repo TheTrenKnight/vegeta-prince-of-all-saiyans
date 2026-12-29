@@ -30,7 +30,7 @@ namespace VegetaMod.VegetaCode.Cards
 
 		private static Task GiveEgo(PlayerChoiceContext ctx, CardModel card, decimal amount)
 		{
-			return VegetaEgoPower.GainEgo(ctx, card.Owner, amount, card);
+			return VegetaEgoPower.FromCard(ctx, card.Owner, amount, card);
 		}
 
 		private static decimal Var(CardModel card, string name)
@@ -79,6 +79,7 @@ namespace VegetaMod.VegetaCode.Cards
 				{
 					return Plus(keywords, VegetaEgoKeyword.Ego);
 				}
+				if (!card.IsMutable) { return keywords; }
 				if (card.Owner == null || card.Owner.PlayerCombatState == null || card.Keywords == null || !card.Keywords.Contains(VegetaEgoKeyword.Ego))
 				{
 					return keywords;

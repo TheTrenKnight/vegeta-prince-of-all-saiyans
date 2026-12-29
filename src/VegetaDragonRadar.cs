@@ -21,7 +21,17 @@ public sealed class VegetaDragonRadar : VegetaRelic
 
 	[SavedProperty(SerializationCondition.SaveIfNotTypeDefault)]
 	public int VegetaRadarCombats
-	{ get; set; }
+	{
+		get { return _combats; }
+		set
+		{
+			AssertMutable();
+			_combats = value;
+			if (IsUsedUp) { Status = RelicStatus.Disabled; }
+		}
+	}
+
+	private int _combats;
 
 	public override Task AfterCombatEnd(CombatRoom room)
 	{

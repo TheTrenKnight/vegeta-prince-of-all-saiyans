@@ -56,8 +56,8 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		static VegetaRapidFirePose()
 		{
-			FrontBall = new Vector2(1571f, 836f);
-			BackBall = new Vector2(480f, 727f);
+			FrontBall = new Vector2(1556f, 799f);
+			BackBall = new Vector2(528f, 730f);
 		}
 	}
 }

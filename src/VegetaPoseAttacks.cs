@@ -29,8 +29,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		public const string Prince = "VEGETAMOD-VEGETA_PRINCE_OF_ALL_SAIYANS";
 
-		private static readonly Vector2 GalickPalm;
-
 		private static readonly Dictionary<string, string> GuardPrefix;
 
 		private static GradientTexture2D s_glow;
@@ -114,6 +112,8 @@ namespace VegetaMod.VegetaCode.Presentation
 				list.Add(val.VfxSpawnPosition + new Vector2(400f * num, 0f));
 			}
 			Vector2 vfxSpawnPosition = val.VfxSpawnPosition;
+			NCreature foeNode = (foes.Count > 0) ? instance.GetCreatureNode(foes[0]) : null;
+			float floor = ((foeNode != null) ? foeNode : val).GlobalPosition.Y;
 			Node2D root = new Node2D();
 			((CanvasItem)root).ZIndex = 30;
 			val3.AddChild((Node)(object)root, false, (Node.InternalMode)0);
@@ -121,16 +121,21 @@ namespace VegetaMod.VegetaCode.Presentation
 			switch (id)
 			{
 			case "VEGETAMOD-VEGETA_COMBO_EXTENDER":
-				ComboFx(root, val4, list[0], k);
+				Strike(cardPlay, me, val2, text);
+				VegetaKiHits.Combo((Node)(object)val3, val2, val, foeNode, list[0], floor);
 				break;
 			case "VEGETAMOD-VEGETA_DISRUPTING_STRIKE":
-				DisruptFx(root, val4, list[0], k);
+				Strike(cardPlay, me, val2, text);
+				VegetaKiHits.Disrupt((Node)(object)val3, val2, val, list[0]);
 				break;
 			case "VEGETAMOD-VEGETA_INTERROGATION":
-				InterroFx(root, val4, val2, list[0], k);
+				Strike(cardPlay, me, val2, text);
+				Uppercut(me, val2, text2 + "_uppercut_pose.png");
+				VegetaKiHits.Interrogation((Node)(object)val3, val2, val, foeNode, list[0], floor);
 				break;
 			case "VEGETAMOD-VEGETA_TAMAGAMI_NUMBER_TWO":
-				TamagamiFx(root, val4, val2, vfxSpawnPosition, list[0], (foes.Count > 0) ? foes[0] : null, k);
+				Strike(cardPlay, me, val2, text);
+				VegetaKiHits.Tamagami((Node)(object)val3, val2, val, list[0], (foes.Count > 0) ? foes[0] : null);
 				break;
 			case "VEGETAMOD-VEGETA_VICIOUS_STRIKE":
 			{
@@ -141,28 +146,20 @@ namespace VegetaMod.VegetaCode.Presentation
 					VegetaHakaiVfx.SwapPose(me, val2, text5, 0.14f);
 				}
 				PunchLater(val2, (Node)(object)val.Visuals, player, cardPlay, me);
-				ImpactFx(root, val4, list[0], k, 0.25f);
+				s_own = cardPlay;
+				VegetaKiHits.Vicious((Node)(object)val3, val2, val, foeNode, list[0], floor);
 				break;
 			}
 			case "VEGETAMOD-VEGETA_RUTHLESS_ELIMINATION":
 			{
+				VegetaVoiceLines.Note(player, cardPlay);
+				if (val.Visuals != null) { VegetaFxKit.Play((Node)(object)val.Visuals, "AttackSfx", VegetaCombatPresentation.ResolveAttackSfx(id), -4f, false); }
 				string text4 = VegetaFormVisuals.ResolveGalickGunPosePath(me);
 				if (!string.IsNullOrEmpty(text4) && ResourceLoader.Exists(text4, ""))
 				{
 					VegetaHakaiVfx.SwapPose(me, val2, text4, 0.66f);
 				}
-				Vector2 origin;
-				if (!VegetaGreatApeBeam.TryMouthOrigin(val2, me, out origin))
-				{
-					Vector2 galickPalm = GalickPalm;
-					if (val2.FlipH)
-					{
-						galickPalm.X = 1f - galickPalm.X;
-					}
-					Rect2 rect = val2.GetRect();
-					origin = ((Node2D)val2).ToGlobal(rect.Position + new Vector2(rect.Size.X * galickPalm.X, rect.Size.Y * galickPalm.Y));
-				}
-				RuthlessFx(root, val4, origin, list[0], k);
+				RuthlessFx(root, val4, VegetaChargeOrb.InFront(val2, text4, VegetaFxKi.BeamOrigin(val2, me), 12f * k), list[0], k);
 				break;
 			}
 			case "VEGETAMOD-VEGETA_PRINCE_OF_ALL_SAIYANS":
@@ -172,6 +169,8 @@ namespace VegetaMod.VegetaCode.Presentation
 				{
 					VegetaHakaiVfx.SwapPose(me, val2, text3, 0.7f);
 				}
+				VegetaVoiceLines.Note(player, cardPlay);
+				if (val.Visuals != null) { VegetaFxKit.Play((Node)(object)val.Visuals, "AttackSfx", VegetaCombatPresentation.ResolveAttackSfx(id), -4f, false); }
 				PrinceFx(root, val4, vfxSpawnPosition, list, num, k);
 				break;
 			}
@@ -183,6 +182,40 @@ namespace VegetaMod.VegetaCode.Presentation
 					((Node)root).QueueFree();
 				}
 			}));
+		}
+
+		private static CardPlay s_own;
+
+		public static bool OwnBlow(CardPlay play)
+		{
+			return play != null && play == s_own;
+		}
+
+		// the attack pose stays up as long as he is at the enemy
+		private static void Strike(CardPlay play, Creature me, Sprite2D model, string pose)
+		{
+			s_own = play;
+			if (ResourceLoader.Exists(pose, ""))
+			{
+				VegetaHakaiVfx.SwapPose(me, model, pose, 0.55f);
+			}
+		}
+
+		// Interrogation's second blow: crouch, coil and the uppercut at .50 s (the lead-in frames play by themselves, VegetaFrames.VegetaUppercut)
+		private static void Uppercut(Creature me, Sprite2D model, string pose)
+		{
+			SceneTree tree = ((Node)model).GetTree();
+			if (tree == null || !ResourceLoader.Exists(pose, ""))
+			{
+				return;
+			}
+			tree.CreateTimer(0.32, true, false, false).Timeout += delegate
+			{
+				if (GodotObject.IsInstanceValid((GodotObject)(object)model) && !me.IsDead)
+				{
+					VegetaHakaiVfx.SwapPose(me, model, pose, 0.5f);
+				}
+			};
 		}
 
 		private static void PunchLater(Sprite2D model, Node visuals, Player player, CardPlay cardPlay, Creature me)
@@ -198,7 +231,7 @@ namespace VegetaMod.VegetaCode.Presentation
 				{
 					if (GodotObject.IsInstanceValid((GodotObject)(object)model) && !me.IsDead)
 					{
-						Melee(player, cardPlay, "VEGETAMOD-VEGETA_VICIOUS_STRIKE", me, model, visuals, VegetaFormVisuals.ResolveAttackPosePath(me), 0.26f);
+						Melee(player, cardPlay, "VEGETAMOD-VEGETA_VICIOUS_STRIKE", me, model, visuals, VegetaFormVisuals.ResolveAttackPosePath(me), 0.5f);
 					}
 				}
 				catch (Exception ex)
@@ -227,6 +260,7 @@ namespace VegetaMod.VegetaCode.Presentation
 					MeleeMotion(player, cardPlay, id, me, model, visuals);
 					return;
 				}
+				VegetaRunUp.Go(id, me, cardPlay, 0.17f);
 				VegetaFrames.AfterTwoFrames(tree, delegate
 				{
 					tree.CreateTimer(0.145f, true, false, false).Timeout += delegate
@@ -235,7 +269,7 @@ namespace VegetaMod.VegetaCode.Presentation
 						{
 							if (GodotObject.IsInstanceValid((GodotObject)(object)model) && !me.IsDead)
 							{
-								MeleeMotion(player, cardPlay, id, me, model, visuals);
+								MeleeMotion(player, cardPlay, id, me, model, visuals, false);
 							}
 						}
 						catch (Exception ex2)
@@ -251,9 +285,10 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
-		public static void MeleeMotion(Player player, CardPlay cardPlay, string id, Creature me, Sprite2D model, Node visuals)
+		public static void MeleeMotion(Player player, CardPlay cardPlay, string id, Creature me, Sprite2D model, Node visuals, bool fly = true)
 		{
 			ValueTuple<Vector2, Vector2> restTransform = VegetaFormVisuals.GetRestTransform(me);
+			if (fly) { VegetaRunUp.Go(id, me, cardPlay); }
 			VegetaFormRetrieval.Windup(model, 1, restTransform.Item1, restTransform.Item2, 1f, cardPlay);
 			if (visuals != null && GodotObject.IsInstanceValid((GodotObject)(object)visuals))
 			{
@@ -262,247 +297,71 @@ namespace VegetaMod.VegetaCode.Presentation
 			VegetaHakaiVfx.ScheduleMelee(model, visuals, player, cardPlay, 1);
 		}
 
-		private static void ComboFx(Node2D root, Tween tw, Vector2 hit, float k)
-		{
-			Sprite2D[] s = Glows((Node)(object)root, 3);
-			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
-			{
-				for (int i = 0; i < 3; i++)
-				{
-					((CanvasItem)s[i]).Modulate = Fade(Colors.White, 0f);
-					float num = (u - 0.17f - 0.04f - (float)i * 0.08f) / 0.18f;
-					if (!(num < 0f) && !(num > 1f))
-					{
-						((Node2D)s[i]).GlobalPosition = hit + new Vector2(0f, (-20f + 18f * (float)i) * k);
-						((Node2D)s[i]).Rotation = 0.5f * (float)i - 0.5f;
-						((Node2D)s[i]).Scale = new Vector2(0.9f, 0.35f) * (0.4f + 0.6f * num) * k;
-						((CanvasItem)s[i]).Modulate = new Color(1f, 0.95f, 0.6f, 1f - num);
-					}
-				}
-			}), (Variant)(0f), (Variant)(0.8f), 0.800000011920929);
-		}
-
-		private static void DisruptFx(Node2D root, Tween tw, Vector2 tgt, float k)
-		{
-			Sprite2D ring = Glow((Node)(object)root, (Texture2D)(object)s_ring);
-			Sprite2D[] s = Glows((Node)(object)root, 2);
-			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
-			{
-				((CanvasItem)ring).Modulate = Fade(Colors.White, 0f);
-				((CanvasItem)s[0]).Modulate = Fade(Colors.White, 0f);
-				((CanvasItem)s[1]).Modulate = Fade(Colors.White, 0f);
-				float num = (u - 0.17f) / 0.6f;
-				if (!(num < 0f) && !(num > 1f))
-				{
-					((Node2D)ring).GlobalPosition = tgt;
-					((Node2D)ring).Scale = new Vector2(0.75f, 0.95f) * (1f - 0.45f * num) * k;
-					((CanvasItem)ring).Modulate = new Color(0.55f, 0.2f, 0.9f, 0.9f * (1f - num * 0.7f));
-					((Node2D)s[0]).GlobalPosition = tgt;
-					((Node2D)s[0]).Scale = new Vector2(1f, 1.4f) * k;
-					((CanvasItem)s[0]).Modulate = new Color(0.4f, 0.1f, 0.6f, 0.45f * Mathf.Sin(num * (float)Math.PI));
-					((Node2D)s[1]).GlobalPosition = tgt;
-					((Node2D)s[1]).Scale = Vector2.One * (0.4f + 0.5f * num) * k;
-					((CanvasItem)s[1]).Modulate = new Color(0.8f, 0.5f, 1f, 1f - num);
-				}
-			}), (Variant)(0f), (Variant)(0.8f), 0.800000011920929);
-		}
-
-		private static void InterroFx(Node2D root, Tween tw, Sprite2D model, Vector2 tgt, float k)
-		{
-			Sprite2D aura = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D hit = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
-			{
-				float num = Mathf.Clamp((u - 0.03f) / 0.15f, 0f, 1f) * Mathf.Clamp((0.75f - u) / 0.2f, 0f, 1f);
-				if (GodotObject.IsInstanceValid((GodotObject)(object)model))
-				{
-					Rect2 rect = model.GetRect();
-					((Node2D)aura).GlobalPosition = ((Node2D)model).ToGlobal(rect.Position + new Vector2(rect.Size.X * 0.5f, rect.Size.Y * 0.6f));
-				}
-				((Node2D)aura).Scale = new Vector2(1.3f, 1.8f) * (0.85f + 0.2f * num) * k;
-				((CanvasItem)aura).Modulate = new Color(0.85f, 0.12f, 0.1f, 0.6f * num);
-				((CanvasItem)hit).Modulate = Fade(Colors.White, 0f);
-				float num2 = (u - 0.17f) / 0.3f;
-				if (num2 >= 0f && num2 <= 1f)
-				{
-					((Node2D)hit).GlobalPosition = tgt;
-					((Node2D)hit).Scale = Vector2.One * (0.5f + 1f * num2) * k;
-					((CanvasItem)hit).Modulate = new Color(1f, 0.25f, 0.2f, 1f - num2);
-				}
-			}), (Variant)(0f), (Variant)(0.8f), 0.800000011920929);
-		}
-
-		private static void TamagamiFx(Node2D root, Tween tw, Sprite2D model, Vector2 body, Vector2 tgt, Creature target, float k)
-		{
-			Sprite2D hit = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D aura = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D[] motes = Glows((Node)(object)root, 6);
-			bool killed = false;
-			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
-			{
-				((CanvasItem)hit).Modulate = Fade(Colors.White, 0f);
-				((CanvasItem)aura).Modulate = Fade(Colors.White, 0f);
-				Sprite2D[] array = motes;
-				foreach (Sprite2D val in array)
-				{
-					((CanvasItem)val).Modulate = Fade(Colors.White, 0f);
-				}
-				float num = (u - 0.17f) / 0.3f;
-				if (num >= 0f && num <= 1f)
-				{
-					((Node2D)hit).GlobalPosition = tgt;
-					((Node2D)hit).Scale = Vector2.One * (0.5f + 1f * num) * k;
-					((CanvasItem)hit).Modulate = new Color(1f, 1f, 1f, 1f - num);
-				}
-				if (u >= 0.4f && !killed)
-				{
-					killed = target != null && target.IsDead;
-				}
-				if (killed)
-				{
-					for (int j = 0; j < 6; j++)
-					{
-						float num2 = (u - 0.42f - (float)j * 0.05f) / 0.4f;
-						if (!(num2 < 0f) && !(num2 > 1f))
-						{
-							((Node2D)motes[j]).GlobalPosition = tgt.Lerp(body, num2) + new Vector2(0f, -40f * Mathf.Sin(num2 * (float)Math.PI) + ((float)j - 2.5f) * 6f) * k;
-							((Node2D)motes[j]).Scale = Vector2.One * 0.16f * k;
-							((CanvasItem)motes[j]).Modulate = new Color(0.45f, 1f, 0.5f, Mathf.Sin(num2 * (float)Math.PI));
-						}
-					}
-					float num3 = (u - 0.75f) / 0.3f;
-					if (num3 >= 0f && num3 <= 1f)
-					{
-						((Node2D)aura).GlobalPosition = body;
-						((Node2D)aura).Scale = new Vector2(1.1f, 1.5f) * k;
-						((CanvasItem)aura).Modulate = new Color(0.45f, 1f, 0.5f, 0.5f * Mathf.Sin(num3 * (float)Math.PI));
-					}
-				}
-			}), (Variant)(0f), (Variant)(1.1f), 1.100000023841858);
-		}
-
-		private static void ImpactFx(Node2D root, Tween tw, Vector2 hit, float k, float at)
-		{
-			Sprite2D[] s = Glows((Node)(object)root, 2);
-			bool shook = false;
-			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
-			{
-				((CanvasItem)s[0]).Modulate = Fade(Colors.White, 0f);
-				((CanvasItem)s[1]).Modulate = Fade(Colors.White, 0f);
-				float num = (u - at - 0.06f) / 0.35f;
-				if (!(num < 0f) && !(num > 1f))
-				{
-					((Node2D)s[0]).GlobalPosition = hit;
-					((Node2D)s[0]).Rotation = -0.3f;
-					((Node2D)s[0]).Scale = new Vector2(1.6f, 0.6f) * (0.5f + num) * k;
-					((CanvasItem)s[0]).Modulate = new Color(1f, 1f, 1f, 1f - num);
-					((Node2D)s[1]).GlobalPosition = hit;
-					((Node2D)s[1]).Rotation = 0.4f;
-					((Node2D)s[1]).Scale = new Vector2(0.6f, 1.6f) * (0.5f + 0.8f * num) * k;
-					((CanvasItem)s[1]).Modulate = new Color(1f, 0.9f, 0.7f, 1f - num);
-					if (!shook)
-					{
-						shook = true;
-						Shake(true);
-					}
-				}
-			}), (Variant)(0f), (Variant)(0.8f), 0.800000011920929);
-		}
-
 		private static void RuthlessFx(Node2D root, Tween tw, Vector2 from, Vector2 tgt, float k)
 		{
-			Color col = new Color(0.75f, 0.35f, 1f, 1f);
-			Sprite2D orb = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D core = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D burst = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D[] trail = Glows((Node)(object)root, 3);
-			Vector2 val = tgt - from;
-			float ang = val.Angle();
+			Sprite2D tail = VegetaKiMoves.Tail(root, VegetaKiMoves.Purple), orb = VegetaKiMoves.Ball(root, VegetaKiMoves.Purple), burst = VegetaKiMoves.Ball(root, VegetaKiMoves.Purple);
+			VegetaKiMoves.Sparks sparks = new VegetaKiMoves.Sparks(root, VegetaKiMoves.Purple, 16, 135f * k, 290f * k, 240f * k, 0.34f, 5);
+			float unit = 12f * k;
 			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
 			{
-				((CanvasItem)orb).Modulate = Fade(col, 0f);
-				((CanvasItem)core).Modulate = Fade(Colors.White, 0f);
-				((CanvasItem)burst).Modulate = Fade(col, 0f);
-				Sprite2D[] array = trail;
-				foreach (Sprite2D val2 in array)
+				VegetaKiMoves.Hide(orb);
+				VegetaKiMoves.Hide(tail);
+				float e = (u - 0.1f) / 0.16f;
+				if (e < 0f)
 				{
-					((CanvasItem)val2).Modulate = Fade(col, 0f);
+					VegetaKiMoves.SetBall(orb, from, unit * u / 0.1f, u);
 				}
-				float num = (u - 0.1f) / 0.16f;
-				if (num >= 0f && num <= 1f)
+				else if (e <= 1f)
 				{
-					Vector2 globalPosition = from.Lerp(tgt, num);
-					((Node2D)orb).GlobalPosition = globalPosition;
-					((Node2D)orb).Rotation = ang;
-					((Node2D)orb).Scale = new Vector2(0.9f, 0.35f) * k;
-					((CanvasItem)orb).Modulate = Fade(col, 1f);
-					((Node2D)core).GlobalPosition = globalPosition;
-					((Node2D)core).Rotation = ang;
-					((Node2D)core).Scale = new Vector2(0.35f, 0.15f) * k;
-					((CanvasItem)core).Modulate = Fade(Colors.White, 1f);
-					for (int j = 0; j < 3; j++)
-					{
-						((Node2D)trail[j]).GlobalPosition = from.Lerp(tgt, Mathf.Max(0f, num - 0.1f * (float)(j + 1)));
-						((Node2D)trail[j]).Rotation = ang;
-						((Node2D)trail[j]).Scale = new Vector2(0.6f, 0.25f) * (0.9f - 0.2f * (float)j) * k;
-						((CanvasItem)trail[j]).Modulate = Fade(col, 0.6f - 0.15f * (float)j);
-					}
+					Vector2 p = from.Lerp(tgt, e);
+					VegetaKiMoves.SetTail(tail, from, p, unit, u, 11f);
+					VegetaKiMoves.SetBall(orb, p, unit, u);
 				}
-				float num2 = (u - 0.26f) / 0.35f;
-				if (num2 >= 0f && num2 <= 1f)
-				{
-					((Node2D)burst).GlobalPosition = tgt;
-					((Node2D)burst).Scale = Vector2.One * (0.6f + 1.4f * num2) * k;
-					((CanvasItem)burst).Modulate = new Color(0.8f, 0.4f, 1f, 1f - num2);
-				}
-			}), (Variant)(0f), (Variant)(0.7f), 0.699999988079071);
+				VegetaKiMoves.SetBurst(burst, tgt, 32f * k, u - 0.26f, 0.4f, u);
+				sparks.Set(tgt, u - 0.26f);
+			}), (Variant)(0f), (Variant)(0.7f), 0.7);
 		}
 
 		private static void PrinceFx(Node2D root, Tween tw, Vector2 body, List<Vector2> at, float face, float k)
 		{
-			Color gold = new Color(1f, 0.82f, 0.3f, 1f);
-			Sprite2D ring = Glow((Node)(object)root, (Texture2D)(object)s_ring);
 			Sprite2D glow = Glow((Node)(object)root, (Texture2D)(object)s_glow);
-			Sprite2D[] flash = Glows((Node)(object)root, Math.Min(at.Count, 6));
+			int n = Math.Min(at.Count, 6);
+			Sprite2D[] flash = new Sprite2D[n];
+			VegetaKiMoves.Sparks[] sparks = new VegetaKiMoves.Sparks[n];
+			for (int i = 0; i < n; i++)
+			{
+				flash[i] = VegetaKiMoves.Ball(root, VegetaKiMoves.Gold);
+				sparks[i] = new VegetaKiMoves.Sparks(root, VegetaKiMoves.Gold, 14, 115f * k, 240f * k, 240f * k, 0.3f, 8 + i);
+			}
+			Sprite2D ring = VegetaKiMoves.Ring(root, VegetaKiMoves.Gold);
 			float far = 0f;
 			foreach (Vector2 item in at)
 			{
 				far = Mathf.Max(far, Mathf.Abs(item.X - body.X));
 			}
 			far += 120f * k;
-			bool[] shook = new bool[flash.Length];
+			bool[] shook = new bool[n];
 			tw.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
 			{
-				((CanvasItem)ring).Modulate = Fade(gold, 0f);
-				((CanvasItem)glow).Modulate = Fade(gold, 0f);
-				float num = (u - 0.12f) / 0.4f;
-				if (num >= 0f && num <= 1f)
+				float e = (u - 0.12f) / 0.4f;
+				float size = (0.6f + 0.8f * e) * k * 128f;
+				VegetaKiMoves.SetRing(ring, new Vector2(body.X + face * far * e, body.Y), new Vector2(0.35f, 1f) * Mathf.Max(size, 0f), u, (e >= 0f && e <= 1f) ? (0.98f * (1f - 0.4f * e * e)) : 0f, 1.35f);
+				float light = VegetaKiMoves.Win(u, 0.04f, 0.14f) * (1f - VegetaKiMoves.Win(u, 0.3f, 0.55f));
+				((Node2D)glow).GlobalPosition = body;
+				((Node2D)glow).Scale = Vector2.One * 2.4f * k;
+				((CanvasItem)glow).Modulate = new Color(1f, 0.72f, 0.1f, 0.3f * light);
+				for (int i = 0; i < n; i++)
 				{
-					((Node2D)ring).GlobalPosition = new Vector2(body.X + face * far * num, body.Y);
-					((Node2D)ring).Scale = new Vector2(0.35f, 1f) * (0.6f + 0.8f * num) * k;
-					((CanvasItem)ring).Modulate = Fade(gold, 0.95f * (1f - num * 0.5f));
-					((Node2D)glow).GlobalPosition = body;
-					((Node2D)glow).Scale = new Vector2(1.3f, 1.7f) * k;
-					((CanvasItem)glow).Modulate = new Color(1f, 0.85f, 0.35f, 0.5f * (1f - num));
-				}
-				for (int i = 0; i < flash.Length; i++)
-				{
-					((CanvasItem)flash[i]).Modulate = Fade(gold, 0f);
-					float num2 = Mathf.Abs(at[i].X - body.X) / far;
-					float num3 = (u - 0.12f - 0.4f * num2) / 0.3f;
-					if (!(num3 < 0f) && !(num3 > 1f))
+					float hit = u - 0.12f - 0.4f * Mathf.Abs(at[i].X - body.X) / far;
+					VegetaKiMoves.SetBurst(flash[i], at[i], 28f * k, hit, 0.36f, u);
+					sparks[i].Set(at[i], hit);
+					if (hit >= 0f && !shook[i])
 					{
-						((Node2D)flash[i]).GlobalPosition = at[i];
-						((Node2D)flash[i]).Scale = Vector2.One * (0.6f + 0.8f * num3) * k;
-						((CanvasItem)flash[i]).Modulate = new Color(1f, 0.85f, 0.35f, 1f - num3);
-						if (!shook[i])
-						{
-							shook[i] = true;
-							Shake(false);
-						}
+						shook[i] = true;
+						Shake(false);
 					}
 				}
-			}), (Variant)(0f), (Variant)(0.9f), 0.8999999761581421);
+			}), (Variant)(0f), (Variant)(0.9f), 0.9);
 		}
 
 		private static void Shake(bool strong)
@@ -577,7 +436,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		static VegetaPoseAttacks()
 		{
-			GalickPalm = new Vector2(0.879f, 0.293f);
 			GuardPrefix = new Dictionary<string, string>(StringComparer.Ordinal)
 			{
 				{ "vegeta_combat_model", "" },

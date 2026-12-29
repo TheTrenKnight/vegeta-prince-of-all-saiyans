@@ -74,7 +74,7 @@ namespace VegetaMod.VegetaCode.Cards
 			if (((PowerModel)power).Owner != null && player == ((PowerModel)power).Owner.Player && ((PowerModel)power).Amount > 0)
 			{
 				power.FlashNow();
-				await VegetaEgoPower.GainEgo(ctx, player, 5 * ((PowerModel)power).Amount, null);
+				await VegetaEgoPower.FromCard(ctx, player, 5 * ((PowerModel)power).Amount, null);
 				await CardPileCmd.Draw(ctx, (decimal)((PowerModel)power).Amount, player, false);
 			}
 		}

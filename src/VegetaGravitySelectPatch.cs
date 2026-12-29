@@ -28,9 +28,18 @@ public static class VegetaGravitySelectPatch
 		yield return AccessTools.Method(typeof(NCharacterSelectScreen), "SelectCharacter");
 		yield return AccessTools.Method(typeof(NCharacterSelectScreen), "AfterInitialized");
 		yield return AccessTools.Method(typeof(NCharacterSelectScreen), "OnSubmenuClosed");   // the lobby is gone: the controls hide and the hum stops
+		foreach (Type page in new[] { typeof(MegaCrit.Sts2.Core.Nodes.Screens.CustomRun.NCustomRunScreen), AccessTools.TypeByName("MegaCrit.Sts2.Core.Nodes.Screens.Blitz.NBlitzScreen") })
+		{
+			if (page == null) { continue; }
+			foreach (string name in new[] { "SelectCharacter", "AfterInitialized", "OnSubmenuClosed" })
+			{
+				MethodInfo found = AccessTools.Method(page, name);
+				if (found != null && found.DeclaringType == page) { yield return found; }
+			}
+		}
 	}
 
-	private static void Postfix(NCharacterSelectScreen __instance)
+	private static void Postfix(Control __instance)
 	{
 		VegetaGravitySelect.Attach(__instance);
 	}

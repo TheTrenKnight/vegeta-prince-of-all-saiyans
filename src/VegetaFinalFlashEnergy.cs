@@ -18,7 +18,7 @@ namespace VegetaMod.VegetaCode.Cards
                 return;
             }
             await DamageCmd.Attack(damage).FromVegetaCard(card, cardPlay).TargetingAllOpponents(card.CombatState)
-                .WithHitFx("vfx/vfx_attack_blunt", null, null)
+                .WithHitFx(null, null, null)
                 .WithWaitBeforeHit(3.45f, 3.45f)
                 .Execute(ctx);
         }

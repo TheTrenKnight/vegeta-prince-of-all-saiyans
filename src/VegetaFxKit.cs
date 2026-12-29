@@ -35,7 +35,7 @@ namespace VegetaMod.VegetaCode.Characters
 
 		private static readonly HashSet<string> Guards = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "VEGETAMOD-VEGETA_DEFEND", "VEGETAMOD-VEGETA_ELITE_TRAINING", "VEGETAMOD-VEGETA_SAIYAN_PRIDE", "VEGETAMOD-VEGETA_BIDING_RAGE", "VEGETAMOD-VEGETA_DEFENSIVE_FIGHTING", "VEGETAMOD-VEGETA_SAIYAN_SPIRIT", "VEGETAMOD-VEGETA_UNSHAKEABLE_WILLPOWER", "VEGETAMOD-VEGETA_POWER_BALL" };
 
-		private static readonly HashSet<string> Charges = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "VEGETAMOD-VEGETA_CHARGE_KI", "VEGETAMOD-VEGETA_BORN_A_PRINCE", "VEGETAMOD-VEGETA_END_TRANSFORMATION" };
+		private static readonly HashSet<string> Charges = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "VEGETAMOD-VEGETA_CHARGE_KI" };
 
 		private static readonly Dictionary<string, int> MultiHits = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
 		{

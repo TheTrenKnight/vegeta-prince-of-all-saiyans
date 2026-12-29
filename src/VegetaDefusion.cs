@@ -18,9 +18,7 @@ namespace VegetaMod.VegetaCode.Powers
     // invisible instead, then fades in at the end the way Vegeta's sprite does.
     // - the fusion runs out: 0-0.55 his current picture brightens white -> 0.55 base Vegito (his standing picture), trembling from
     //   0.75 -> 1.05-1.30 he burns white and stretches -> 1.30-1.85 the two are thrown apart (from here as Gogeta's)
-    // - he dies: 0.15 the brace (his hurt frame 1, white) -> 0.25-0.55 knocked back in the air (frame 2) -> 0.55 down on one hand
-    //   (frame 3), trembling -> 1.05-1.30 burns white -> the split; Vegeta lands in his defeat picture and stays down Hurt frames: his
-    //   current form's (VegetaVegitoHurt's), on his sprite's canvas.
+    // Hurt frames: his current form's (VegetaVegitoHurt's), on his sprite's canvas.
     public static class VegetaDefusion
     {
         private const string Dir = "res://Vegeta/Images/Charui/vegeta_defusion_";
@@ -32,7 +30,7 @@ namespace VegetaMod.VegetaCode.Powers
 
         private static readonly string[] Names =
         {
-            "gogeta", "splitting", "split_apart", "vegeta_thrown", "goku_thrown", "vegeta_fall", "goku_fall",
+            "splitting", "split_apart", "vegeta_thrown", "goku_thrown", "vegeta_fall", "goku_fall",
             "vegeta_land", "goku_land", "vegeta_sit", "goku_sit", "goku_it_salute", "goku_it_focus"
         };
 
@@ -46,7 +44,7 @@ namespace VegetaMod.VegetaCode.Powers
             public Sprite2D Veg;
             public Sprite2D Gok;
             public Sprite2D Brow;
-            public Sprite2D Burst;
+            public VegetaFusionKi Ki;
             public Polygon2D[] Streaks;
             public ColorRect Flash;
             public CanvasLayer Layer;
@@ -61,7 +59,7 @@ namespace VegetaMod.VegetaCode.Powers
             public bool Done;
             public bool Down;             // a dying Vegeta's real sprite has reached his defeat picture (shown from then on)
             public bool Vegito;
-            public Texture2D VegitoBase;  // base Vegito's standing picture
+            public Texture2D Base;        // base Vegito's / Gogeta's standing picture
             public Texture2D[] Hurt;      // his current form's three hurt frames (his canvas)
 
             public Texture2D Pic(string name) { return Pics[Array.IndexOf(Names, name)]; }
@@ -103,7 +101,10 @@ namespace VegetaMod.VegetaCode.Powers
                     if (!ResourceLoader.Exists(path, "")) { return 0f; }
                     pics[i] = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
                 }
+                string basePath = "res://Vegeta/Images/Charui/vegeta_combat_model_" + (vegito ? "vegito" : "gogeta") + ".png";
+                if (!ResourceLoader.Exists(basePath, "")) { return 0f; }
                 Run r = new Run();
+                r.Base = ResourceLoader.Load<Texture2D>(basePath, null, ResourceLoader.CacheMode.Reuse);
                 if (vegito)
                 {
                     string start = source.Texture != null ? source.Texture.ResourcePath : "";
@@ -116,9 +117,6 @@ namespace VegetaMod.VegetaCode.Powers
                         if (!ResourceLoader.Exists(path, "")) { return 0f; }
                         r.Hurt[i] = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
                     }
-                    string basePath = "res://Vegeta/Images/Charui/vegeta_combat_model_vegito.png";
-                    if (!ResourceLoader.Exists(basePath, "")) { return 0f; }
-                    r.VegitoBase = ResourceLoader.Load<Texture2D>(basePath, null, ResourceLoader.CacheMode.Reuse);
                     r.Vegito = true;
                 }
                 r.Creature = creature;
@@ -140,6 +138,8 @@ namespace VegetaMod.VegetaCode.Powers
                 r.Feet = source.GlobalPosition + new Vector2(0f, 1024f * r.StartScale.Y);
 
                 Texture2D glow = Radial();
+                Node2D behind = new Node2D();
+                r.Root.AddChild(behind);
                 r.Veg = Piece(r.Root, r.Flip);
                 r.Gok = Piece(r.Root, r.Flip);
                 r.Streaks = new Polygon2D[10];
@@ -154,9 +154,9 @@ namespace VegetaMod.VegetaCode.Powers
                 r.Brow = Piece(r.Root, false);
                 r.Brow.Texture = glow;
                 r.Brow.Material = Additive();
-                r.Burst = Piece(r.Root, false);
-                r.Burst.Texture = glow;
-                r.Burst.Material = Additive();
+                Node2D before = new Node2D();
+                r.Root.AddChild(before);
+                r.Ki = new VegetaFusionKi(r.Root, behind, before, r.Feet, r.Flip ? -1f : 1f, r.F / VegetaFusionKi.F, false);
                 r.Layer = new CanvasLayer();
                 r.Layer.Layer = 50;
                 r.Root.AddChild(r.Layer);
@@ -228,13 +228,16 @@ namespace VegetaMod.VegetaCode.Powers
         private static float Win(float t, float a, float b) { return Mathf.Clamp((t - a) / (b - a), 0f, 1f); }
         private static float Bump(float t, float a, float b) { return Mathf.Sin(Win(t, a, b) * Mathf.Pi); }
 
+        private static float Rows(string name) { return name == "splitting" ? 422f : (name == "split_apart" ? 356f : (name == "vegeta_thrown" ? 315f : (name == "goku_thrown" ? 370f : 0f))); }
+
         private static void Put(Run r, Sprite2D s, string name, float dx, float dy)
         {
             Texture2D tex = r.Pic(name);
             s.Texture = tex;
-            s.Scale = new Vector2(r.K, r.K);
+            float rows = Rows(name), k = rows > 0f ? r.K * rows / tex.GetHeight() : r.K;
+            s.Scale = new Vector2(k, k);
             s.Visible = true;
-            s.Position = r.Feet + new Vector2(r.Mirror(dx * r.F), dy * r.F - tex.GetHeight() * r.K / 2f);
+            s.Position = r.Feet + new Vector2(r.Mirror(dx * r.F), dy * r.F - tex.GetHeight() * k / 2f);
         }
 
         private static void Show(Run r, float alpha)
@@ -248,6 +251,8 @@ namespace VegetaMod.VegetaCode.Powers
             try
             {
                 Sprite2D veg = r.Veg, gok = r.Gok;
+                MegaCrit.Sts2.Core.Nodes.Screens.Overlays.NOverlayStack over = MegaCrit.Sts2.Core.Nodes.Screens.Overlays.NOverlayStack.Instance;
+                r.Root.ZIndex = over != null && over.ScreenCount > 0 ? 0 : 5;
                 veg.Visible = false;
                 gok.Visible = false;
                 veg.Modulate = Colors.White;
@@ -269,9 +274,7 @@ namespace VegetaMod.VegetaCode.Powers
                 else if (t < 1.05f)
                 {
                     float tr = Mathf.Sin(t * 90f) * 2f * Win(t, 0.75f, 1.05f);
-                    Put(r, veg, "gogeta", tr, 6f);
-                    float w = 1f - Win(t, 0.55f, 0.75f);
-                    veg.Modulate = new Color(1f + 3f * w, 1f + 3f * w, 1f + 3f * w);
+                    OnCanvas(r, veg, r.Base, tr, 0f, 1f + 3f * (1f - Win(t, 0.55f, 0.75f)), 1f);
                 }
                 else if (t < 1.30f)
                 {
@@ -351,12 +354,7 @@ namespace VegetaMod.VegetaCode.Powers
                     s.Color = new Color(1f, 0.95f, 0.75f, 0.9f * Bump(t, 2.95f + 0.01f * i, 3.10f + 0.01f * i));
                 }
 
-                // gold burst at the split, the white screen flash, the shake
-                float b = Win(t, 1.25f, 1.65f);
-                r.Burst.Visible = b > 0f && b < 1f;
-                r.Burst.Position = r.Feet + new Vector2(r.Mirror(40f * r.F), -120f * r.F);
-                r.Burst.Scale = Vector2.One * Mathf.Lerp(0.4f, 2.2f, b) * r.F;
-                r.Burst.Modulate = new Color(1f, 1f, 1f, 1f - b);
+                // the white screen flash, the shake, the ki
                 if (GodotObject.IsInstanceValid(r.Flash))
                 {
                     float open = r.Vegito && r.Died ? 0f : 0.7f * (Win(t, 0.40f, 0.55f) - Win(t, 0.55f, 0.80f));
@@ -364,6 +362,7 @@ namespace VegetaMod.VegetaCode.Powers
                     r.Flash.Color = new Color(1f, 1f, 1f, open + split);
                 }
                 r.Root.Position = new Vector2(Mathf.Sin(t * 70f), Mathf.Cos(t * 53f)) * e * r.F;
+                r.Ki.Split(t, r.Vegito, r.Vegito && r.Died);
             }
             catch (Exception ex)
             {
@@ -399,7 +398,7 @@ namespace VegetaMod.VegetaCode.Powers
                 else
                 {
                     float w = 1f - Win(t, 0.55f, 0.75f);
-                    OnCanvas(r, veg, r.VegitoBase, tremble, 0f, 1f + 3f * Mathf.Max(w, burn * burn), 1f + 0.35f * burn * burn);
+                    OnCanvas(r, veg, r.Base, tremble, 0f, 1f + 3f * Mathf.Max(w, burn * burn), 1f + 0.35f * burn * burn);
                 }
                 return 2f * Win(t, 0.75f, 1.30f);
             }

@@ -38,7 +38,10 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (player == null || player.Creature == null || id == null || card.Owner != player) { return; }
                 if (VegitoCards.Contains(id))
                 {
-                    if (VegetaFxKit.IsVegeta(player.Creature) && VegetaGogetaPower.IsVegito(player.Creature)) { VegetaVegitoChargePose.Play(player.Creature); }
+                    if (VegetaFxKit.IsVegeta(player.Creature) && VegetaGogetaPower.IsVegito(player.Creature)) 
+                    {
+                        if (!VegetaTransformScene.Begin(player.Creature, id)) { VegetaVegitoChargePose.Play(player.Creature); }
+                    }
                     return;
                 }
                 bool transform = Transforms.Contains(id);
@@ -46,7 +49,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 Creature me = player.Creature;
                 if (!VegetaFxKit.IsVegeta(me) || !VegetaGogetaPower.IsFused(me)) { return; }
                 if (transform) { HoldLook(me); }
-                Charge(me);
+                if (!transform || !VegetaTransformScene.Begin(me, id)) { Charge(me); }
                 if (transform) { Reshow(me); }
             }
             catch (Exception ex)

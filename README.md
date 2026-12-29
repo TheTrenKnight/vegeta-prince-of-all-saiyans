@@ -11,9 +11,11 @@ The proud Prince of all Saiyans joins the Spire. A full new character for **Slay
 - **Ki** is Vegeta's fuel. Gain it by playing Strikes, taking hits and charging up, then spend it to keep his forms going.
 - **Ego** fills from Ego cards and from taking damage. At 100 Ego, Ultra Ego is added to your hand.
 - **Transformations:** Super Saiyan 1, 2 and 3, Super Vegeta, Majin Vegeta, Super Saiyan God, Super Saiyan Blue, Blue Evolved, Super Saiyan 4, Great Ape, Ultra Ego and Ultra Ego Destroyer. Every form has its own look, strengths and costs.
-- **Fusions:** Gogeta by the Fusion Dance and Vegito by the Potara Earrings, each with their own deck.
+- **Fusions:** Gogeta by the Fusion Dance and Vegito by the Potara Earrings, each with their own deck. Each fusion lasts 4 turns.
 - **The Gravity Training Room:** pick a gravity level from Normal up to 1000x. Higher gravity means tougher enemies, a heavier Vegeta and better rewards.
+- **The scouter:** a bar that shows how close your next form is and what your current form costs each turn. It can scan your enemies' power levels too.
 - **The Cell Games:** a boss fight against Cell in three phases.
+- **Two elites** of his own in Act 1.
 
 It works in co-op and with a controller. The text is in English, Spanish (Spain and Latin America), Japanese, Russian and Simplified Chinese.
 
@@ -24,7 +26,7 @@ It works in co-op and with a controller. The text is in English, Spanish (Spain 
 
 ## Requirements
 
-- Slay the Spire 2 v0.111.1 or newer (0.72.35 was tested on v0.111.1 and on the v0.115.0 public beta)
+- Slay the Spire 2 v0.111.1 or newer (0.81.2 was tested on v0.111.1 and on the v0.115.0 public beta)
 - [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127) v3.4.9 or newer
 
 ## Install
@@ -34,7 +36,7 @@ It works in co-op and with a controller. The text is in English, Spanish (Spain 
 **By hand:**
 
 1. Install BaseLib.
-2. Download `Vegeta-0.72.35.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
+2. Download `Vegeta-0.81.2.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
 3. Open your Slay the Spire 2 folder (in Steam: right-click the game, Manage, Browse local files) and make a folder named `mods` if there isn't one.
 4. Unpack the zip into `mods`, so that you have `mods\Vegeta\Vegeta.dll`.
 
@@ -58,7 +60,7 @@ This writes `build\Vegeta.dll`. To try it, put it in place of the `Vegeta.dll` f
 
 ## Notes
 
-This mod uses AI code and local generative AI art for the models, as I am not an artist.
+This mod uses AI code and generative AI art for the models, as I am not an artist.
 
 NZL's [Kakarot mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3749037087) was a huge inspiration for this one. The two run side by side, so you can play with your best buddy as Geetz and Kakarot.
 

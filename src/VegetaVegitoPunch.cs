@@ -153,6 +153,7 @@ namespace VegetaMod.VegetaCode.Powers
                 s.Rotation = real.Rotation;
                 s.ZIndex = real.ZIndex;
                 s.Visible = real.Visible;
+                VegetaMod.VegetaCode.Presentation.VegetaKiAura.Worn(real, s);
             }
             catch (Exception ex)
             {

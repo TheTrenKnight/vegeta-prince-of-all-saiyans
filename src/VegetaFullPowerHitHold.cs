@@ -14,7 +14,14 @@ namespace VegetaMod.VegetaCode.Presentation
 		public static readonly Dictionary<ulong, ulong> s_holdUntilMs = new Dictionary<ulong, ulong>();
 
 		// the game resets the fight: the holds of the old fight's sprites are let go (the table never removed an entry before)
-		public static void ForgetFights() { s_holdUntilMs.Clear(); }
+		public static void ForgetFights() { s_holdUntilMs.Clear(); NoCaster(); }
+
+		public static void NoCaster()
+		{
+			VegetaCombatPresentation._full_power_final_explosionCaster = null;
+			VegetaCombatPresentation._full_power_final_explosionCasterModel = null;
+			VegetaCombatPresentation._full_power_final_explosionHitIndex = 0;
+		}
 
 		public static Node2D FullPowerHitHeld(Creature enemy)
 		{

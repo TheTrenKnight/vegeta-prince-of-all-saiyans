@@ -3,7 +3,6 @@
 // the game shows that scene, this:
 // - shows, in a layer of its own on top of the screen ("VegetaGravityUi", the last child of the screen, as the Kakarot mod 8.2.0
 //   does for its panel, so the buttons are on top and take clicks):
-// - the gravity number on the machine's own readout ("1G" at Normal, "100G", "1000G"),
 // - a rocker plate on the console right of the readout (up half raises, down half lowers; it clicks but stays put at the ends).
 // - a dark box with what the level does (numbers from VegetaGravity, wording from the settings_ui text table),
 // - red light: the room and Vegeta are tinted redder the higher the level.
@@ -44,9 +43,9 @@ public static class VegetaGravitySelect
 
 	// The level control: one rocker plate on the console, in the free strip between the readout's frame and the keypad.
 	public static readonly float[] Rocker = { 0.68134f, 0.29464f, 0.69260f, 0.36806f };
-	private static readonly float[] ArrowUp = { 0.68626f, 0.31528f }, ArrowDown = { 0.68766f, 0.34804f };
+	private static readonly float[] ArrowUp = { 0.68624f, 0.31357f }, ArrowDown = { 0.68770f, 0.34913f };
 	private const float ArrowWide = 0.00595f;
-	private const string RockerPicture = "res://Vegeta/Images/Charui/gravity_rocker.png", ArrowPicture = "res://Vegeta/Images/Charui/gravity_arrow.png";
+	internal const string RockerPicture = "res://Vegeta/Images/Charui/gravity_rocker.png", ArrowPicture = "res://Vegeta/Images/Charui/gravity_arrow.png";
 
 	// where Vegeta stands, in screen heights: his picture is this tall, starts this far below the top (so his boots end just above the
 	// row of character buttons), and its middle is this far right of the middle of the screen (between the info panel and the readout)
@@ -65,13 +64,13 @@ public static class VegetaGravitySelect
 	private const float ClickDb = -9f;
 	private const float HumDb = -2f;
 
-	private static NCharacterSelectScreen s_screen;
+	private static Control s_screen;   // the character select screen, or the Blitz one
 
 	public static void LobbyChanged(StartRunLobby lobby)
 	{
 		try
 		{
-			if (s_screen != null && GodotObject.IsInstanceValid(s_screen) && s_screen.Lobby == lobby) { Attach(s_screen); }
+			if (s_screen != null && GodotObject.IsInstanceValid(s_screen) && LobbyOf(s_screen) == lobby) { Attach(s_screen); }
 			// co-op: the host picking or leaving Vegeta decides whether the lobby has a gravity level at all
 			VegetaGravityCoop.Broadcast(lobby);
 		}
@@ -87,9 +86,10 @@ public static class VegetaGravitySelect
 		if (s_screen != null && GodotObject.IsInstanceValid(s_screen)) { Attach(s_screen); }
 	}
 
-	/// <summary>Stops the hum (a run is being set up: the select screen is on its way out).</summary>
+	/// <summary>Stops the hum and the theme (a run is being set up: the select screen is on its way out).</summary>
 	public static void Silence()
 	{
+		VegetaSelectMusic.RunStarts();
 		try
 		{
 			if (s_screen == null || !GodotObject.IsInstanceValid(s_screen)) { return; }
@@ -102,7 +102,15 @@ public static class VegetaGravitySelect
 		}
 	}
 
-	private static StartRunLobby Lobby => s_screen != null && GodotObject.IsInstanceValid(s_screen) ? s_screen.Lobby : null;
+	private static StartRunLobby Lobby => s_screen != null && GodotObject.IsInstanceValid(s_screen) ? LobbyOf(s_screen) : null;
+
+	private static StartRunLobby LobbyOf(Control screen)
+	{
+		NCharacterSelectScreen normal = screen as NCharacterSelectScreen;
+		if (normal != null) { return normal.Lobby; }
+		PropertyInfo lobby = screen == null ? null : AccessTools.Property(screen.GetType(), "Lobby");
+		return lobby == null ? null : lobby.GetValue(screen) as StartRunLobby;
+	}
 
 	// who sees what on Vegeta's select screen: 0 = nothing, 1 = the level, read only (a joined co-op player: it is the host's to
 	// set), 2 = the level with its arrows (singleplayer, or the co-op host)
@@ -129,7 +137,7 @@ public static class VegetaGravitySelect
 		return VegetaGravityCoop.UndecidedHostRank(lobby) > 0 && LocString.Exists(Table, Key + RandomNote) ? RandomNote : "noteGuest";
 	}
 
-	public static void Attach(NCharacterSelectScreen screen)
+	public static void Attach(Control screen)
 	{
 		try
 		{
@@ -144,14 +152,20 @@ public static class VegetaGravitySelect
 		}
 	}
 
-	private static void AttachNow(NCharacterSelectScreen screen, bool animate)
+	private static void AttachNow(Control screen, bool animate)
 	{
+		if (screen is MegaCrit.Sts2.Core.Nodes.Screens.CustomRun.NCustomRunScreen)
+		{
+			int who = Mode(LobbyOf(screen)), level = ShownRank(who);
+			VegetaGravityCustomBox.Show(screen, who, level, who == 0 ? "" : RulesText(level, NoteKey(who), keys: false));
+			return;
+		}
 		Control bg = FindBackground(screen);
 		Control ui = screen.GetNodeOrNull<Control>(UiName);
 		if (bg == null)
 		{
 			// another character's background is up: nothing of the gravity room shows or sounds
-			if (ui != null) { ui.Visible = false; SetHum(ui, 0); }
+			if (ui != null) { ui.Visible = false; SetHum(ui, 0); VegetaSelectMusic.Show(ui, false); }
 			screen.GetNodeOrNull<CanvasItem>(FigureName)?.Hide();
 			return;
 		}
@@ -162,7 +176,7 @@ public static class VegetaGravitySelect
 			bg.Resized += () => Relayout(screen);
 		}
 		ui ??= Build(screen);
-		int mode = Mode(screen.Lobby);
+		int mode = Mode(LobbyOf(screen));
 		if (ui != null) { ui.Visible = mode > 0; }
 		Refresh(screen, bg, ui, mode, animate);
 	}
@@ -171,7 +185,7 @@ public static class VegetaGravitySelect
 	private const string FigureName = "VegetaGravityFigure";
 	private const float FigureLight = 0.4f;   // how much of the room's red light falls on Vegeta (1 = all of it, 0 = none)
 
-	private static void Figure(NCharacterSelectScreen screen, Control bg)
+	private static void Figure(Control screen, Control bg)
 	{
 		TextureRect inRoom = bg.GetNodeOrNull<TextureRect>("Vegeta");
 		Control info = screen.GetNodeOrNull<Control>("InfoPanel");
@@ -194,7 +208,7 @@ public static class VegetaGravitySelect
 		inRoom.Visible = false;
 	}
 
-	private static void Relayout(NCharacterSelectScreen screen)
+	private static void Relayout(Control screen)
 	{
 		try
 		{
@@ -210,7 +224,7 @@ public static class VegetaGravitySelect
 
 	// Vegeta's background among the backgrounds on show. The game names the one it adds "<CHARACTER ID>_bg", so the name does not tell:
 	// it is known by its scene file, or by holding the two pictures.
-	private static Control FindBackground(NCharacterSelectScreen screen)
+	private static Control FindBackground(Control screen)
 	{
 		Control holder = screen.GetNodeOrNull<Control>("AnimatedBg");
 		if (holder == null) { return null; }
@@ -232,7 +246,7 @@ public static class VegetaGravitySelect
 	private static int Rank => VegetaGravity.Clamp((int)VegetaModConfig.GravityRoom);
 
 	// ---- building the controls (once per select screen)
-	private static Control Build(NCharacterSelectScreen screen)
+	private static Control Build(Control screen)
 	{
 		if (screen.HasMeta("vegeta_gravity_unavailable")) { return null; }
 		Control ascension = screen.GetNodeOrNull<Control>("%AscensionPanel");
@@ -259,8 +273,9 @@ public static class VegetaGravitySelect
 			ClipText = false
 		};
 		readout.AddThemeFontOverride("font", bold);
-		readout.AddThemeColorOverride("font_color", new Color(1f, 0.84f, 0.18f));
+		readout.AddThemeColorOverride("font_color", Colors.White);
 		ui.AddChild(readout);
+		ui.AddChild(SignMark());
 
 		// the rocker plate: painted like the console and lit by the room like it (Refresh); its two arrows are lit like the readout
 		ui.AddChild(new TextureRect
@@ -299,52 +314,22 @@ public static class VegetaGravitySelect
 		ui.AddChild(box);
 
 		// the hum: one looping player that lives and dies with the select screen
-		AudioStreamPlayer hum = new AudioStreamPlayer { Name = "Hum", Bus = "SFX" };
-		if (VegetaBasics.LoadSound(SoundFolder + "gravity_hum.wav") is AudioStreamWav loop)
-		{
-			AudioStreamWav looped = (AudioStreamWav)loop.Duplicate();
-			looped.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
-			looped.LoopBegin = 0;
-			looped.LoopEnd = (int)Math.Round(looped.GetLength() * looped.MixRate);
-			hum.Stream = looped;
-			GD.Print("[Vegeta] Gravity Room: hum sound loaded, " + looped.GetLength().ToString("0.00") + " s, loop " + looped.LoopMode + " 0-" + looped.LoopEnd + ", format " + looped.Format + ".");
-		}
+		AudioStreamPlayer hum = new AudioStreamPlayer { Name = "Hum", Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(null) };
+		hum.Stream = HumLoop();
+		if (hum.Stream != null) { GD.Print("[Vegeta] Gravity Room: hum sound loaded, " + hum.Stream.GetLength().ToString("0.00") + " s."); }
 		else { GD.Print("[Vegeta] Gravity Room: the hum sound did NOT load (" + SoundFolder + "gravity_hum.wav)."); }
 		ui.AddChild(hum);
 
-		CheckBox humOff = new CheckBox { Name = "HumOff", Text = T("humOff"), ButtonPressed = VegetaModConfig.GravityHumOff, FocusMode = Control.FocusModeEnum.None };
-		humOff.AddThemeFontOverride("font", normal);
-		humOff.AddThemeColorOverride("font_color", new Color(0.93f, 0.92f, 0.95f));
-		humOff.AddThemeColorOverride("font_hover_color", Colors.White);
-		humOff.AddThemeColorOverride("font_pressed_color", new Color(0.94f, 0.77f, 0.31f));
-		humOff.AddThemeColorOverride("font_hover_pressed_color", new Color(0.94f, 0.77f, 0.31f));
-		// a dark edge round the letters: the box sits on the room's pale wall
-		humOff.AddThemeColorOverride("font_outline_color", new Color(0.10f, 0.06f, 0.16f));
-		humOff.AddThemeConstantOverride("outline_size", 6);
-		humOff.Toggled += off =>
+		AddBox(ui, normal, "HumOff", "HumKey", T("humOff"), VegetaModConfig.GravityHumOff, off =>
 		{
-			try
-			{
-				VegetaModConfig.GravityHumOff = off;
-				ModConfigRegistry.Get<VegetaModConfig>()?.Save();
-				if (GodotObject.IsInstanceValid(ui)) { SetHum(ui, ui.Visible ? ShownRank(Mode(Lobby)) : 0); }
-			}
-			catch (Exception ex)
-			{
-				VegetaLog.Caught(ex, "VegetaGravitySelect.HumOff");
-			}
-		};
-		ui.AddChild(humOff);
-		// the controller button that ticks the box, shown left of it while a controller is in use (UpdateHumKey)
-		TextureRect humKey = new TextureRect
+			VegetaModConfig.GravityHumOff = off;
+			SetHum(ui, ui.Visible ? ShownRank(Mode(Lobby)) : 0);
+		});
+		AddBox(ui, normal, "MusicOff", "MusicKey", T("musicOff"), VegetaModConfig.SelectMusicOff, off =>
 		{
-			Name = "HumKey",
-			Visible = false,
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
-		};
-		ui.AddChild(humKey);
+			VegetaModConfig.SelectMusicOff = off;
+			VegetaSelectMusic.Show(ui, ui.IsVisibleInTree() && Mode(Lobby) > 0);
+		});
 
 		screen.AddChild(ui);   // last child: on top of the screen's own panels
 		// A window resized while this screen is up: the room behind is brought to the new size a moment after this screen is, so the
@@ -366,14 +351,17 @@ public static class VegetaGravitySelect
 				try
 				{
 					if (!GodotObject.IsInstanceValid(screen) || !GodotObject.IsInstanceValid(ui) || !ui.IsInsideTree()) { frames.ProcessFrame -= tick; return; }
-					UpdateHumKey(ui);
+					UpdateBoxKey(ui, "HumOff", "HumKey", HumToggleAction);
+					UpdateBoxKey(ui, "MusicOff", "MusicKey", MusicToggleAction);
 					if (!ui.IsVisibleInTree()) { return; }
 					// only while this screen is the one in front: with a pop-up ("Are you sure?", a disconnect box), a card or relic
 					// close-up or the feedback form over it, its buttons belong to that and must not change anything behind it
-					if (!MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext.ActiveScreenContext.Instance.IsCurrent(screen)) { return; }
+					if (!MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext.ActiveScreenContext.Instance.IsCurrent((MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext.IScreenContext)screen)) { return; }
 					// X / Square ticks "Disable hum"; also for a joined co-op player, who has the box but no rocker
 					CheckBox humOff = ui.GetNodeOrNull<CheckBox>("HumOff");
 					if (humOff != null && humOff.IsVisibleInTree() && Pressed(HumToggleAction)) { humOff.ButtonPressed = !humOff.ButtonPressed; }
+					CheckBox musicOff = ui.GetNodeOrNull<CheckBox>("MusicOff");
+					if (musicOff != null && musicOff.IsVisibleInTree() && ControllerInUse && Pressed(MusicToggleAction)) { musicOff.ButtonPressed = !musicOff.ButtonPressed; }
 					Control rocker = ui.GetNodeOrNull<Control>("Rocker");
 					if (rocker == null || !rocker.IsVisibleInTree()) { return; }
 					int step = Pressed("ui_up") || Pressed("ui_alt_up") ? 1 : Pressed("ui_down") || Pressed("ui_alt_down") ? -1 : 0;
@@ -394,7 +382,7 @@ public static class VegetaGravitySelect
 			{
 				if (!GodotObject.IsInstanceValid(screen) || !GodotObject.IsInstanceValid(ui)) { return; }
 				if (screen.IsVisibleInTree()) { AttachNow(screen, animate: false); }
-				else { SetHum(ui, 0); }
+				else { SetHum(ui, 0); VegetaSelectMusic.Show(ui, false); }
 			}
 			catch (Exception ex)
 			{
@@ -405,9 +393,45 @@ public static class VegetaGravitySelect
 		return ui;
 	}
 
+	// a box at the top right of the screen, with the picture of the controller button that ticks it, shown left of it while a controller is
+	// in use (UpdateBoxKey)
+	private static void AddBox(Control ui, Font font, string name, string keyName, string text, bool ticked, Action<bool> set)
+	{
+		CheckBox box = new CheckBox { Name = name, Text = text, ButtonPressed = ticked, FocusMode = Control.FocusModeEnum.None };
+		box.AddThemeFontOverride("font", font);
+		box.AddThemeColorOverride("font_color", new Color(0.93f, 0.92f, 0.95f));
+		box.AddThemeColorOverride("font_hover_color", Colors.White);
+		box.AddThemeColorOverride("font_pressed_color", new Color(0.94f, 0.77f, 0.31f));
+		box.AddThemeColorOverride("font_hover_pressed_color", new Color(0.94f, 0.77f, 0.31f));
+		// a dark edge round the letters: the box sits on the room's pale wall
+		box.AddThemeColorOverride("font_outline_color", new Color(0.10f, 0.06f, 0.16f));
+		box.AddThemeConstantOverride("outline_size", 6);
+		box.Toggled += off =>
+		{
+			try
+			{
+				if (GodotObject.IsInstanceValid(ui)) { set(off); }
+				ModConfigRegistry.Get<VegetaModConfig>()?.Save();
+			}
+			catch (Exception ex)
+			{
+				VegetaLog.Caught(ex, "VegetaGravitySelect." + name);
+			}
+		};
+		ui.AddChild(box);
+		ui.AddChild(new TextureRect
+		{
+			Name = keyName,
+			Visible = false,
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+		});
+	}
+
 	// One half of the rocker: the part that takes the click (a little larger than the half it covers, set in Layout) with its lit arrow
 	// on it. The arrow grows a little under the mouse and dips when pressed, so it reads as something to press.
-	private static Control RockerHalf(string name, Texture2D arrow, int step)
+	internal static Control RockerHalf(string name, Texture2D arrow, int step)
 	{
 		Control key = new Control
 		{
@@ -439,6 +463,64 @@ public static class VegetaGravitySelect
 		return key;
 	}
 
+	private const float SignLeft = 0.25f, SignRight = 0.945f, SignText = 0.76f;
+	private static readonly Rect2 MarkBox = new Rect2(0.066f, 0.255f, 0.108f, 0.335f);   // of the readout's box
+	private static ImageTexture s_mark;
+
+	internal static TextureRect SignMark()
+	{
+		return new TextureRect
+		{
+			Name = "Mark",
+			Texture = MarkPicture(),
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
+			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps
+		};
+	}
+
+	internal static void PlaceSign(Label readout, Control mark, float x, float y, float w, float h)
+	{
+		float room = (SignRight - SignLeft) * w;
+		int size = Math.Max(10, (int)(h * SignText));
+		Font font = readout.GetThemeFont("font");
+		float wide = font == null ? 0f : font.GetStringSize(readout.Text, HorizontalAlignment.Left, -1f, size).X;
+		if (wide > room) { size = Math.Max(8, (int)(size * room / wide)); }
+		readout.HorizontalAlignment = HorizontalAlignment.Right;
+		readout.AddThemeFontSizeOverride("font_size", size);   // before Size: a label never gets narrower than its text
+		readout.Position = new Vector2(x + SignLeft * w, y);
+		readout.Size = new Vector2(room, h);
+		mark.Position = new Vector2(x + MarkBox.Position.X * w, y + MarkBox.Position.Y * h);
+		mark.Size = new Vector2(MarkBox.Size.X * w, MarkBox.Size.Y * h);
+	}
+
+	// the triangle, drawn once: its left side leans like the sign's own edge
+	private static ImageTexture MarkPicture()
+	{
+		if (s_mark != null && GodotObject.IsInstanceValid(s_mark)) { return s_mark; }
+		const int wide = 96, tall = 130;
+		Vector2[] p = { new Vector2(0.259f * wide, 1f), new Vector2(wide - 1f, 0.603f * tall), new Vector2(1f, tall - 1f) };   // clockwise on screen
+		Image image = Image.CreateEmpty(wide, tall, false, Image.Format.Rgba8);
+		for (int y = 0; y < tall; y++)
+		{
+			for (int x = 0; x < wide; x++)
+			{
+				Vector2 at = new Vector2(x + 0.5f, y + 0.5f);
+				float inside = 99f;
+				for (int i = 0; i < 3; i++)
+				{
+					Vector2 a = p[i], side = (p[(i + 1) % 3] - a).Normalized();
+					inside = Math.Min(inside, side.Cross(at - a));   // > 0: on the inner side of this edge
+				}
+				image.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp(inside + 0.5f, 0f, 1f)));
+			}
+		}
+		image.GenerateMipmaps();
+		s_mark = ImageTexture.CreateFromImage(image);
+		return s_mark;
+	}
+
 	private static void Pulse(Control item, float to, double seconds, float then = -1f, double thenSeconds = 0)
 	{
 		try
@@ -454,21 +536,20 @@ public static class VegetaGravitySelect
 		}
 	}
 
-	private static void Step(int step)
+	internal static void Step(int step)
 	{
 		try
 		{
-			NCharacterSelectScreen screen = s_screen;
+			Control screen = s_screen;
 			if (screen == null || !GodotObject.IsInstanceValid(screen)) { return; }
-			if (Mode(screen.Lobby) != 2) { return; }
-			// "keep the sound effect if you click them at 1000g or 1g but just wont go higher or lower")
+			if (Mode(LobbyOf(screen)) != 2) { return; }
 			AudioStream click = VegetaBasics.LoadSound(SoundFolder + (step > 0 ? "gravity_raise.wav" : "gravity_lower.wav"));
 			if (click != null) { VegetaBasics.PlayOnce(click, ClickDb); }
 			int next = VegetaGravity.Clamp(Rank + step);
 			if (next == Rank) { return; }
 			VegetaModConfig.GravityRoom = (VegetaGravityLevel)next;
 			ModConfigRegistry.Get<VegetaModConfig>()?.Save();
-			VegetaGravityCoop.Broadcast(screen.Lobby);   // co-op host: every player's screen follows
+			VegetaGravityCoop.Broadcast(LobbyOf(screen));   // co-op host: every player's screen follows
 			AttachNow(screen, animate: true);
 		}
 		catch (Exception ex)
@@ -478,7 +559,7 @@ public static class VegetaGravitySelect
 	}
 
 	// ---- showing the current level (ui is null when the controls could not be built: the pictures are still placed and lit)
-	private static void Refresh(NCharacterSelectScreen screen, Control bg, Control ui, int mode, bool animate)
+	private static void Refresh(Control screen, Control bg, Control ui, int mode, bool animate)
 	{
 		int rank = ShownRank(mode);
 		if (ui != null && mode > 0)
@@ -489,7 +570,11 @@ public static class VegetaGravitySelect
 			ui.GetNode<RichTextLabel>("Rules/Text").Text = RulesText(rank, NoteKey(mode), keys: mode == 2);
 		}
 		Layout(screen, bg, ui);
-		if (ui != null) { SetHum(ui, screen.IsVisibleInTree() ? rank : 0); }
+		if (ui != null)
+		{
+			SetHum(ui, screen.IsVisibleInTree() ? rank : 0);
+			VegetaSelectMusic.Show(ui, screen.IsVisibleInTree() && mode > 0);
+		}
 		// The room takes the full red light.
 		Color roomLight = RedLight(rank), figureLight = Colors.White.Lerp(roomLight, FigureLight);
 		CanvasItem roomItem = bg.GetNodeOrNull<CanvasItem>("Room"), floorItem = bg.GetNodeOrNull<CanvasItem>("Floor");
@@ -540,7 +625,14 @@ public static class VegetaGravitySelect
 
 	internal static AudioStream HumLoop()
 	{
-		if (!(VegetaBasics.LoadSound(SoundFolder + "gravity_hum.wav") is AudioStreamWav loop)) { return null; }
+		AudioStream sound = VegetaBasics.LoadSound(SoundFolder + "gravity_hum.wav");
+		if (sound is AudioStreamOggVorbis ogg)
+		{
+			AudioStreamOggVorbis round = (AudioStreamOggVorbis)ogg.Duplicate();
+			round.Loop = true;
+			return round;
+		}
+		if (!(sound is AudioStreamWav loop)) { return null; }
 		AudioStreamWav looped = (AudioStreamWav)loop.Duplicate();
 		looped.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
 		looped.LoopBegin = 0;
@@ -555,7 +647,7 @@ public static class VegetaGravitySelect
 		return new Color(1f + (0.74f - 1f) * t, 1f + (0.13f - 1f) * t, 1f + (0.15f - 1f) * t);
 	}
 
-	private static string T(string key)
+	internal static string T(string key)
 	{
 		return new LocString(Table, Key + key).GetFormattedText();
 	}
@@ -569,7 +661,7 @@ public static class VegetaGravitySelect
 
 	// noteKey: "note" in singleplayer, "noteHost" for the co-op host, "noteGuest" for a joined player (who cannot change the level)
 	/// <summary>An input action of the game was pressed in this frame (false for a name this game version does not have).</summary>
-	private static bool Pressed(string action)
+	internal static bool Pressed(string action)
 	{
 		return InputMap.HasAction(action) && Input.IsActionJustPressed(action);
 	}
@@ -577,22 +669,26 @@ public static class VegetaGravitySelect
 	// the game's action for the controller's X / Square button; nothing on the character select screen uses it
 	private const string HumToggleAction = "mega_top_panel";
 
-	// the button picture left of "Disable hum": only while a controller is in use, in the picture set of the controller in use
-	private static void UpdateHumKey(Control ui)
+	// the same for "Disable music": the button that opens the draw pile in a fight, free on this screen.
+	private const string MusicToggleAction = "mega_view_draw_pile";
+
+	private static bool ControllerInUse => NControllerManager.Instance != null && NControllerManager.Instance.InputType == InputType.Controller;
+
+	// the button picture left of a box: only while a controller is in use, in the picture set of the controller in use
+	private static void UpdateBoxKey(Control ui, string boxName, string keyName, string action)
 	{
-		TextureRect humKey = ui.GetNodeOrNull<TextureRect>("HumKey");
-		CheckBox humOff = ui.GetNodeOrNull<CheckBox>("HumOff");
-		if (humKey == null || humOff == null) { return; }
-		bool controller = NControllerManager.Instance != null && NControllerManager.Instance.InputType == InputType.Controller;
-		Texture2D picture = controller && NInputManager.Instance != null ? NInputManager.Instance.GetHotkeyIcon(HumToggleAction) : null;
-		if (picture != null && humKey.Texture != picture) { humKey.Texture = picture; }
-		bool show = picture != null && humOff.Visible;
-		if (humKey.Visible != show) { humKey.Visible = show; }
+		TextureRect key = ui.GetNodeOrNull<TextureRect>(keyName);
+		CheckBox box = ui.GetNodeOrNull<CheckBox>(boxName);
+		if (key == null || box == null) { return; }
+		Texture2D picture = ControllerInUse && NInputManager.Instance != null ? NInputManager.Instance.GetHotkeyIcon(action) : null;
+		if (picture != null && key.Texture != picture) { key.Texture = picture; }
+		bool show = picture != null && box.Visible;
+		if (key.Visible != show) { key.Visible = show; }
 		if (show)
 		{
-			float side = humOff.Size.Y;
-			humKey.Size = new Vector2(side, side);
-			humKey.Position = new Vector2(humOff.Position.X - side - side * 0.25f, humOff.Position.Y);
+			float side = box.Size.Y;
+			key.Size = new Vector2(side, side);
+			key.Position = new Vector2(box.Position.X - side - side * 0.25f, box.Position.Y);
 		}
 	}
 
@@ -648,7 +744,7 @@ public static class VegetaGravitySelect
 	// ---- placing everything for the visible screen
 	// All places are worked out on the select screen itself (its own size is the visible screen). The two pictures live in the game's
 	// background holder, which is larger than a wide screen, so their places are carried over into the background's own measure.
-	private static void Layout(NCharacterSelectScreen screen, Control bg, Control ui)
+	private static void Layout(Control screen, Control bg, Control ui)
 	{
 		TextureRect room = bg.GetNodeOrNull<TextureRect>("Room"), vegeta = bg.GetNodeOrNull<TextureRect>("Vegeta");
 		TextureRect front = screen.GetNodeOrNull<TextureRect>(FigureName);
@@ -712,9 +808,7 @@ public static class VegetaGravitySelect
 
 		// the number on the readout
 		Label readout = ui.GetNode<Label>("Readout");
-		readout.Position = new Vector2(x0, y0);
-		readout.Size = new Vector2(w, h);
-		readout.AddThemeFontSizeOverride("font_size", Math.Max(10, (int)(h * 0.78f)));
+		PlaceSign(readout, ui.GetNode<Control>("Mark"), x0, y0, w, h);
 
 		// the rocker plate on the console beside the readout, and the two halves that take the clicks. Each half reaches a little past
 		// the plate (4 px at 1440 high) so it is easy to hit; only the plate and the arrows are seen.
@@ -771,12 +865,16 @@ public static class VegetaGravitySelect
 		box.Size = new Vector2(boxWidth, boxSize.Y);
 		box.Position = new Vector2(boxRight - boxWidth, boxBottom - boxSize.Y);
 
-		// "Disable hum": top right of the screen, under the game's version text
-		CheckBox humOff = ui.GetNode<CheckBox>("HumOff");
-		humOff.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(28f * unit)));
-		humOff.ResetSize();
-		Vector2 tick = humOff.GetCombinedMinimumSize();
-		humOff.Position = new Vector2(width - tick.X - 60f * unit, 110f * unit);
+		// "Disable hum" and, under it, "Disable music": top right of the screen, under the game's version text, their ticks in one line
+		CheckBox humOff = ui.GetNode<CheckBox>("HumOff"), musicOff = ui.GetNode<CheckBox>("MusicOff");
+		foreach (CheckBox tick in new[] { humOff, musicOff })
+		{
+			tick.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(28f * unit)));
+			tick.ResetSize();
+		}
+		Vector2 hum = humOff.GetCombinedMinimumSize(), music = musicOff.GetCombinedMinimumSize();
+		humOff.Position = new Vector2(width - Math.Max(hum.X, music.X) - 60f * unit, 110f * unit);
+		musicOff.Position = humOff.Position + new Vector2(0f, hum.Y);
 	}
 
 	// The painting as two pieces of the same picture: the Room node shows everything above the cut (two rows more, so no gap can show at

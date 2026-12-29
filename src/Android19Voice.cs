@@ -41,6 +41,20 @@ namespace VegetaMod.VegetaCode.Monsters.Androids
             catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] voice line " + line + " failed: " + ex.Message); }
         }
 
+        private static AudioStreamPlayer s_victory;
+
+        public static void Victory()
+        {
+            try
+            {
+                if (s_victory != null && GodotObject.IsInstanceValid(s_victory) && !s_victory.IsQueuedForDeletion() && s_victory.Playing) { return; }
+                AudioStream s = VegetaBasics.LoadSound("voice/android19_victory.wav");
+                s_victory = s == null ? null : VegetaBasics.PlayOnce(s, DetachedDb);
+                s_lastLineMs = Time.GetTicksMsec();
+            }
+            catch (Exception ex) { GD.PrintErr("[Vegeta][Android19] voice line victory failed: " + ex.Message); }
+        }
+
         public static void Intro(Creature me)
         {
             s_halfSaid.Clear(); s_apeSaid.Clear(); s_punch = 0; s_hurt = 0;

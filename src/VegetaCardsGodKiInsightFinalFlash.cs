@@ -21,7 +21,7 @@ namespace VegetaMod.VegetaCode.Cards
 		{
 			Creature creature = card.Owner.Creature;
 			await VegetaPowerCmd.Apply<VegetaInsightUltraEgoPower>(ctx, creature, 1m, creature, card, false);
-			await VegetaEgoPower.GainEgo(ctx, card.Owner, card.DynamicVars["Ego"].BaseValue, card);
+			await VegetaEgoPower.FromCard(ctx, card.Owner, card.DynamicVars["Ego"].BaseValue, card);
 		}
 	}
 }

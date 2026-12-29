@@ -12,13 +12,15 @@ namespace VegetaMod.VegetaCode.Characters
 	{
 		public sealed class Look
 		{
-			public Color Main;
+			public Vector3[] Ki;   // deep, main, white-hot (VegetaKiAura)
 
-			public Color Edge;
+			public float[] God;   // how much of each god ki aura he wears (VegetaGodKiAura); null: the regular one
 
 			public Color Bolt;
 
 			public bool Lightning;
+
+			public bool Strong;   // Super Saiyan 3: more, longer and thicker bolts than Super Saiyan 2
 		}
 
 		public sealed class Bolt
@@ -40,17 +42,19 @@ namespace VegetaMod.VegetaCode.Characters
 
 			public Creature Who;
 
-			public ShaderMaterial Back;
-
-			public ShaderMaterial Front;
+			internal VegetaKiAura.Figure Ki;   // the aura itself, as strong as he has Ki
 
 			public Bolt[] Bolts;
+
+			public Sprite2D FormBolts;   // VegetaFormLightning
+			internal readonly VegetaMod.VegetaCode.Presentation.VegetaAuraOver Over = new VegetaMod.VegetaCode.Presentation.VegetaAuraOver();
 
 			public Look From;
 
 			public Look To;
 
 			public int ToForm;
+			public bool ToEvolved;   // Blue and Blue Evolved are one form here, with two auras
 
 			public float Clock;
 
@@ -82,27 +86,26 @@ namespace VegetaMod.VegetaCode.Characters
 
 			public bool Bursting;
 
+			public bool Rising;
+
 			public bool Fading;
 
 			public float DriverLast;
+
+			public VegetaDestroyerWisps.State Wisps;   // the Destroyer's purple wisps
+			public VegetaEgoFx.State Ego;   // Ultra Ego's bolts and glow
 		}
 
 		private const string NodeName = "VegetaChargeAuraVfx";
 
-		private const string ShaderFile = "res://Vegeta/Shaders/vegeta_charge_aura.gdshader";
-
-		private const string MaskFile = "res://Vegeta/Images/Vfx/vegeta_aura_neutral_mask.png";
-
 		private static readonly Vector2 Nudge;
-
-		private static readonly Vector2 MaskScale;
 
 		private static readonly Color BoltBlue;
 
 		private static readonly Dictionary<ulong, object> Live;
 
 		// the game resets the fight: the old fight's sprites are let go
-		public static void ForgetSprites() { Live.Clear(); }
+		public static void ForgetSprites() { Live.Clear(); VegetaKiAura.Forget(); }
 
 		public static VegetaAuraForm CurrentForm(Creature c)
 		{
@@ -127,13 +130,19 @@ namespace VegetaMod.VegetaCode.Characters
 			return 1.25f;
 		}
 
-		private static Look MakeLook(string main, string edge, Color bolt, bool lightning)
+		private static Look MakeLook(Vector3[] ki, Color bolt, bool lightning)
 		{
 			Look look = new Look();
-			look.Main = new Color(main);
-			look.Edge = new Color(edge);
+			look.Ki = ki;
 			look.Bolt = bolt;
 			look.Lightning = lightning;
+			return look;
+		}
+
+		private static Look GodLook(Vector3[] ki, int kind)
+		{
+			Look look = MakeLook(ki, Colors.White, false);
+			look.God = VegetaGodKiAura.Only(kind);
 			return look;
 		}
 
@@ -141,29 +150,37 @@ namespace VegetaMod.VegetaCode.Characters
 		{
 			switch ((int)form)
 			{
-			case 1:
 			case 2:
-			case 4:
-				return MakeLook("ffd700", "ff9500", BoltBlue, false);
+				return MakeLook(VegetaKiAura.Gold, BoltBlue, false);
+			case 1:   // Majin is a Super Saiyan 2
 			case 3:
-				return MakeLook("ffd700", "ff9500", BoltBlue, true);
+				return MakeLook(VegetaKiAura.Gold, BoltBlue, true);
+			case 4:
+				Look third = MakeLook(VegetaKiAura.Gold, BoltBlue, true);
+				third.Strong = true;
+				return third;
 			case 5:
-				return MakeLook("ff3a2a", "ff1a5a", Colors.White, false);
+				return GodLook(VegetaKiAura.God, 0);
 			case 6:
 				if (c != null && VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(c))
 				{
-					return MakeLook("5a6dff", "2e2fe0", Colors.White, false);
+					return GodLook(VegetaKiAura.Evolved, 2);
 				}
-				return MakeLook("40f2ff", "00a6ff", Colors.White, false);
+				return GodLook(VegetaKiAura.Blue, 1);
 			case 7:
-				return MakeLook("fff200", "ffc400", BoltBlue, false);
+				return MakeLook(VegetaKiAura.Fourth, BoltBlue, false);
 			case 8:
-				return MakeLook("d58cff", "a040ff", Colors.White, false);
+				return GodLook(VegetaKiAura.Ego, 3);
 			case 9:
-				return MakeLook("b44dff", "7a12d6", Colors.White, false);
+				return GodLook(VegetaKiAura.Destroyer, 4);
 			default:
-				return MakeLook("ffffff", "c7d1dc", Colors.White, false);
+				return MakeLook(VegetaKiAura.White, Colors.White, false);
 			}
+		}
+
+		public static void CardDone(Creature c)
+		{
+			foreach (object live in Live.Values) { Aura aura = live as Aura; if (aura != null && aura.Who == c) { aura.Rising = false; } }
 		}
 
 		public static void CardPlayed(Sprite2D model, Creature c, string cardId)
@@ -191,7 +208,7 @@ namespace VegetaMod.VegetaCode.Characters
 				}
 				VegetaAuraForm form = CurrentForm(c);
 				Aura aura = Find(parent);
-				if (aura == null && Lasts(form))
+				if (aura == null)
 				{
 					aura = Create(parent, model, c);
 					if (aura == null)
@@ -280,6 +297,8 @@ namespace VegetaMod.VegetaCode.Characters
 
 		private static void Remove(Aura a)
 		{
+			VegetaEgoFx.Drop(a);
+			VegetaDestroyerWisps.Drop(a);
 			if (GodotObject.IsInstanceValid((GodotObject)(object)a.Node))
 			{
 				Live.Remove(((GodotObject)a.Node).GetInstanceId());
@@ -289,28 +308,15 @@ namespace VegetaMod.VegetaCode.Characters
 
 		public static Aura Create(Node holder, Sprite2D model, Creature c)
 		{
-			if (!ResourceLoader.Exists("res://Vegeta/Shaders/vegeta_charge_aura.gdshader", "") || !ResourceLoader.Exists("res://Vegeta/Images/Vfx/vegeta_aura_neutral_mask.png", ""))
-			{
-				return null;
-			}
-			Shader val = ResourceLoader.Load<Shader>("res://Vegeta/Shaders/vegeta_charge_aura.gdshader", (string)null, (ResourceLoader.CacheMode)1);
-			Texture2D val2 = ResourceLoader.Load<Texture2D>("res://Vegeta/Images/Vfx/vegeta_aura_neutral_mask.png", (string)null, (ResourceLoader.CacheMode)1);
-			if (val == null || val2 == null)
-			{
-				return null;
-			}
 			Aura aura = new Aura();
 			aura.Node = new Node2D();
 			((Node)aura.Node).Name = (StringName)("VegetaChargeAuraVfx");
 			aura.Model = model;
 			aura.Who = c;
-			aura.Back = Layer(val, false, 0.58f, 0f);
-			aura.Front = Layer(val, true, 0.38f, 5.37f);
 			aura.From = LookFor(VegetaAuraForm.Base, c);
 			aura.To = aura.From;
 			holder.AddChild((Node)(object)aura.Node, false, (Node.InternalMode)0);
-			((Node)aura.Node).AddChild((Node)(object)MaskSprite("BackAura", 0, val2, aura.Back), false, (Node.InternalMode)0);
-			((Node)aura.Node).AddChild((Node)(object)MaskSprite("FrontAura", 1, val2, aura.Front), false, (Node.InternalMode)0);
+			aura.Ki = new VegetaKiAura.Figure((Node)(object)aura.Node) { Who = c, Dark = c };
 			MakeBolts(aura);
 			holder.MoveChild((Node)(object)aura.Node, ((Node)model).GetIndex(false));
 			Live[((GodotObject)aura.Node).GetInstanceId()] = aura;
@@ -324,35 +330,12 @@ namespace VegetaMod.VegetaCode.Characters
 			return aura;
 		}
 
-		private static ShaderMaterial Layer(Shader shader, bool front, float opacity, float phase)
-		{
-			ShaderMaterial val = new ShaderMaterial();
-			val.Shader = shader;
-			val.SetShaderParameter((StringName)("opacity"), (Variant)(opacity));
-			val.SetShaderParameter((StringName)("flow_speed"), (Variant)(1f));
-			val.SetShaderParameter((StringName)("front_layer"), (Variant)(front ? 1f : 0f));
-			val.SetShaderParameter((StringName)("phase_offset"), (Variant)(phase));
-			val.SetShaderParameter((StringName)("intensity"), (Variant)(0f));
-			return val;
-		}
-
-		private static Sprite2D MaskSprite(string name, int z, Texture2D mask, ShaderMaterial material)
-		{
-			Sprite2D val = new Sprite2D();
-			((Node)val).Name = (StringName)(name);
-			((CanvasItem)val).ZIndex = z;
-			val.Texture = mask;
-			((Node2D)val).Scale = MaskScale;
-			((CanvasItem)val).Material = (Material)(object)material;
-			return val;
-		}
-
 		private static void MakeBolts(Aura a)
 		{
 			CanvasItemMaterial val = new CanvasItemMaterial();
 			val.BlendMode = (CanvasItemMaterial.BlendModeEnum)1;
-			a.Bolts = new Bolt[3];
-			for (int i = 0; i < 3; i++)
+			a.Bolts = new Bolt[4];   // Super Saiyan 2 lights up to three, Super Saiyan 3 up to four
+			for (int i = 0; i < a.Bolts.Length; i++)
 			{
 				Bolt bolt = new Bolt();
 				string text = "Ss2Lightning" + (i + 1);
@@ -387,6 +370,7 @@ namespace VegetaMod.VegetaCode.Characters
 		{
 			a.BurstFrom = a.Level;
 			a.Bursting = true;
+			a.Rising = transform && target != VegetaAuraForm.Base;
 			a.Fading = false;
 			a.FadeClock = 0f;
 			a.Clock = 0f;
@@ -399,12 +383,12 @@ namespace VegetaMod.VegetaCode.Characters
 			a.From = LookFor(vegetaAuraForm, a.Who);
 			a.To = a.From;
 			a.ToForm = (int)vegetaAuraForm;
+			a.ToEvolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
 			if (!waitForForm && target != vegetaAuraForm)
 			{
 				BlendTo(a, target);
 			}
 			((CanvasItem)a.Node).Visible = true;
-			ApplyColours(a);
 			ApplyLevel(a);
 		}
 
@@ -413,21 +397,23 @@ namespace VegetaMod.VegetaCode.Characters
 			a.From = LookFor(form, a.Who);
 			a.To = a.From;
 			a.ToForm = (int)form;
+			a.ToEvolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
 			a.BlendClock = 0.46f;
 			a.BoltClock = 0.82f;
 			a.NextBolt = 0f;
 			a.Bursting = false;
 			a.Fading = false;
-			a.Level = RestLevel(a);
+			a.Level = Lasts(form) ? RestLevel(a) : 0f;
 			((CanvasItem)a.Node).Visible = true;
-			ApplyColours(a);
 			ApplyLevel(a);
 		}
 
 		private static void BlendTo(Aura a, VegetaAuraForm form)
 		{
-			if (form != (VegetaAuraForm)a.ToForm)
+			bool evolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
+			if (form != (VegetaAuraForm)a.ToForm || (evolved != a.ToEvolved && (int)form == 6))
 			{
+				a.ToEvolved = evolved;
 				a.From = Blended(a);
 				a.To = LookFor(form, a.Who);
 				a.ToForm = (int)form;
@@ -482,7 +468,7 @@ namespace VegetaMod.VegetaCode.Characters
 			{
 				a.Recheck = false;
 				VegetaAuraForm form = CurrentForm(a.Who);
-				BlendTo(a, form);
+				if (form != VegetaAuraForm.Base || !a.Bursting || !a.Rising) { BlendTo(a, form); }
 				if (!a.Bursting)
 				{
 					if (Lasts(form))
@@ -490,7 +476,7 @@ namespace VegetaMod.VegetaCode.Characters
 						a.Fading = false;
 						a.FadeClock = 0f;
 					}
-					else
+					else if (a.Level > 0f)
 					{
 						FadeAway(a);
 					}
@@ -504,30 +490,41 @@ namespace VegetaMod.VegetaCode.Characters
 			{
 				a.FadeClock += step;
 			}
+			if (a.Bursting && a.Rising && a.Clock < 6f && a.Length - a.Clock < 0.3f && CurrentForm(a.Who) == VegetaAuraForm.Base) { a.Length = a.Clock + 0.3f; }
 			if (a.Bursting && a.Clock >= a.Length)
 			{
 				a.Bursting = false;
 				a.Clock = 0f;
 				VegetaAuraForm form2 = CurrentForm(a.Who);
 				BlendTo(a, form2);
-				if (!Lasts(form2))
-				{
-					Remove(a);
-					return;
-				}
 				a.Fading = false;
 				a.FadeClock = 0f;
-				a.Level = RestLevel(a);
+				a.Level = Lasts(form2) ? RestLevel(a) : 0f;
+				if (a.Level <= 0f)
+				{
+					VegetaEgoFx.Drop(a);
+					VegetaDestroyerWisps.Drop(a);
+				}
 			}
 			if (a.Fading && a.FadeClock >= 0.3f)
 			{
-				Remove(a);
-				return;
+				a.Fading = false;   // the form is over; the aura itself stays as long as he has Ki
+				a.FadeClock = 0f;
+				a.Level = 0f;
+				VegetaEgoFx.Drop(a);
+				VegetaDestroyerWisps.Drop(a);
 			}
 			Follow(a);
-			ApplyColours(a);
+			a.Over.Frame(a.Node, a.Model, a.Who);
 			ApplyLevel(a);
+			Wear(a, step);
 			Lightning(a);
+			if (a.Level > 0f)
+			{
+				VegetaEgoFx.Frame(a, step);
+				VegetaDestroyerWisps.Frame(a, step);
+			}
+			a.Over.Sweep(a.Node, a.Model);
 		}
 
 		private static void Follow(Aura a)
@@ -563,20 +560,23 @@ namespace VegetaMod.VegetaCode.Characters
 		{
 			float num = BlendAmount(a);
 			Look look = new Look();
-			look.Main = a.From.Main.Lerp(a.To.Main, num);
-			look.Edge = a.From.Edge.Lerp(a.To.Edge, num);
+			look.Ki = VegetaKiAura.Mixed(a.From.Ki, a.To.Ki, num);
+			look.God = VegetaGodKiAura.Mixed(a.From.God, a.To.God, num);
 			look.Bolt = a.From.Bolt.Lerp(a.To.Bolt, num);
 			look.Lightning = a.To.Lightning;
+			look.Strong = a.To.Strong;
 			return look;
 		}
 
-		private static void ApplyColours(Aura a)
+		// 1 to 10 Ki: a thin, small aura to a full one; no Ki, no aura.
+		private static void Wear(Aura a, float step)
 		{
-			Look look = Blended(a);
-			a.Back.SetShaderParameter((StringName)("primary_color"), (Variant)(look.Main));
-			a.Back.SetShaderParameter((StringName)("secondary_color"), (Variant)(look.Edge));
-			a.Front.SetShaderParameter((StringName)("primary_color"), (Variant)(look.Main));
-			a.Front.SetShaderParameter((StringName)("secondary_color"), (Variant)(look.Edge));
+			bool quiet = VegetaGogetaPower.IsFused(a.Who);
+			a.Ki.Bare = quiet;
+			a.Ki.Mine = !quiet && MegaCrit.Sts2.Core.Context.LocalContext.IsMe(a.Who.Player);
+			float seen = Unit(((CanvasItem)a.Model).Modulate.A * ((CanvasItem)a.Model).SelfModulate.A);
+			Look now = Blended(a);
+			a.Ki.Frame(a.Model, step, quiet ? 0f : VegetaKiAura.KiOf(a.Who), a.Activity, seen, now.Ki, now.God);
 		}
 
 		private static void ApplyLevel(Aura a)
@@ -585,7 +585,7 @@ namespace VegetaMod.VegetaCode.Characters
 			float num2;
 			if (!a.Bursting)
 			{
-				num2 = ((!a.Fading) ? RestLevel(a) : Mathf.Lerp(a.FadeFrom, 0f, Smooth(Unit(a.FadeClock / 0.3f))));
+				num2 = ((!a.Fading) ? (a.Level > 0f || Lasts(CurrentForm(a.Who)) ? RestLevel(a) : 0f) : Mathf.Lerp(a.FadeFrom, 0f, Smooth(Unit(a.FadeClock / 0.3f))));
 			}
 			else
 			{
@@ -598,11 +598,6 @@ namespace VegetaMod.VegetaCode.Characters
 			}
 			a.Level = num2;
 			a.Activity = num;
-			a.Back.SetShaderParameter((StringName)("intensity"), (Variant)(num2));
-			a.Front.SetShaderParameter((StringName)("intensity"), (Variant)(num2));
-			float num7 = Mathf.Lerp(0.65f, 1f, num);
-			VegetaFinalExplosionVfx.AuraFlow(a.Back, (StringName)("flow_speed"), (Variant)(num7));
-			VegetaFinalExplosionVfx.AuraFlow(a.Front, (StringName)("flow_speed"), (Variant)(num7));
 		}
 
 		public static float Noise(float v)
@@ -619,6 +614,12 @@ namespace VegetaMod.VegetaCode.Characters
 		}
 
 		public static void HideBolts(Aura a)
+		{
+			VegetaFormLightning.Hide(a);
+			HideLines(a);
+		}
+
+		public static void HideLines(Aura a)
 		{
 			for (int i = 0; i < a.Bolts.Length; i++)
 			{
@@ -640,6 +641,13 @@ namespace VegetaMod.VegetaCode.Characters
 			a.NextBolt = Mathf.Lerp(a.Bursting ? 0.12f : 0.38f, a.Bursting ? 0.28f : 0.82f, Noise(num * 7.31f));
 			float num2 = Noise(num * 5.23f);
 			a.BoltsLit = (a.Bursting ? (2 + ((num2 < 0.44f) ? 1 : 0)) : (1 + ((num2 < 0.22f) ? 1 : 0)));
+			bool strong = a.To.Strong;
+			if (strong)
+			{
+				a.BoltLife *= 1.3f;
+				a.NextBolt *= 0.6f;
+				a.BoltsLit++;
+			}
 			for (int i = 0; i < a.Bolts.Length; i++)
 			{
 				if (i >= a.BoltsLit)
@@ -648,20 +656,23 @@ namespace VegetaMod.VegetaCode.Characters
 				}
 				else
 				{
-					Shape(a.Bolts[i], i, a.BoltRound);
+					Thickness(a.Bolts[i], strong ? 1.35f : 1f);
+					VegetaLookCraft.Shape(a.Bolts[i], i, a.BoltRound, strong ? 1.35f : 1f);
 				}
 			}
 		}
 
-		private static void Shape(Bolt b, int index, int round)
+		private static void Thickness(Bolt b, float size)
 		{
-			VegetaLookCraft.Shape(b, index, round);
+			b.Glow.Width = 10f * size;
+			b.Core.Width = 2.4f * size;
+			b.BranchGlow.Width = 7.2000003f * size;
+			b.BranchCore.Width = 1.7280002f * size;
 		}
 
 		static VegetaAura()
 		{
 			Nudge = new Vector2(6f, 4f);
-			MaskScale = new Vector2(1.0946746f, 0.85910654f);
 			BoltBlue = new Color("5edcff");
 			Live = new Dictionary<ulong, object>();
 		}

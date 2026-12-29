@@ -69,9 +69,9 @@ public sealed class VegetaSuperSaiyanPower : VegetaPower
 		return VegetaFormCode.SsUpkeep(this, side, participants, combatState);
 	}
 
-	public override Task AfterPlayerTurnStartEarly(PlayerChoiceContext choiceContext, Player player)
+	public override Task AfterEnergyReset(Player player)
 	{
-		return VegetaSmallCode.SsTurnStartEarly(this, choiceContext, player);
+		return VegetaSmallCode.SsNewTurn(this, player);
 	}
 
 	public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)

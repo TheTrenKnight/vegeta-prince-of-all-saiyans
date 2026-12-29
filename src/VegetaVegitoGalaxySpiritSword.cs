@@ -46,7 +46,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
             bool shown = foes.Count > 0 && VegetaVegitoSwords.Play(Owner.Creature, foe, foes, move, set);
             ulong start = Godot.Time.GetTicksMsec();
             float spiral = shown ? VegetaVegitoSwords.HitTime(move, set, -1) : 0f;
-            int hits = DynamicVars["Repeat"].IntValue;
+            int hits = HitsNow(cardPlay, DynamicVars["Repeat"].IntValue);
             for (int i = 0; i < hits; i++)
             {
                 if (shown) { await VegetaFusionDance.Wait(spiral - SlashGap * (hits - i) - (Godot.Time.GetTicksMsec() - start) / 1000f); }

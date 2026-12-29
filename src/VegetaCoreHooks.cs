@@ -62,6 +62,7 @@ namespace VegetaMod.VegetaCode.Patches
         // ---- HP lost
         public static async Task HpChanged(Creature creature, decimal delta)
         {
+            if (delta < 0m && VegetaMod.VegetaCode.Presentation.VegetaHitMoment.SeenHp(creature)) { return; }
             Player owner = creature == null ? null : creature.Player;
             if (!IsVegeta(owner) || owner.Creature != creature || delta >= 0m || !CombatManager.Instance.IsInProgress || creature.CombatState == null) { return; }
             VegetaCombatPresentation.TryPlayHitReaction(creature);
@@ -174,6 +175,8 @@ namespace VegetaMod.VegetaCode.Patches
             {
                 try { RoomEntered(runState, room); }
                 catch (Exception ex) { GD.PrintErr("[Vegeta] core room hook: " + ex.Message); }
+                try { if (room is CombatRoom && runState != null) { VegetaMod.VegetaCode.Presentation.VegetaCrashLanding.Begin(runState, (CombatRoom)room); } }
+                catch (Exception ex) { GD.PrintErr("[Vegeta] crash landing: " + ex.Message); }
             }
         }
 

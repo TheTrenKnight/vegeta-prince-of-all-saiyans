@@ -9,8 +9,6 @@ using VegetaMod.VegetaCode.Extensions;
 
 namespace VegetaMod.VegetaCode.Powers
 {
-    // Adaptation: an Attack card deals 50% less to Super Perfect Cell when its owner already played a card with the same name this
-    // turn.
     public sealed class CellAdaptationPower : VegetaPower
     {
         private const string IconFile = "cell_super_perfect_pressure_power.png";

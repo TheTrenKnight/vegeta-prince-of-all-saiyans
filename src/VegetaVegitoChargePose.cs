@@ -145,6 +145,7 @@ namespace VegetaMod.VegetaCode.Powers
             s.ZIndex = real.ZIndex;
             s.Modulate = new Color(1f, 1f, 1f, alpha);
             s.Visible = tex != null && alpha > 0f && real.Visible;
+            if (s.Visible && alpha >= 0.5f) { VegetaMod.VegetaCode.Presentation.VegetaKiAura.Worn(real, s); }
         }
 
         private static void Real(Run r, float alpha)

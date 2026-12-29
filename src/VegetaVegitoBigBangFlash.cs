@@ -62,9 +62,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
             if (me == null || CombatState == null) { return; }
             CardModel focus = CombatState.CreateCard<VegetaVegitoFlashFocus>(Owner);
             focus.DynamicVars.Damage.BaseValue = DynamicVars.Damage.BaseValue;
+            VegetaMod.VegetaCode.Cards.Token.VegetaChoiceDamage shownHit = focus.DynamicVars.Damage as VegetaMod.VegetaCode.Cards.Token.VegetaChoiceDamage;
+            if (shownHit != null) { shownHit.Aimed = foe; }
             CardModel wide = CombatState.CreateCard<VegetaVegitoFlashWide>(Owner);
             wide.DynamicVars.Damage.BaseValue = DynamicVars["AllDamage"].BaseValue;
             CardModel picked = await CardSelectCmd.FromChooseACardScreen(choiceContext, new List<CardModel> { focus, wide }, Owner, false);
+            if (me.IsDead || !me.HasPower<VegetaMod.VegetaCode.Powers.VegetaVegitoPower>()) { return; }
             bool all = picked == wide || foe == null || foe.IsDead;
             List<Creature> hit = new List<Creature>();
             if (!all) { hit.Add(foe); }

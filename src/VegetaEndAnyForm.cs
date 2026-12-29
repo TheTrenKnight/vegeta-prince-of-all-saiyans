@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using VegetaMod.VegetaCode.Cards.Ancient;
 using VegetaMod.VegetaCode.Cards.Token;
 using VegetaMod.VegetaCode.Characters;
 using VegetaMod.VegetaCode.Helpers;
@@ -96,6 +97,27 @@ namespace VegetaMod.VegetaCode.Forms
         public static async Task GrantAfter(Task first, CardPlay play)
         {
             await first;
+            if (play.Card.Owner != null) { VegetaAura.CardDone(play.Card.Owner.Creature); }
+            await Grant(play);
+        }
+
+        public static async Task FullHandAfter(Task first, CardPlay play)
+        {
+            await first;
+            await FullHand(play);
+        }
+
+        private static async Task FullHand(CardPlay play)
+        {
+            CardModel card = play.Card;
+            if (!play.IsLastInSeries || !(card is VegetaSuperSaiyanGodTransform || card is VegetaTheLegendarySuperSaiyan)) { return; }
+            PlayerCombatState pcs = card.Owner == null ? null : card.Owner.PlayerCombatState;
+            if (pcs == null || card.Pile == null || card.Pile.Type != PileType.Play || pcs.Hand.Cards.Count < CardPile.MaxCardsInHand) { return; }
+            await CardPileCmd.Add(card, PileType.Draw, CardPilePosition.Top);
+        }
+
+        private static async Task Grant(CardPlay play)
+        {
             try
             {
                 CardModel card = play == null ? null : play.Card;

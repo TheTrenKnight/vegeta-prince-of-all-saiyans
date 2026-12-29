@@ -312,6 +312,7 @@ namespace VegetaMod.VegetaCode.Patches
 				{
 					Sprite2D val2 = RoomPicture((Node)(object)val, RestPlace, RestScale, "res://Vegeta/Images/Charui/vegeta_rest_site_model.png");
 					((CanvasItem)val2).ZIndex = 0;
+					((CanvasItem)val2).TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;   // his smooth campfire picture is shown at about a quarter of its size
 				}
 			}
 		}

@@ -98,8 +98,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		private static readonly Vector2 BaseFist;
 
-		private static readonly Vector2 OldSsj1Fist;
-
 		private static readonly System.Collections.Generic.Dictionary<string, Vector2> Fists;
 
 		private static readonly System.Collections.Generic.Dictionary<Creature, ulong> Held;
@@ -130,81 +128,109 @@ namespace VegetaMod.VegetaCode.Presentation
 			{
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_galick_gun_pose.png",
-					new Vector2(1500f, 720f)
+					new Vector2(1490f, 728f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_majin_galick_gun_pose.png",
-					new Vector2(1500f, 810f)
+					new Vector2(1609f, 858f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_1_galick_gun_pose.png",
-					new Vector2(1500f, 810f)
+					new Vector2(1609f, 858f)
+				},
+				{
+					"res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta_galick_gun_pose.png",
+					new Vector2(1468f, 867f)
+				},
+				{
+					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_3_galick_gun_pose.png",
+					new Vector2(1441f, 886f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_2_galick_gun_pose.png",
-					new Vector2(1500f, 810f)
+					new Vector2(1609f, 858f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_galick_gun_pose.png",
-					new Vector2(1290f, 860f)
+					new Vector2(1609f, 858f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_destroyer_galick_gun_pose.png",
-					new Vector2(1290f, 860f)
+					new Vector2(1345f, 868f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_god_galick_gun_pose.png",
-					new Vector2(1740f, 740f)
+					new Vector2(1590f, 905f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_galick_gun_pose.png",
-					new Vector2(1730f, 770f)
+					new Vector2(1740f, 890f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_evolved_galick_gun_pose.png",
-					new Vector2(1640f, 760f)
+					new Vector2(1665f, 995f)
 				}
 			};
-			BaseFfPalm = new Vector2(1560f, 730f);
+			BaseFfPalm = new Vector2(1690f, 855f);
 			SharedFfPalm = new Vector2(1440f, 800f);
-			Ssj3FfPalm = new Vector2(1420f, 990f);
-			MajinFfBack = new Vector2(300f, 950f);
-			MajinFfFront = new Vector2(1590f, 920f);
-			MajinFfPalm = new Vector2(1690f, 870f);
+			Ssj3FfPalm = new Vector2(1438f, 834f);
+			MajinFfBack = new Vector2(345f, 910f);
+			MajinFfFront = new Vector2(1710f, 915f);
+			MajinFfPalm = new Vector2(1831f, 818f);
 			SharedFfBack = new Vector2(576f, 304f);
 			SharedFfFront = new Vector2(1648f, 656f);
-			Ssj3FfBack = new Vector2(480f, 727f);
-			Ssj3FfFront = new Vector2(1571f, 836f);
+			Ssj3FfBack = new Vector2(528f, 730f);
+			Ssj3FfFront = new Vector2(1556f, 799f);
 			OwnFf = new System.Collections.Generic.Dictionary<string, FfPoints>
 			{
+				{
+					"res://Vegeta/Images/Charui/vegeta_combat_model.png",
+					new FfPoints
+					{
+						Palm = BaseFfPalm,
+						Back = new Vector2(575f, 345f),
+						Front = new Vector2(1570f, 690f),
+						OwnRaise = true
+					}
+				},
+				{
+					"res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta.png",
+					new FfPoints
+					{
+						Palm = new Vector2(1492f, 769f),
+						Back = new Vector2(610f, 410f),
+						Front = new Vector2(1640f, 770f),
+						OwnRaise = true
+					}
+				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_god.png",
 					new FfPoints
 					{
-						Palm = new Vector2(1740f, 730f)
+						Palm = new Vector2(1590f, 975f), Back = new Vector2(672f, 430f), Front = new Vector2(1572f, 820f), OwnRaise = true
 					}
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue.png",
 					new FfPoints
 					{
-						Palm = new Vector2(1760f, 750f)
+						Palm = new Vector2(1560f, 1020f), Back = new Vector2(640f, 420f), Front = new Vector2(1640f, 780f), OwnRaise = true
 					}
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_evolved.png",
 					new FfPoints
 					{
-						Palm = new Vector2(1715f, 850f)
+						Palm = new Vector2(1440f, 860f), Back = new Vector2(640f, 490f), Front = new Vector2(1620f, 830f), OwnRaise = true
 					}
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego.png",
 					new FfPoints
 					{
-						Palm = new Vector2(1460f, 770f),
-						Back = new Vector2(110f, 700f),
-						Front = new Vector2(1470f, 705f),
+						Palm = MajinFfPalm,
+						Back = MajinFfBack,
+						Front = MajinFfFront,
 						OwnRaise = true
 					}
 				},
@@ -212,9 +238,9 @@ namespace VegetaMod.VegetaCode.Presentation
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_destroyer.png",
 					new FfPoints
 					{
-						Palm = new Vector2(1450f, 800f),
-						Back = new Vector2(370f, 640f),
-						Front = new Vector2(1740f, 715f),
+						Palm = new Vector2(1385f, 805f),
+						Back = new Vector2(405f, 880f),
+						Front = new Vector2(1800f, 955f),
 						OwnRaise = true
 					}
 				}
@@ -223,82 +249,88 @@ namespace VegetaMod.VegetaCode.Presentation
 			{
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_majin_power_ball_pose.png",
-					new Vector2(0.066f, 0.561f)
+					new Vector2(0.0435f, 0.566f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_1_power_ball_pose.png",
-					new Vector2(0.066f, 0.561f)
+					new Vector2(0.0435f, 0.566f)
+				},
+				{
+					"res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta_power_ball_pose.png",
+					new Vector2(0.1177f, 0.2515f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_2_power_ball_pose.png",
-					new Vector2(0.066f, 0.561f)
+					new Vector2(0.0435f, 0.566f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_3_power_ball_pose.png",
-					new Vector2(0.034f, 0.502f)
+					new Vector2(0.0352f, 0.491f)
 				},
+				{ "res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_god_power_ball_pose.png", new Vector2(0.1396f, 0.2285f) },
+				{ "res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_power_ball_pose.png", new Vector2(0.1616f, 0.2441f) },
+				{ "res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_evolved_power_ball_pose.png", new Vector2(0.1592f, 0.2271f) },
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_4_power_ball_pose.png",
-					new Vector2(0.105f, 0.532f)
+					new Vector2(0.1138f, 0.5176f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_power_ball_pose.png",
-					new Vector2(0.005f, 0.554f)
+					new Vector2(0.0435f, 0.566f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_destroyer_power_ball_pose.png",
-					new Vector2(-0.012f, 0.427f)
+					new Vector2(-0.0313f, 0.4346f)
 				}
 			};
-			BaseFist = new Vector2(1980f, 1012f);
-			OldSsj1Fist = new Vector2(2010f, 1030f);
+			BaseFist = new Vector2(1975f, 1145f);
 			Fists = new System.Collections.Generic.Dictionary<string, Vector2>(StringComparer.OrdinalIgnoreCase)
 			{
 				{ "res://Vegeta/Images/Charui/vegeta_combat_model_attack_pose.png", BaseFist },
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_majin_attack_pose.png",
-					new Vector2(1675f, 690f)
+					new Vector2(1490f, 800f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_1_attack_pose.png",
-					new Vector2(1990f, 975f)
+					new Vector2(1490f, 800f)
 				},
-				{ "res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta_attack_pose.png", OldSsj1Fist },
+				{ "res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta_attack_pose.png", new Vector2(1985f, 1145f) },
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_2_attack_pose.png",
-					new Vector2(1975f, 720f)
+					new Vector2(1490f, 800f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_3_attack_pose.png",
-					new Vector2(1432f, 790f)
+					new Vector2(1415f, 885f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_4_attack_pose.png",
-					new Vector2(800f, 990f)
+					new Vector2(860f, 1110f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_attack_pose.png",
-					new Vector2(1575f, 800f)
+					new Vector2(1390f, 800f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_blue_evolved_attack_pose.png",
-					new Vector2(1755f, 1050f)
+					new Vector2(1560f, 1180f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_super_saiyan_god_attack_pose.png",
-					new Vector2(1200f, 1640f)
+					new Vector2(1230f, 1660f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_attack_pose.png",
-					new Vector2(1970f, 720f)
+					new Vector2(1490f, 800f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_ultra_ego_destroyer_attack_pose.png",
-					new Vector2(1100f, 1370f)
+					new Vector2(1010f, 1410f)
 				},
 				{
 					"res://Vegeta/Images/Charui/vegeta_combat_model_great_ape_attack_pose.png",
-					new Vector2(1400f, 1130f)
+					new Vector2(1290f, 1250f)
 				}
 			};
 			Held = new System.Collections.Generic.Dictionary<Creature, ulong>();
@@ -313,6 +345,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			string text4 = "res://Vegeta/Images/Charui/vegeta_combat_model_final_flash_throw_pose.png";
 			Lead(InFrames, InSeconds, pose, new string[2] { "strike_2_windup", "strike_3_lunge" }, new float[2] { 0.06f, 0.04f });
 			Lead(OutFrames, OutSeconds, pose, new string[1] { "strike_5_recovery" }, new float[1] { 0.08f });
+			LeadBigBang("vegeta_combat_model", "");
 			Lead(InFrames, InSeconds, text2, new string[1] { "hurt_2_impact" }, new float[1] { 0.04f });
 			Lead(OutFrames, OutSeconds, text2, new string[1] { "hurt_4_recover" }, new float[1] { 0.08f });
 			Lead(InFrames, InSeconds, pose2, new string[1] { "galick_2_turn" }, new float[1] { 0.06f });
@@ -336,6 +369,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			string text5 = "res://Vegeta/Images/Charui/vegeta_combat_model_majin";
 			Lead(InFrames, InSeconds, text5 + "_attack_pose.png", new string[2] { "majin_strike_2_windup", "majin_strike_3_lunge" }, new float[2] { 0.06f, 0.04f });
 			Lead(OutFrames, OutSeconds, text5 + "_attack_pose.png", new string[1] { "majin_strike_5_recovery" }, new float[1] { 0.08f });
+			LeadBigBang(s_owner, "majin_");
 			Lead(InFrames, InSeconds, text5 + "_hurt_pose.png", new string[1] { "majin_hurt_2_impact" }, new float[1] { 0.04f });
 			Lead(OutFrames, OutSeconds, text5 + "_hurt_pose.png", new string[1] { "majin_hurt_4_recover" }, new float[1] { 0.08f });
 			Lead(InFrames, InSeconds, text5 + "_galick_gun_charge_pose.png", new string[1] { "majin_galick_2_turn" }, new float[1] { 0.06f });
@@ -350,7 +384,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			{
 				text5 + ".png",
 				text5 + "_hurt_pose.png"
-			}, "majin_defeat_2_stagger", "majin_defeat_3_fall");
+			}, "defeat_2_stagger", "defeat_3_fall");
 			Form("vegeta_combat_model_super_vegeta", "_super_vegeta", "sv_");
 			Form("vegeta_combat_model_super_saiyan_1", "_ssj", "ssj1_", "ssj_", "ssj1_galick_6_recovery", "ssj_ff_6_recovery");
 			Form("vegeta_combat_model_super_saiyan_2", "_ssj2", "ssj2_", "ssj2_", "ssj2_galick_6_recovery", "ssj2_ff_6_recovery");
@@ -399,6 +433,11 @@ namespace VegetaMod.VegetaCode.Presentation
 			VegetaCharge("vegeta_combat_model_gogeta_super_saiyan", "gogeta_ssj_");
 			VegetaCharge("vegeta_combat_model_gogeta_super_saiyan_4", "gogeta_ssj4_");
 			VegetaCharge("vegeta_combat_model_gogeta_blue", "gogeta_blue_");
+			VegetaTaunt("vegeta_combat_model", "");
+			VegetaTaunt("vegeta_combat_model_majin", "majin_");
+			VegetaTaunt("vegeta_combat_model_super_saiyan_1", "ssj1_");
+			VegetaTaunt("vegeta_combat_model_super_saiyan_2", "ssj2_");
+			VegetaTaunt("vegeta_combat_model_ultra_ego", "ue_");
 			VegetaTaunt("vegeta_combat_model_super_vegeta", "sv_");
 			VegetaTaunt("vegeta_combat_model_super_saiyan_3", "ssj3_");
 			VegetaTaunt("vegeta_combat_model_super_saiyan_god", "god_");
@@ -567,6 +606,17 @@ namespace VegetaMod.VegetaCode.Presentation
 			Lead(OutFrames, OutSeconds, pose3, new string[1] { prefix + "block_4_guard" }, new float[1] { 0.08f });
 		}
 
+		private static void LeadBigBang(string model, string prefix)
+		{
+			string pose = "res://Vegeta/Images/Charui/" + model + "_big_bang_pose.png";
+			if (!VegetaMod.VegetaCode.Presentation.VegetaBigBangPose.Palms.ContainsKey(pose))
+			{
+				return;
+			}
+			Lead(InFrames, InSeconds, pose, new string[2] { prefix + "strike_2_windup", prefix + "bb_1_push" }, new float[2] { 0.06f, 0.04f });
+			Lead(OutFrames, OutSeconds, pose, new string[1] { prefix + "bb_3_recover" }, new float[1] { 0.08f });
+		}
+
 		private static float[] Secs2(float a, float b)
 		{
 			return new float[2] { a, b };
@@ -629,6 +679,7 @@ namespace VegetaMod.VegetaCode.Presentation
 				prefix + "strike_3_lunge"
 			}, new float[2] { 0.06f, 0.04f });
 			Lead(OutFrames, OutSeconds, text + "_attack_pose.png", new string[1] { prefix + "strike_5_recovery" }, new float[1] { 0.08f });
+			LeadBigBang(model, prefix);
 			Lead(InFrames, InSeconds, text + "_hurt_pose.png", new string[1] { prefix + "hurt_2_impact" }, new float[1] { 0.04f });
 			Lead(OutFrames, OutSeconds, text + "_hurt_pose.png", new string[1] { prefix + "hurt_4_recover" }, new float[1] { 0.08f });
 			Lead(InFrames, InSeconds, text + "_galick_gun_charge_pose.png", new string[1] { prefix + "galick_2_turn" }, new float[1] { 0.06f });
@@ -646,7 +697,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			{
 				text + ".png",
 				text + "_hurt_pose.png"
-			}, prefix + "defeat_2_stagger", prefix + "defeat_3_fall");
+			}, "defeat_2_stagger", "defeat_3_fall");
 		}
 
 		private static void Fall(string[] from, string stagger, string fall)
@@ -730,6 +781,12 @@ namespace VegetaMod.VegetaCode.Presentation
 			GC.Collect();
 		}
 
+		private static void FinishLettingGo()
+		{
+			try { System.Threading.Tasks.Task.Run((Action)GC.WaitForPendingFinalizers).Wait(250); }
+			catch (Exception ex) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(ex, "VegetaFrames"); }
+		}
+
 		private static HashSet<string> Kept()
 		{
 			HashSet<string> hashSet = new HashSet<string>();
@@ -773,6 +830,7 @@ namespace VegetaMod.VegetaCode.Presentation
 						s_recent.Add(form);
 					}
 				}
+				FinishLettingGo();
 				hashSet = Kept();
 				foreach (string item in new List<string>(Loaded.Keys))
 				{
@@ -974,7 +1032,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			ulong instanceId = ((GodotObject)s).GetInstanceId();
 			Tween value;
 			Texture2D value2;
-			if (Playing.TryGetValue(instanceId, out value) && GodotObject.IsInstanceValid((GodotObject)(object)value) && value.IsRunning() && Target.TryGetValue(instanceId, out value2) && value2 != null)
+			if (Playing.TryGetValue(instanceId, out value) && GodotObject.IsInstanceValid((GodotObject)(object)value) && value.IsValid() && Target.TryGetValue(instanceId, out value2) && value2 != null)
 			{
 				return PathOf(value2);
 			}
@@ -1206,6 +1264,15 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
+		internal static void Cut(Sprite2D s, Texture2D tex)
+		{
+			WarmFor(CreatureOf((Node)(object)s));
+			VegetaPoseGuard.Watch(s, PoseBusy);
+			Finish(s);
+			ClearGhost(s);
+			s.Texture = tex;
+		}
+
 		private static bool PlayLead(Sprite2D s, Texture2D from, Texture2D to)
 		{
 			string[] frames;
@@ -1261,6 +1328,8 @@ namespace VegetaMod.VegetaCode.Presentation
 				BackToRestSpot(s, instanceId);
 				if (!midChange)
 				{
+					Creature owner = CreatureOf((Node)(object)s);
+					if (owner != null) { VegetaGreatApeVisuals.ApplyScale(owner, true); }
 					VegetaPoseGuard.AfterRestore(s);
 				}
 			}
@@ -1355,6 +1424,27 @@ namespace VegetaMod.VegetaCode.Presentation
 			VegetaCombatPresentation.GalickGunPoseOriginalScales.Remove(id);
 		}
 
+		private static readonly System.Collections.Generic.Dictionary<ulong, string> FellUnseen = new System.Collections.Generic.Dictionary<ulong, string>();
+
+		internal static bool FallAgain(Sprite2D sprite)
+		{
+			ulong id = ((GodotObject)sprite).GetInstanceId();
+			string stood, down = "res://Vegeta/Images/Charui/vegeta_combat_model_dead.png";
+			string[] fall;
+			if (!FellUnseen.TryGetValue(id, out stood)) { return false; }
+			FellUnseen.Remove(id);
+			if (!FallFrom.TryGetValue(stood, out fall) || !ResourceLoader.Exists(down, "")) { return false; }
+			Texture2D target = ResourceLoader.Load<Texture2D>(down, (string)null, (ResourceLoader.CacheMode)1);
+			Finish(sprite);
+			ValueTuple<Vector2, Vector2> stand = VegetaSpriteChooser.StandTransform();
+			VegetaFxMotion.Freeze(sprite, stand.Item1, stand.Item2);
+			((CanvasItem)sprite).Visible = true;
+			return Play(sprite, new string[3] { stood, fall[0], fall[1] }, new float[3] { 0.25f, 0.22f, 0.18f }, target, delegate
+			{
+				VegetaSpriteChooser.LayDown(sprite, VegetaSpriteChooser.DownSpot, VegetaSpriteChooser.DownSize);
+			});
+		}
+
 		public static void LayDown(Sprite2D sprite)
 		{
 			if (sprite == null || !GodotObject.IsInstanceValid((GodotObject)(object)sprite))
@@ -1371,6 +1461,8 @@ namespace VegetaMod.VegetaCode.Presentation
 			Vector2 spot = VegetaSpriteChooser.DownSpot;
 			Vector2 size = VegetaSpriteChooser.DownSize;
 			string[] value;
+			ulong his = ((GodotObject)sprite).GetInstanceId();
+			if (((CanvasItem)sprite).IsVisibleInTree()) { FellUnseen.Remove(his); } else if (sprite.Texture == null || PathOf(sprite.Texture) != text) { FellUnseen[his] = FallFrom.ContainsKey(key) ? key : "res://Vegeta/Images/Charui/vegeta_combat_model.png"; }
 			if (FallFrom.TryGetValue(key, out value) && ResourceLoader.Exists(text, ""))
 			{
 				Texture2D target = ResourceLoader.Load<Texture2D>(text, (string)null, (ResourceLoader.CacheMode)1);
@@ -1404,7 +1496,7 @@ namespace VegetaMod.VegetaCode.Presentation
 				string text = ShownPath(staticModel);
 				float num = (staticModel.FlipH ? (-1f) : 1f);
 				Vector2 value;
-				if (!string.IsNullOrEmpty(text) && OwnPalms.TryGetValue(text, out value))
+				if (!string.IsNullOrEmpty(text) && (OwnPalms.TryGetValue(text, out value) || VegetaMod.VegetaCode.Presentation.VegetaBigBangPose.Palms.TryGetValue(text, out value) || Fists.TryGetValue(text, out value)))
 				{
 					origin = ((Node2D)staticModel).ToGlobal(new Vector2((value.X - 1024f) * num, value.Y - 1024f));
 					return true;
@@ -1590,24 +1682,20 @@ namespace VegetaMod.VegetaCode.Presentation
 			return null;
 		}
 
-		public static float PowerBallHandX()
+		public static Vector2 BallPointOf(string pose)
 		{
 			Vector2 value;
-			if (!BallPoints.TryGetValue(VegetaPoseEventAndVfxFixes.PbLast() ?? "", out value))
-			{
-				return 0.125f;
-			}
-			return value.X;
+			return BallPoints.TryGetValue(pose ?? "", out value) ? value : new Vector2(0.0943f, 0.2335f);
+		}
+
+		public static float PowerBallHandX()
+		{
+			return BallPointOf(VegetaPoseEventAndVfxFixes.PbLast()).X;
 		}
 
 		public static float PowerBallHandY()
 		{
-			Vector2 value;
-			if (!BallPoints.TryGetValue(VegetaPoseEventAndVfxFixes.PbLast() ?? "", out value))
-			{
-				return 0.205f;
-			}
-			return value.Y;
+			return BallPointOf(VegetaPoseEventAndVfxFixes.PbLast()).Y;
 		}
 
 		public static Vector2 FistFor(string posePath)

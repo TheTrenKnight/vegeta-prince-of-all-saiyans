@@ -37,7 +37,6 @@ namespace VegetaMod.VegetaCode.Presentation
             if (!ReferenceEquals(s.Fight, fight)) { s.Fight = fight; s.Last = null; s.HasCard = false; s.Playing = false; }
             return s;
         }
-        private static GradientTexture2D s_glow;
 
         public static void AfterCardPlayed(Player player, CardPlay cardPlay)
         {
@@ -55,7 +54,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 string now = null;
                 try { now = c.IsDead ? null : VegetaSpriteChooser.IdleSprite(c); } catch (Exception __caught2) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught2, "VegetaPowerDown"); }
                 string before = s.Last;
-                if (now != null) { s.Last = now; }
+                s.Last = now;
                 if (now == null || before == null || now == before) { return false; }
                 if (!CombatManager.Instance.IsInProgress || !VegetaFxKit.IsVegeta(c) || VegetaGogetaPower.IsFused(c)) { return false; }
                 if (s.HasCard && Time.GetTicksMsec() - s.CardAt < CardWindowMs) { return false; }
@@ -114,14 +113,6 @@ namespace VegetaMod.VegetaCode.Presentation
             return Dir + Model + "_frame_" + (p == "" ? "" : p + "_") + which + ".png";
         }
 
-        private static Color AuraColor(string stem)
-        {
-            if (stem.Contains("blue")) { return new Color(0.35f, 0.75f, 1f); }
-            if (stem.Contains("god")) { return new Color(1f, 0.35f, 0.3f); }
-            if (stem.Contains("ultra_ego")) { return new Color(0.75f, 0.4f, 1f); }
-            return new Color(1f, 0.85f, 0.3f);
-        }
-
         private static bool Play(Creature c, string from, string to)
         {
             NCombatRoom room = NCombatRoom.Instance;
@@ -135,18 +126,13 @@ namespace VegetaMod.VegetaCode.Presentation
             ulong stamp = Time.GetTicksUsec();
             Seen state = Of(c);
             state.Playing = true; state.Stamp = stamp;
+            VegetaKiSfx.Play(c, "vegeta_power_down");
             VegetaPoseHold.Bump(model, null, End - 0.05f);
             Vector2 home = model.Position;
             model.Texture = tight;
-            // aura flicker + flash + sparks, children of the sprite (they follow its shake); centre and size from its picture
             Texture2D t0 = model.Texture;
             Vector2 size = t0 == null ? new Vector2(2048, 2048) : t0.GetSize();
-            Vector2 mid = (model.Centered ? Vector2.Zero : size / 2f) + model.Offset - new Vector2(0, size.Y * 0.04f);
-            float k = size.X * 0.7f / 128f;
-            Color col = AuraColor(from);
-            CanvasItemMaterial add = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-            Sprite2D aura = Glow(model, add, mid, new Vector2(k * 0.95f, k * 1.55f), new Color(col.R, col.G, col.B, 0.7f));
-            Sprite2D flash = Glow(model, add, mid, new Vector2(k * 1.3f, k * 1.8f), new Color(1f, 1f, 0.95f, 0f));
+            VegetaKiBuffs.PowerDown(room.CombatVfxContainer, model, from);
             Tween tw = model.CreateTween();
             tw.SetParallel(true);
             // the flex and the shake
@@ -158,38 +144,17 @@ namespace VegetaMod.VegetaCode.Presentation
                 tw.TweenProperty(model, "position", home + new Vector2(amp, 0), 0.02f).SetDelay(at);
             }
             tw.TweenProperty(model, "position", home, 0.02f).SetDelay(Swap - 0.02f);
-            // the aura flickering out
-            for (int i = 0; i < 8; i++)
-            {
-                float at = Tight + i * (Swap - Tight) / 8f;
-                float a = 0.7f * (1f - (float)i / 8f) * (i % 2 == 0 ? 1f : 0.55f);
-                tw.TweenProperty(aura, "modulate:a", a, 0.04f).SetDelay(at);
-            }
-            tw.TweenProperty(aura, "modulate:a", 0f, 0.05f).SetDelay(Swap - 0.05f);
-            // the flash, the swap under it, the sag
-            tw.TweenProperty(flash, "modulate:a", 0.9f, 0.03f).SetDelay(Swap - 0.03f);
+            // the swap under the flash, the sag
             tw.TweenCallback(Callable.From(() => { if (GodotObject.IsInstanceValid(model)) { model.Texture = ease; } })).SetDelay(Swap + 0.01f);
-            tw.TweenProperty(flash, "modulate:a", 0f, 0.3f).SetDelay(Swap + 0.03f);
             tw.TweenProperty(model, "position", home + new Vector2(0, size.Y * 0.002f), 0.15f).SetDelay(Swap + 0.03f);
             tw.TweenProperty(model, "position", home, 0.18f).SetDelay(Swap + 0.18f);
-            // sparks: his ki drifting up off him
-            for (int i = 0; i < 9; i++)
-            {
-                float ang = i * 2.39f;
-                Vector2 p0 = mid + new Vector2(Mathf.Cos(ang) * size.X * 0.06f, Mathf.Sin(ang) * size.Y * 0.08f);
-                Sprite2D sp = Glow(model, add, p0, new Vector2(k * 0.07f, k * 0.07f), new Color(col.R, col.G, col.B, 0f));
-                float st = Swap - 0.06f + 0.03f * i;
-                tw.TweenProperty(sp, "modulate:a", 0.9f, 0.05f).SetDelay(st);
-                tw.TweenProperty(sp, "position", p0 + new Vector2(Mathf.Cos(ang) * size.X * 0.04f, -size.Y * 0.12f), 0.65f).SetDelay(st);
-                tw.TweenProperty(sp, "modulate:a", 0f, 0.6f).SetDelay(st + 0.05f);
-            }
             // the end: his lower form shown, the glows gone
-            tree.CreateTimer(End, true, false, true).Timeout += delegate { Finish(c, model, stamp, home, new[] { aura, flash }); };
-            tree.CreateTimer(End + 1.5f, true, false, true).Timeout += delegate { Finish(c, model, stamp, home, null); };   // safety net
+            tree.CreateTimer(End, true, false, true).Timeout += delegate { Finish(c, model, stamp, home); };
+            tree.CreateTimer(End + 1.5f, true, false, true).Timeout += delegate { Finish(c, model, stamp, home); };   // safety net
             return true;
         }
 
-        private static void Finish(Creature c, Sprite2D model, ulong stamp, Vector2 home, Sprite2D[] glows)
+        private static void Finish(Creature c, Sprite2D model, ulong stamp, Vector2 home)
         {
             try
             {
@@ -199,27 +164,10 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (model != null && GodotObject.IsInstanceValid(model))
                 {
                     model.Position = home;
-                    foreach (Node n in model.GetChildren()) { if (n.HasMeta("vegeta_powerdown")) { n.QueueFree(); } }
                 }
                 VegetaSpriteChooser.Show(c);
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta] power-down end: " + ex.Message); }
-        }
-
-        private static Sprite2D Glow(Sprite2D parent, Material mat, Vector2 pos, Vector2 scale, Color mod)
-        {
-            if (s_glow == null)
-            {
-                Gradient g = new Gradient();
-                g.SetColor(0, new Color(1, 1, 1, 0.85f));
-                g.SetColor(1, new Color(1, 1, 1, 0));
-                g.AddPoint(0.45f, new Color(1, 1, 1, 0.35f));
-                s_glow = new GradientTexture2D { Gradient = g, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Width = 128, Height = 128 };
-            }
-            Sprite2D s = new Sprite2D { Texture = s_glow, Material = mat, Position = pos, Scale = scale, Modulate = mod };
-            s.SetMeta("vegeta_powerdown", true);
-            parent.AddChild(s);
-            return s;
         }
 
         private static Texture2D Load(string path)

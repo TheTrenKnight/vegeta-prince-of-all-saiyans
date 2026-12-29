@@ -29,7 +29,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private const float KickHit = 0.90f;
         private const float NoAttackShift = 0.30f;
         private static readonly Color Teal = new Color(0.15f, 0.85f, 0.8f);
-        private static readonly Color Ki = new Color(1f, 0.88f, 0.2f);
         private static Texture2D s_radial;
 
         protected override IEnumerable<DynamicVar> CanonicalVars
@@ -57,6 +56,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
             bool attacking = foe != null && foe.Monster != null && foe.Monster.IntendsToAttack;
             float shift = attacking ? 0f : NoAttackShift;
             if (foe != null) { VegetaFormVisuals.RefreshFacingToTarget(me, foe); Play(me, foe, attacking); }
+            VegetaMod.VegetaCode.Presentation.VegetaKiSfx.PlayAfter(me, "gogeta_punisher_shield", NoAttackShift - shift, 0);
             await Wait(0.15f);
             await CommonActions.CardBlock(this, cardPlay);
             await VegetaPowerCmd.Apply<ReflectPower>(choiceContext, me, DynamicVars["ReflectPower"].BaseValue, me, this);
@@ -157,7 +157,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 float foeH = 300f;
                 if (foeModel != null && foeModel.Texture != null) { foeH = foeModel.GetRect().Size.Y * Mathf.Abs(foeModel.GlobalScale.Y); }
                 Vector2 chest = body + new Vector2(0, -foeH * 0.12f);
-                float floorY = body.Y + foeH * 0.42f;
+                float floorY = VegetaMod.VegetaCode.Presentation.VegetaKiScene.Floor(foeNode).Y;
                 Vector2 shieldC = bodyMid + new Vector2(-40f * side, -12f);
                 Vector2 hitPt = bodyMid + new Vector2(124f * side, -20f);
                 Vector2 hand = body + new Vector2(-110f * side, -50f);
@@ -188,11 +188,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Polygon2D barrierCore = (Polygon2D)add(poly(new Color(1, 1, 1, 0), true), 32);
                 List<Polygon2D> slashes = new List<Polygon2D>();
                 for (int i = 0; i < 3; i++) { slashes.Add((Polygon2D)add(poly(new Color(0.8f, 1f, 0.95f, 0), true), 33)); }
-                List<Sprite2D> trail = new List<Sprite2D>();
-                for (int i = 0; i < 4; i++) { trail.Add((Sprite2D)add(glow(new Color(Ki.R, Ki.G, Ki.B, 0), true), 34)); }
-                Sprite2D ball = (Sprite2D)add(glow(new Color(Ki.R, Ki.G, Ki.B, 0), false), 35);
-                Sprite2D flash = (Sprite2D)add(glow(new Color(0.8f, 1f, 1f, 0), true), 36);
-                Sprite2D burst = (Sprite2D)add(glow(new Color(Ki.R, Ki.G, Ki.B, 0), false), 36);
+                Sprite2D trail = (Sprite2D)add(VegetaKiMoves.Tail(null, VegetaKiMoves.Gold), 34);
+                Sprite2D ball = (Sprite2D)add(VegetaKiMoves.Ball(null, VegetaKiMoves.Gold), 35);
+                Sprite2D flash = (Sprite2D)add(VegetaKiMoves.Ball(null, VegetaKiMoves.Blue), 36);
+                Sprite2D burst = (Sprite2D)add(VegetaKiMoves.Ball(null, VegetaKiMoves.Gold), 36);
+                VegetaKiMoves.Sparks sparks = new VegetaKiMoves.Sparks(null, VegetaKiMoves.Gold, 18, 300f, 640f, 500f, 0.34f, 6);
+                add(sparks.Root, 37);
                 List<Polygon2D> streaks = new List<Polygon2D>();
                 for (int i = 0; i < 10; i++) { streaks.Add((Polygon2D)add(poly(new Color(1f, 0.95f, 0.75f, 0), true), 37)); }
                 Polygon2D kickEdge = (Polygon2D)add(poly(new Color(Teal.R, Teal.G, Teal.B, 0), false), 38);
@@ -275,21 +276,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     if (attacking)
                     {
                         Func<float, Vector2> ballAt = delegate (float tt) { return tt < 0.39f ? hand.Lerp(hitPt, Win(tt, 0.20f, 0.38f)) : hitPt.Lerp(chest, Win(tt, 0.40f, 0.52f)); };
-                        bool kiOn = (t >= 0.20f && t < 0.38f) || (t >= 0.40f && t < 0.52f);
-                        if (GodotObject.IsInstanceValid(ball)) { ball.GlobalPosition = ballAt(t); ball.GlobalScale = Vector2.One * 1.1f; ball.Modulate = new Color(Ki.R, Ki.G, Ki.B, kiOn ? 1f : 0f); }
-                        for (int i = 0; i < trail.Count; i++)
-                        {
-                            Sprite2D tr = trail[i];
-                            if (!GodotObject.IsInstanceValid(tr)) { continue; }
-                            float tt = t - 0.02f * (i + 1);
-                            bool trOn = kiOn && ((tt > 0.20f && tt < 0.38f) || (tt > 0.40f && tt < 0.52f));
-                            tr.GlobalPosition = ballAt(tt); tr.GlobalScale = Vector2.One * (0.84f - 0.14f * i);
-                            tr.Modulate = new Color(Ki.R, Ki.G, Ki.B, trOn ? 0.6f - 0.12f * i : 0f);
-                        }
-                        float fl = Win(t, 0.37f, 0.50f);
-                        if (GodotObject.IsInstanceValid(flash)) { flash.GlobalPosition = hitPt; flash.GlobalScale = Vector2.One * Mathf.Lerp(1.2f, 4f, EaseOut(fl)); flash.Modulate = new Color(0.8f, 1f, 1f, t < 0.37f ? 0f : 0.95f * (1f - fl)); }
-                        float hb = Win(t, 0.52f, 0.74f);
-                        if (GodotObject.IsInstanceValid(burst)) { burst.GlobalPosition = chest; burst.GlobalScale = Vector2.One * Mathf.Lerp(1.6f, 6f, EaseOut(hb)); burst.Modulate = new Color(Ki.R, Ki.G, Ki.B, t < 0.52f ? 0f : 0.9f * (1f - hb)); }
+                        bool there = t >= 0.20f && t < 0.39f, back = t >= 0.39f && t < 0.52f;
+                        if (there || back) { VegetaKiMoves.SetTail(trail, there ? hand : hitPt, ballAt(t), 31f, t, 5.6f); VegetaKiMoves.SetBall(ball, ballAt(t), 31f, t); }
+                        else { VegetaKiMoves.Hide(trail); VegetaKiMoves.SetBall(ball, hand, t < 0.20f ? 31f * Win(t, 0.12f, 0.20f) : 0f, t); }
+                        VegetaKiMoves.SetBurst(flash, hitPt, 46f, t - 0.37f, 0.22f, t);
+                        VegetaKiMoves.SetBurst(burst, chest, 84f, t - 0.52f, 0.42f, t);
+                        sparks.Set(chest, t - 0.52f);
                         if (t >= 0.52f && !shookBurst) { shookBurst = true; NGame g1 = NGame.Instance; if (g1 != null) { g1.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short, 180f); } }
                     }
                     // ---- the downward kick from behind, at a high angle

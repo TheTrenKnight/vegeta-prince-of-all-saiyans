@@ -26,16 +26,13 @@ namespace VegetaMod.VegetaCode.Cards.Token
 {
     // Attack, 3 Energy + 3 Ki (2 + 3 in Super Saiyan 4: cards costing 2+ cost 1 less there), all enemies, always upgraded.
     // Deal 25 damage to ALL enemies.
-    // The usual attack presentation is skipped (VegetaGogetaPunisherDrive.SkipDirector).
     public class VegetaGogetaFinalShineKamehameha : VegetaGogetaCard
     {
         public const string CardId = "VEGETAMOD-VEGETA_GOGETA_FINAL_SHINE_KAMEHAMEHA";
         private const float Fire = 1.20f;
         private const float Fly = 0.32f;
         private const float End = 2.30f;
-        private const int Strips = 60;
         private static readonly Color Green = new Color(0.35f, 1f, 0.4f);
-        private static readonly Color Blue = new Color(0.3f, 0.6f, 1f);
         private static readonly Color Turq = new Color(0.2f, 0.95f, 0.85f);
         private static readonly Color Pale = new Color(0.8f, 1f, 0.97f);
         private static Texture2D s_radial, s_ring;
@@ -170,8 +167,14 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Vector2 body = foeNode.VfxSpawnPosition;
                 float side = body.X >= mid.X ? 1f : -1f;
                 Func<float, float, Vector2> at = delegate (float x, float y) { return mid + new Vector2(x * side, y); };
-                Vector2 back = at(-96f, -36f), hand = at(84f, -16f), meet = at(116f, -28f), hip = at(-88f, 28f), thrust = at(124f, -20f);
-                Vector2 front = thrust + new Vector2(44f * side, -8f);
+                Texture2D[] punch = PunchPictures(me);
+                Texture2D[] kame = MovePictures(me, "kame", VegetaGogetaVisuals.KameNames);
+                float size = gogH / 360f;   // 1 = his usual size
+                Texture2D[] spread = MovePictures(me, "fsk", VegetaGogetaVisuals.ShineNames);
+                // a ball of <units> radius that touches his palms (his palms at 1789 in the firing picture; 1 unit = 5.69 of its pixels)
+                Func<float, Vector2> palms = delegate (float units) { return kame == null ? at(135f + units, -4f) : OnPicture(model, kame[1], 1789f + 5.69f * units, 1003f); };
+                Vector2 back = spread == null ? at(-129f, -58f) : OnPicture(model, spread[0], 292f, 692f), hand = spread == null ? at(146f, -50f) : OnPicture(model, spread[0], 1852f, 738f), meet = palms(44f);
+                Vector2 front = kame == null ? at(223f, -19f) : OnPicture(model, kame[1], 2290f, 1003f);
                 Vector2 dirBody = (body - front).Normalized();
                 float screenEdge = side > 0 ? 1920f : 0f;
                 try { Rect2 vr = layer.GetViewport().GetVisibleRect(); screenEdge = side > 0 ? vr.End.X : vr.Position.X; } catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaGogetaFinalShineKamehameha"); }
@@ -186,37 +189,21 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     Sprite2D s = new Sprite2D(); s.Texture = tex; s.Modulate = col; if (additive) { s.Material = Additive(); }
                     return (Sprite2D)put(s, z);
                 };
-                List<Polygon2D> auras = new List<Polygon2D>();
-                for (int k = 0; k < 2; k++)
-                {
-                    Polygon2D p = new Polygon2D(); p.Material = Additive(); p.Color = k == 0 ? new Color(Green.R, Green.G, Green.B, 0) : new Color(Blue.R, Blue.G, Blue.B, 0);
-                    auras.Add((Polygon2D)put(p, 29));
-                }
-                Sprite2D shineBody = add(Radial(), false, new Color(Green.R, Green.G, Green.B, 0), 40), shineCore = add(Radial(), true, new Color(1, 1, 1, 0), 41);
-                Sprite2D kameBody = add(Radial(), false, new Color(Blue.R, Blue.G, Blue.B, 0), 40), kameCore = add(Radial(), true, new Color(1, 1, 1, 0), 41);
-                string slicePath = "res://Vegeta/Images/Charui/vegeta_gogeta_fsk_beam.png";
-                Texture2D slice = ResourceLoader.Exists(slicePath, "") ? ResourceLoader.Load<Texture2D>(slicePath, null, ResourceLoader.CacheMode.Reuse) : null;
-                float sy = Mathf.Abs(model.GlobalScale.Y);
-                List<Sprite2D> strips = new List<Sprite2D>();
-                if (slice != null)
-                {
-                    for (int i = 0; i < Strips; i++) { strips.Add((Sprite2D)put(BeamStrip(slice), 41)); }
-                }
-                // his poses: right arm drawn back while the Final Shine grows behind him, guard as the spheres merge in front, hands
-                // cupped at his back hip with the merged sphere, the palm thrust as it fires; on a copy of his sprite (the real one
-                // is hidden meanwhile, his idle animation would reset it)
-                Texture2D[] punch = PunchPictures(me);
-                Texture2D[] kame = MovePictures(me, "kame", VegetaGogetaVisuals.KameNames);
+                Node2D wave = put(new Node2D(), 41);
+                ShaderMaterial shinePaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(VegetaMod.VegetaCode.Presentation.VegetaKiBall.Green, 1f), kamePaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(VegetaMod.VegetaCode.Presentation.VegetaKiBall.Blue, 1f), ballPaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(VegetaMod.VegetaCode.Presentation.VegetaKiBall.Turquoise, 1f);
+                Sprite2D shine = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegetaGogetaShine", shinePaint), blue = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegetaGogetaKame", kamePaint), merged = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegetaGogetaKiBall", ballPaint);
+                put(shine, 40); put(blue, 41); put(merged, 45);
+                // his poses: both arms stretched out while the two spheres grow, then the palm thrust; on a copy of his sprite (the real
+                // one is hidden meanwhile, his idle animation would reset it)
                 Sprite2D actor = null;
                 if (punch != null && kame != null)
                 {
-                    actor = add(punch[2], false, Colors.White, 30);
+                    actor = add(punch[0], false, Colors.White, 30);
                     actor.FlipH = model.FlipH; actor.Offset = model.Offset; actor.Centered = model.Centered; actor.GlobalTransform = model.GlobalTransform;
                     HideSprite(model, all);
+                    model.SetMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta, true);
+                    VegetaMod.VegetaCode.Presentation.VegetaKiAura.Worn(model, actor);
                 }
-                Sprite2D ballBody = add(Radial(), false, new Color(Turq.R, Turq.G, Turq.B, 0), 45);
-                Sprite2D ballRim = add(RingTex(), false, new Color(Green.R, Green.G, Green.B, 0), 46);
-                Sprite2D ballCore = add(Radial(), true, new Color(1, 1, 1, 0), 47);
                 Sprite2D mergeFlash = add(Radial(), true, new Color(Pale.R, Pale.G, Pale.B, 0), 48);
                 List<Line2D> bolts = new List<Line2D>();
                 for (int i = 0; i < 8; i++)
@@ -236,33 +223,33 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 tw.TweenMethod(Callable.From<float>(delegate (float t)
                 {
                     float step = Mathf.Floor(t * 15f);
-                    float pulse = 1f + 0.06f * Mathf.Sin(t * 22f);
                     float gone = 1f - Win(t, End - 0.25f, End);
                     if (actor != null && GodotObject.IsInstanceValid(actor))
                     {
-                        Texture2D cur = t < 0.75f ? punch[2] : (t < 0.92f ? punch[0] : (t < 1.15f ? kame[0] : kame[1]));
+                        Texture2D cur = t < 0.06f ? punch[0] : (t < 0.80f ? (spread == null ? punch[2] : spread[0]) : kame[1]);
                         actor.Texture = cur; actor.Modulate = new Color(1, 1, 1, t < End ? 1f : 0f);
                         if (t >= End && GodotObject.IsInstanceValid(model)) { ShowSprite(model); }
                     }
                     // ---- the two spheres, then the merge
-                    float gs = EaseOut(Win(t, 0f, 0.45f)) * pulse, bs = EaseOut(Win(t, 0.30f, 0.75f)) * pulse;
-                    float m = EaseIn(Win(t, 0.75f, 0.90f));
-                    Vector2 gPos = back.Lerp(meet, m), bPos = hand.Lerp(meet, m);
+                    float pulse = 1f + 0.03f * Mathf.Sin(t * 45f), m = VegetaMod.VegetaCode.Presentation.VegetaKiBall.Rise(t, 0.75f, 0.90f), swell = Mathf.Lerp(1f, 1.3f, m) * pulse * size;
+                    float gs = 25f * EaseOut(Win(t, 0.06f, 0.40f)) * swell, bs = 25f * EaseOut(Win(t, 0.20f, 0.55f)) * swell;
+                    float dip = Mathf.Sin(Mathf.Pi * m) * size;
+                    Vector2 gPos = back.Lerp(meet, m) + new Vector2(0f, 34f * dip), bPos = hand.Lerp(meet, m) - new Vector2(0f, 22f * dip);
                     bool two = t < 0.90f;
-                    if (GodotObject.IsInstanceValid(shineBody)) { shineBody.GlobalPosition = gPos; shineBody.GlobalScale = Vector2.One * 2.2f * gs; shineBody.Modulate = new Color(Green.R, Green.G, Green.B, two ? 0.9f : 0f); }
-                    if (GodotObject.IsInstanceValid(shineCore)) { shineCore.GlobalPosition = gPos; shineCore.GlobalScale = Vector2.One * 1.2f * gs; shineCore.Modulate = new Color(1, 1, 1, two ? 0.9f : 0f); }
-                    if (GodotObject.IsInstanceValid(kameBody)) { kameBody.GlobalPosition = bPos; kameBody.GlobalScale = Vector2.One * 2.2f * bs; kameBody.Modulate = new Color(Blue.R, Blue.G, Blue.B, two && t >= 0.30f ? 0.9f : 0f); }
-                    if (GodotObject.IsInstanceValid(kameCore)) { kameCore.GlobalPosition = bPos; kameCore.GlobalScale = Vector2.One * 1.2f * bs; kameCore.Modulate = new Color(1, 1, 1, two && t >= 0.30f ? 0.9f : 0f); }
+                    if (GodotObject.IsInstanceValid(shine)) { shine.Visible = two && gs > 0.5f; if (shine.Visible) { VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(shine, shinePaint, gPos, gs, t, 1f, 1f); } }
+                    if (GodotObject.IsInstanceValid(blue)) { blue.Visible = two && bs > 0.5f; if (blue.Visible) { VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(blue, kamePaint, bPos, bs, t + 3f, 1f, 1f); } }
                     float mf = Win(t, 0.88f, 1.08f);
                     if (GodotObject.IsInstanceValid(mergeFlash)) { mergeFlash.GlobalPosition = meet; mergeFlash.GlobalScale = Vector2.One * Mathf.Lerp(1.6f, 6f, EaseOut(mf)); mergeFlash.Modulate = new Color(Pale.R, Pale.G, Pale.B, t < 0.88f ? 0f : 0.95f * (1f - mf)); }
-                    // the merged sphere: to his back hip, then thrust forward; the wave pours out of it
-                    Vector2 ball = meet.Lerp(hip, EaseOut(Win(t, 0.92f, 1.12f)));
-                    if (t >= Fire - 0.05f) { ball = hip.Lerp(thrust, EaseOut(Win(t, Fire - 0.05f, Fire + 0.03f))); }
+                    // the merged sphere: at his palms; the wave pours out of it
+                    float units = (58f + 30f * EaseOut(Win(t, Fire - 0.05f, Fire))) * pulse * Mathf.Lerp(0.6f, 1f, EaseOut(Win(t, 0.90f, 0.96f)));
+                    Vector2 ball = t < Fire ? palms(units) : front;
                     bool ballOn = t >= 0.90f && t < End;
-                    float bsz = 1.7f * pulse * gone;
-                    if (GodotObject.IsInstanceValid(ballBody)) { ballBody.GlobalPosition = ball; ballBody.GlobalScale = Vector2.One * bsz; ballBody.Modulate = new Color(Turq.R, Turq.G, Turq.B, ballOn ? 0.9f : 0f); }
-                    if (GodotObject.IsInstanceValid(ballRim)) { ballRim.GlobalPosition = ball; ballRim.GlobalScale = Vector2.One * bsz * 0.6f; ballRim.Rotation = t * 6f; ballRim.Modulate = new Color(Green.R, Green.G, Green.B, ballOn ? 0.8f : 0f); }
-                    if (GodotObject.IsInstanceValid(ballCore)) { ballCore.GlobalPosition = ball; ballCore.GlobalScale = Vector2.One * bsz * 0.7f; ballCore.Modulate = new Color(1, 1, 1, ballOn ? 1f : 0f); }
+                    if (GodotObject.IsInstanceValid(merged))
+                    {
+                        merged.Visible = ballOn && t < Fire;   // from the shot on it is the wave's own
+                        VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Rays(ballPaint, 1f - Win(t, Fire - 0.05f, Fire - 0.02f));
+                        if (merged.Visible) { VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(merged, ballPaint, ball, units * size, t, 1f, 1f); }
+                    }
                     // crackling lightning (green around the Final Shine, then green-and-blue around the merged sphere)
                     for (int i = 0; i < bolts.Count; i++)
                     {
@@ -276,34 +263,17 @@ namespace VegetaMod.VegetaCode.Cards.Token
                         Color dc = l.DefaultColor;
                         l.DefaultColor = new Color(dc.R, dc.G, dc.B, on && Hash2(i, step + 3f) > 0.25f ? 0.9f * gone : 0f);
                     }
-                    // the bristling green-and-blue aura (jagged flame outlines re-rolled 15 times a second)
-                    float auraOn = Win(t, 0.90f, 1.05f) * gone;
-                    for (int k = 0; k < auras.Count; k++)
-                    {
-                        Polygon2D p = auras[k];
-                        if (!GodotObject.IsInstanceValid(p)) { continue; }
-                        int n = 22;
-                        Vector2[] pts = VegetaShapePool.Take(n);
-                        for (int i = 0; i < n; i++)
-                        {
-                            float ang = Mathf.Tau * i / n;
-                            float rx = 92f + (i % 2 == 1 ? 36f : 0f) * Hash2(i + k * 50, step);
-                            float ry = Math.Max(184f, gogH * 0.55f) + (i % 2 == 1 ? 68f : 0f) * Hash2(i + k * 50 + 7, step);
-                            float up = -36f * Math.Max(0f, -Mathf.Sin(ang));
-                            pts[i] = mid + new Vector2(Mathf.Cos(ang) * rx * (1f + 0.1f * k), Mathf.Sin(ang) * ry * (1f + 0.08f * k) + up);
-                        }
-                        p.Polygon = pts;
-                        Color bc = k == 0 ? Green : Blue;
-                        p.Color = new Color(bc.R, bc.G, bc.B, t >= 0.90f && t < End ? 0.32f * auraOn : 0f);
-                    }
                     if (t >= 0.92f && !shook[0]) { shook[0] = true; NGame g0 = NGame.Instance; if (g0 != null) { g0.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short, 180f); } }
                     // ---- the turquoise wave
                     float fly = EaseIn(Win(t, Fire, Fire + Fly));
                     Vector2 head = front.Lerp(far, fly);
                     bool beamOn = t >= Fire && t < End;
-                    // Limit Ultra style strips; half-height 320 px at his hands growing to 670 at the head
-                    float blen = front.DistanceTo(head);
-                    DrawBeamStrips(strips, t, front, dirBody, blen, 320f * pulse, (320f + 350f * fly) * pulse, StripTex * sy, beamOn ? gone : 0f);
+                    // half-height 130 px at his palms growing to 670 at the far end
+                    if (GodotObject.IsInstanceValid(wave))
+                    {
+                        wave.Visible = beamOn;
+                        if (beamOn) { VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Smooth(wave, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Turquoise, t, front, dirBody, Math.Max(front.DistanceTo(head), 1f), front.DistanceTo(far), 670f, gone, 88f * size, VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Hands); }
+                    }
                     // ---- where the wave runs through the first enemy: white flash, a turquoise flare while it holds
                     float e = t - hit;
                     float boom = Win(e, 0f, 0.7f);

@@ -26,7 +26,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private const float FadeB = 1.25f;
         private const float WaveT = 0.6f;
         private const float Length = 1.5f;
-        private static Texture2D s_radial, s_ring, s_column;
+        private static Texture2D s_radial;
         private static Texture2D[] s_rocks;
 
         protected override IEnumerable<DynamicVar> CanonicalVars
@@ -80,23 +80,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
             Gradient g = Ramp(new Color(1, 1, 1, 1), new Color(1, 1, 1, 0)); g.AddPoint(0.45f, new Color(1, 1, 1, 0.55f));
             s_radial = MakeTex(g, true, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), 128);
             return s_radial;
-        }
-
-        private static Texture2D RingTex()
-        {
-            if (s_ring != null) { return s_ring; }
-            Gradient g = Ramp(new Color(1, 1, 1, 0), new Color(1, 1, 1, 0)); g.AddPoint(0.62f, new Color(1, 1, 1, 0)); g.AddPoint(0.82f, new Color(1, 1, 1, 1));
-            s_ring = MakeTex(g, true, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), 256);
-            return s_ring;
-        }
-
-        private static Texture2D Column()   // solid in the middle, soft at the left / right edges
-        {
-            if (s_column != null) { return s_column; }
-            Gradient g = Ramp(new Color(1, 1, 1, 0), new Color(1, 1, 1, 0));
-            g.AddPoint(0.3f, new Color(1, 1, 1, 0.75f)); g.AddPoint(0.5f, new Color(1, 1, 1, 1)); g.AddPoint(0.7f, new Color(1, 1, 1, 0.75f));
-            s_column = MakeTex(g, false, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), 64);
-            return s_column;
         }
 
         // a jagged rock (48 px): an irregular 7-9 corner polygon, dark brown, a dark outline and a lighter top edge
@@ -174,20 +157,12 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Vector2 feet = model.ToGlobal(new Vector2(r.GetCenter().X, r.End.Y)) + new Vector2(0, -8f);
 
                 List<Node2D> all = new List<Node2D>();
-                // behind Gogeta, back to front: glow pool, shockwaves, pillar body, flames, pillar core, rocks
+                // behind Gogeta, back to front: the light on everything, the ki waves along the floor, the flames, the rocks
                 Func<Node2D, Node2D> under = delegate (Node2D n) { behind.AddChild(n); behind.MoveChild(n, model.GetIndex()); all.Add(n); return n; };
-                Sprite2D pool = (Sprite2D)under(Make(Radial(), true, new Color(1f, 0.8f, 0.3f, 0)));
-                List<Sprite2D[]> waves = new List<Sprite2D[]>();
-                for (int i = 0; i < 3; i++)
-                {
-                    Sprite2D body = (Sprite2D)under(Make(RingTex(), false, new Color(1f, 0.6f, 0.12f, 0)));
-                    Sprite2D edge = (Sprite2D)under(Make(RingTex(), true, new Color(1, 1, 1, 0)));
-                    waves.Add(new Sprite2D[] { body, edge });
-                }
-                Sprite2D pillarBody = (Sprite2D)under(Make(Column(), false, new Color(1f, 0.78f, 0.25f, 0)));
-                List<Sprite2D> flames = new List<Sprite2D>();
-                for (int i = 0; i < 6; i++) { flames.Add((Sprite2D)under(Make(Column(), false, new Color(1f, 0.55f, 0.12f, 0)))); }
-                Sprite2D pillarCore = (Sprite2D)under(Make(Column(), true, new Color(1f, 0.92f, 0.65f, 0)));
+                Sprite2D light = (Sprite2D)under(Make(Radial(), true, new Color(1f, 0.45f, 0.06f, 0)));
+                Sprite2D[] waves = new Sprite2D[3];
+                for (int i = 0; i < 3; i++) { waves[i] = (Sprite2D)under(VegetaKiMoves.Ring(null, VegetaKiMoves.Fire)); }
+                Sprite2D flames = (Sprite2D)under(VegetaKiMoves.Flames(null));
                 List<Sprite2D> rocks = new List<Sprite2D>();
                 for (int i = 0; i < 8; i++) { rocks.Add((Sprite2D)under(Make(Rock(7 + i % 3), false, new Color(1, 1, 1, 0)))); }
                 // in front: the gold flash
@@ -204,38 +179,16 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     float on = 1f - Win(t, FadeA, FadeB);
                     float fl = Win(t, 0f, 0.3f);
                     if (GodotObject.IsInstanceValid(flash)) { flash.GlobalPosition = feet + new Vector2(0, -180f); flash.GlobalScale = Vector2.One * Mathf.Lerp(0.5f, 3f, EaseOut(fl)) * 2f; flash.Modulate = new Color(1f, 0.9f, 0.6f, 0.9f * (1f - fl)); }
-                    float top = Mathf.Lerp(feet.Y, feet.Y - 1400f, rise);
-                    float height = Mathf.Max(feet.Y - top, 2f);
-                    Vector2 mid = new Vector2(feet.X, (feet.Y + top) / 2f);
-                    float wob = 1f + 0.08f * Mathf.Sin(t * 26f);
-                    if (GodotObject.IsInstanceValid(pillarBody)) { pillarBody.GlobalPosition = mid; pillarBody.GlobalScale = new Vector2(9.2f * wob, height / 64f); pillarBody.Modulate = new Color(1f, 0.78f, 0.25f, 0.8f * on); }
-                    if (GodotObject.IsInstanceValid(pillarCore)) { pillarCore.GlobalPosition = mid; pillarCore.GlobalScale = new Vector2(3.2f * wob, height / 64f); pillarCore.Modulate = new Color(1f, 0.92f, 0.65f, 0.6f * on); }
-                    for (int i = 0; i < flames.Count; i++)
-                    {
-                        Sprite2D f = flames[i];
-                        if (!GodotObject.IsInstanceValid(f)) { continue; }
-                        float k = (float)i / flames.Count;
-                        float x = (k - 0.5f) * 460f + Mathf.Sin(t * 9f + i * 1.7f) * 24f;
-                        float hgt = Mathf.Max(height * (0.55f + 0.35f * (0.5f + 0.5f * Mathf.Sin(t * 13f + i * 2.3f))), 2f);
-                        f.GlobalPosition = new Vector2(feet.X + x, feet.Y - hgt / 2f); f.GlobalScale = new Vector2(1.4f, hgt / 64f);
-                        f.Modulate = new Color(1f, 0.55f, 0.12f, 0.55f * on * (0.6f + 0.4f * Mathf.Sin(t * 17f + i)));
-                    }
-                    if (GodotObject.IsInstanceValid(pool)) { pool.GlobalPosition = feet; pool.GlobalScale = new Vector2(6.8f, 1.4f) * (0.6f + 0.4f * rise); pool.Modulate = new Color(1f, 0.8f, 0.3f, 0.75f * on); }
-                    for (int i = 0; i < waves.Count; i++)
+                    if (GodotObject.IsInstanceValid(light)) { light.GlobalPosition = feet + new Vector2(0, -150f); light.GlobalScale = Vector2.One * 12f; light.Modulate = new Color(1f, 0.45f, 0.06f, 0.30f * on * rise); }
+                    VegetaKiMoves.SetFlames(flames, feet + new Vector2(0, 14f), t, rise, on);
+                    for (int i = 0; i < waves.Length; i++)
                     {
                         float t0 = 0.15f + i * 0.2f;
                         float p = Win(t, t0, t0 + WaveT);
                         bool alive = t >= t0 && p < 1f;
                         if (alive && !shook[i]) { shook[i] = true; NGame game = NGame.Instance; if (game != null) { game.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short, 180f); } }
-                        float rr = Mathf.Lerp(0.3f, 6.5f, EaseOut(p)) * 2f;
-                        for (int k = 0; k < 2; k++)
-                        {
-                            Sprite2D s = waves[i][k];
-                            if (!GodotObject.IsInstanceValid(s)) { continue; }
-                            s.GlobalPosition = feet; s.GlobalScale = new Vector2(rr, rr * 0.2f) * (k == 0 ? 1f : 0.97f);
-                            float a = alive ? (k == 0 ? 1f : 0.75f) * (1f - p * p) : 0f;
-                            s.Modulate = k == 0 ? new Color(1f, 0.6f, 0.12f, a) : new Color(1, 1, 1, a);
-                        }
+                        float r2 = 77f + 1270f * EaseOut(p);
+                        VegetaKiMoves.SetRing(waves[i], feet, new Vector2(r2, r2 * 0.2f), t + t0, alive ? Mathf.Pow(1f - p, 0.7f) : 0f, 1.1f);
                     }
                     for (int i = 0; i < rocks.Count; i++)
                     {

@@ -10,9 +10,11 @@ using Godot;
 using MegaCrit.Sts2.Core.Audio;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
@@ -24,11 +26,29 @@ namespace VegetaMod.VegetaCode.Monsters.Cell;
 
 public sealed class CellBoss : CustomMonsterModel
 {
-	public const int SemiPerfectHp = 305;
+	public static int SemiPerfectHp => Tough(320, 305);
 
-	public const int PerfectHp = 475;
+	public static int PerfectHp => Tough(465, 440);
 
-	public const int SuperPerfectHp = 550;
+	public static int SuperPerfectHp => Tough(510, 485);
+
+	public static int SemiKamehamehaDamage => Deadly(36, 30);
+
+	public static int TailDrainDamage => Deadly(18, 15);   // x2
+
+	public static int BigBangDamage => Deadly(36, 30);   // + 5 per card in the target's hand
+
+	public static int SpecialBeamCannonDamage => Deadly(24, 20);
+
+	public static int KamehamehaDamage => Deadly(42, 35);
+
+	public static int FingerBeamDamage => Deadly(22, 18);   // x2
+
+	public const int SolarKamehamehaDamage = 66;
+
+	private static int Tough(int hard, int normal) { return AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, hard, normal); }
+
+	private static int Deadly(int hard, int normal) { return AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, hard, normal); }
 
 	private int _phase = 1;
 
@@ -45,6 +65,8 @@ public sealed class CellBoss : CustomMonsterModel
 	public override int MaxInitialHp => SemiPerfectHp;
 
 	public override bool HasDeathSfx => false;
+
+	public override float DeathAnimLengthOverride => VegetaCellHurt.FallSeconds;
 
 	public override DamageSfxType TakeDamageSfxType => DamageSfxType.Magic;
 
@@ -105,6 +127,11 @@ public sealed class CellBoss : CustomMonsterModel
 	public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
 	{
 		return VegetaCellMind.AfterSideTurnStart(this, side, participants, combatState);
+	}
+
+	public override Task AfterSideTurnStartLate(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+	{
+		return VegetaCellMind.AfterSideTurnStartLate(this, side, combatState);
 	}
 
 	protected override MonsterMoveStateMachine GenerateMoveStateMachine()

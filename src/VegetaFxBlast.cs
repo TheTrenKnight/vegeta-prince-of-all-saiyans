@@ -13,11 +13,6 @@ namespace VegetaMod.VegetaCode.Characters
 			VegetaKiArt.BigBangAttack(player, cardPlay, visualsRoot, model, tint);
 		}
 
-		public static void Trail(Node2D anchor, Vector2 from, Vector2 to)
-		{
-			VegetaKiArt.BigBangTrail(anchor, from, to);
-		}
-
 		public static ShaderMaterial DragonWarp(Sprite2D sprite)
 		{
 			return VegetaTurnEndFix.DragonWarp(sprite);

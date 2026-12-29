@@ -34,7 +34,7 @@ namespace VegetaMod.VegetaCode.Forms
             return pile == null || pile.Cards == null ? null : pile.Cards.FirstOrDefault(isIt);
         }
 
-        // in hand / being played: true and nothing moves; in a pile: moved to your hand; else addNew (if any). While Vegeta is Gogeta
+        // in hand / being played: true and nothing moves; in a pile: moved to your hand; else addNew (if any) While Vegeta is Gogeta
         // nothing comes: his cards are set aside and Gogeta's deck is Gogeta's only.
         private static async Task<bool> Fetch(Player player, Func<CardModel, bool> isIt, Func<Task> addNew)
         {
@@ -62,13 +62,33 @@ namespace VegetaMod.VegetaCode.Forms
             return In(pcs.Hand, isIt) != null || In(pcs.PlayPile, isIt) != null || In(pcs.DrawPile, isIt) != null || In(pcs.DiscardPile, isIt) != null;
         }
 
+        // the scouter: a form has come and its card is still to be played
+        internal static bool StillThere(Creature me, string meter)
+        {
+            Player player = me == null ? null : me.Player;
+            if (player == null) { return false; }
+            switch (meter)
+            {
+                case "Supremacy":
+                    int stage = me.GetPowerAmount<VegetaSuperSaiyanPower>();
+                    return stage < 3 && VegetaSupremacy.Stacks(me) >= VegetaSupremacy.NeededFor(stage + 1) && Waiting(player, IsLegendary);
+                case "Pride":
+                    int step = VegetaGodPride.Stage(me);
+                    return step < 3 && VegetaGodPride.Stacks(me) >= VegetaGodPride.NeededFor(step + 1) && Waiting(player, IsGodCard);
+                case "Blutz": return Waiting(player, IsMutation);
+                case "Destroyer": return Waiting(player, IsDestroyer);
+                default: return Waiting(player, IsUltraEgo);
+            }
+        }
+
         private static bool Crossed(int before, int after, int gate) { return before < gate && after >= gate; }
 
-        private static Task NewForm(Player player, CardModel card)
+        private static async Task NewForm(Player player, CardModel card)
         {
             PlayerCombatState pcs = player.PlayerCombatState;
             bool full = pcs != null && pcs.Hand != null && pcs.Hand.Cards != null && pcs.Hand.Cards.Count >= CardPile.MaxCardsInHand;
-            return CardPileCmd.AddGeneratedCardToCombat(card, full ? PileType.Draw : PileType.Hand, player, full ? CardPilePosition.Top : CardPilePosition.Bottom);
+            CardPileAddResult added = await CardPileCmd.AddGeneratedCardToCombat(card, full ? PileType.Draw : PileType.Hand, player, full ? CardPilePosition.Top : CardPilePosition.Bottom);
+            if (full) { VegetaPileCounts.Show(added); }
         }
 
         private static bool IsLegendary(CardModel c) { return c is VegetaTheLegendarySuperSaiyan; }
@@ -91,9 +111,11 @@ namespace VegetaMod.VegetaCode.Forms
             {
                 int stage = me.GetPowerAmount<VegetaSuperSaiyanPower>();
                 bool legendary = false;
+                int mastered = 0, there = 0;      // for the scouter's strip
                 for (int gate = 2; gate <= 4; gate++)
                 {
-                    if (Crossed(now, next, gate) && stage < gate - 1) { legendary = true; }   // stage 1 at 2, stage 2 at 3, stage 3 at 4
+                    if (Crossed(now, next, gate) && stage < gate - 1) { legendary = true; there = gate - 1; }   // stage 1 at 2, stage 2 at 3, stage 3 at 4
+                    if (Crossed(now, next, gate + 1)) { mastered = gate - 1; }
                 }
                 if (legendary)
                 {
@@ -103,6 +125,7 @@ namespace VegetaMod.VegetaCode.Forms
                         return NewForm(player, fight.CreateCard<VegetaTheLegendarySuperSaiyan>(player));
                     });
                 }
+                VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(me, mastered, there, "Supremacy");
                 if (Crossed(now, next, VegetaSupremacy.SuperVegetaCost) && !me.HasPower<VegetaSuperVegetaPower>())
                 {
                     await Fetch(player, IsSuperVegeta, null);
@@ -117,16 +140,19 @@ namespace VegetaMod.VegetaCode.Forms
             if (me.CombatState == null || !(owner.Character is VegetaMod.VegetaCode.Characters.Vegeta)) { return; }
             int stage = VegetaGodPride.Stage(me);
             bool step = false;
+            int mastered = 0, there = 0;      // for the scouter's strip
             for (int next = 1; next <= 3; next++)
             {
-                if (Crossed(before, after, VegetaGodPride.NeededFor(next)) && stage < next) { step = true; }
+                if (Crossed(before, after, VegetaGodPride.NeededFor(next)) && stage < next) { step = true; there = next; }
+                if (Crossed(before, after, VegetaGodPride.NeededFor(next) + 1)) { mastered = next; }
             }
-            if (!step) { return; }
+            if (!step) { VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(me, mastered, 0, "Pride"); return; }
             ICombatState fight = me.CombatState;
             await Fetch(owner, IsGodCard, delegate
             {
                 return NewForm(owner, fight.CreateCard<VegetaSuperSaiyanGodTransform>(owner));
             });
+            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(me, mastered, there, "Pride");
         }
 
         // replaces VegetaGodPride.Gain
@@ -153,6 +179,7 @@ namespace VegetaMod.VegetaCode.Forms
             int before = VegetaGodPride.Stacks(me);
             await VegetaPowerCmd.Apply<VegetaSaiyanPridePower>(me, (decimal)amount, me, null, false);
             await PrideGates(owner, me, before, VegetaGodPride.Stacks(me));
+            VegetaGodPride.MasteryIcons(me);
         }
 
         // ------------------------------------------------------------ Blutz Wave Energy (replaces VegetaBlutzWaveProgress.WaveProgress)
@@ -170,8 +197,10 @@ namespace VegetaMod.VegetaCode.Forms
                 await VegetaWaveChoice.RaiseTo(ctx, me, source, before, Math.Min(after, BlutzNeeded));
                 return;
             }
+            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Coming(me, "Blutz");
             await PowerCmd.Remove<VegetaBlutzWaveEnergyPower>(me);
             await Fetch(player, IsMutation, delegate { return VegetaWaveChoice.ToHand(player, fight.CreateCard<VegetaArtificialMutation>(player)); });
+            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(me, 0, 1, "Blutz");
         }
 
         // ------------------------------------------------------------ Ego meter (replaces VegetaEgoPower.IsMeterDone / Awaken)
@@ -192,6 +221,7 @@ namespace VegetaMod.VegetaCode.Forms
             {
                 return NewForm(player, fight.CreateCard<VegetaUltraEgo>(player));
             });
+            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(creature, 0, 1, "Ego");
             await PowerCmd.Remove<VegetaInsightUltraEgoPower>(creature);
             await PowerCmd.Remove<VegetaEgoPower>(creature);
         }
@@ -210,11 +240,10 @@ namespace VegetaMod.VegetaCode.Forms
             {
                 return NewForm(player, fight.CreateCard<VegetaUltraEgoDestroyer>(player));
             });
+            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(creature, 0, 1, "Destroyer");
             await PowerCmd.Remove<VegetaDestroyerPower>(creature);
         }
 
-        // ------------------------------------------------------------ the Ultra Ego card (replaces VegetaFormPlays.UltraEgo)
-        // the same steps; the Destroyer card handed over with the Hakai entrance is your existing one if you have one anywhere
         public static async Task UltraEgo(CardModel card, PlayerChoiceContext ctx, CardPlay play)
         {
             Creature me = card.Owner.Creature;
@@ -223,11 +252,7 @@ namespace VegetaMod.VegetaCode.Forms
             await PowerCmd.Remove<VegetaUltraEgoDestroyerPower>(me);
             PowerModel ego = ModelDb.Power<VegetaUltraEgoPower>().ToMutable(0);
             await VegetaPowerCmd.Apply(ctx, ego, me, 1m, me, card);
-            PlayerCombatState pcs = card.Owner.PlayerCombatState;
-            CardModel destroyer = pcs == null ? null
-                : In(pcs.Hand, IsDestroyer) ?? In(pcs.DiscardPile, IsDestroyer) ?? In(pcs.DrawPile, IsDestroyer) ?? In(pcs.ExhaustPile, IsDestroyer);
-            if (destroyer == null) { destroyer = card.CombatState.CreateCard<VegetaUltraEgoDestroyer>(card.Owner); }
-            await VegetaUltraEgoHakaiAndArrival.UltraEgoHakai(destroyer, PileType.Hand, card.Owner, CardPilePosition.Bottom);
+            await VegetaUltraEgoHakaiAndArrival.UltraEgoHakai(card.Owner);
             VegetaFormVisuals.Refresh(me);
         }
     }

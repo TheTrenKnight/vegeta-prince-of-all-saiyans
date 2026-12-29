@@ -1,5 +1,7 @@
 using System;
+using MegaCrit.Sts2.Core.Combat;
 using Godot;
+using VegetaMod.VegetaCode.Presentation;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using VegetaMod.VegetaCode.Cards;
@@ -27,7 +29,7 @@ namespace VegetaMod.VegetaCode.Powers
         }
 
         // one voice at a time on each channel (move lines / hurt lines); a new line cuts the last
-        private static void Say(string path, bool hurt)
+        private static void Say(string path, bool hurt, Creature who = null)      // who: his words, so the "Quieter Prince" gap starts with them
         {
             try
             {
@@ -39,13 +41,14 @@ namespace VegetaMod.VegetaCode.Powers
                 {
                     p = new AudioStreamPlayer();
                     p.Name = hurt ? "VegitoHurtVoice" : "VegitoVoice";
-                    p.Bus = "SFX";
                     tree.Root.AddChild(p);
                     if (hurt) { s_hurt = p; } else { s_line = p; }
                 }
+                p.Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(s);
                 p.Stream = s;
-                p.VolumeDb = Db;
+                p.VolumeDb = 0f;
                 p.Play();
+                VegetaQuieterPrince.Spoke(who, s);
             }
             catch (Exception ex)
             {
@@ -53,18 +56,24 @@ namespace VegetaMod.VegetaCode.Powers
             }
         }
 
-        private static void SayLater(string path, float seconds)
+        private static void SayLater(string path, float seconds, Creature who)
         {
             SceneTree tree = Engine.GetMainLoop() as SceneTree;
             if (tree == null) { return; }
-            tree.CreateTimer(seconds, true, false, false).Timeout += delegate { Say(path, false); };
+            ICombatState fight = who == null ? null : who.CombatState;
+            tree.CreateTimer(seconds, true, false, false).Timeout += delegate
+            {
+                CombatManager now = CombatManager.Instance;
+                if (now == null || !now.IsInProgress || who == null || who.IsDead || fight == null || who.CombatState != fight) { return; }
+                Say(path, false, who);
+            };
         }
 
         // Potara Earrings: his fusion line now (3.96 s, over the Potara fusion), his entrance line when he appears
-        public static void FusionStart(float reveal)
+        public static void FusionStart(Creature me, float reveal)
         {
-            Say(Voice + "fusion.wav", false);
-            SayLater(Voice + "appears.wav", Math.Max(4.1f, reveal + AppearDelay));
+            Say(Voice + "fusion.wav", false, me);
+            SayLater(Voice + "appears.wav", Math.Max(4.1f, reveal + AppearDelay), me);
         }
 
         public static void CardPlayed(Creature me, CardModel card)
@@ -87,7 +96,12 @@ namespace VegetaMod.VegetaCode.Powers
             else if (Is(id, "SUPER_SAIYAN_VEGITO")) { line = Voice + "transform_ssj.wav"; }
             else if (Is(id, "SUPER_SAIYAN4_VEGITO")) { line = Voice + "transform_ssj4.wav"; }
             else if (Is(id, "VEGITO_BLUE")) { line = Voice + "transform_blue.wav"; }
-            if (line != null) { Say(line, false); }
+            if (line == null) { return; }
+            bool common = Is(id, "VEGITO_STRIKE") || Is(id, "VEGITO_DEFEND") || Is(id, "VEGITO_CHARGE_KI");
+            if (common && VegetaQuieterPrince.Quiet(me)) { return; }
+            string form = VegetaFormSounds.Of(me, id);
+            if (form == null) { Say(line, false, me); }
+            else if (!VegetaTransformScene.GoesOn(me, id)) { VegetaFormSounds.Later(me, VegetaFormSounds.LineAt(me, form), delegate { Say(line, false, me); }); }
         }
 
         // a hit that got through: one of his hurt lines, or (the first time in a fight at half HP or below) his low-HP line
@@ -101,14 +115,14 @@ namespace VegetaMod.VegetaCode.Powers
                 if (fight != null && !(s_lowHpSaid.TryGetValue(me, out said) && ReferenceEquals(said, fight)))
                 {
                     s_lowHpSaid.AddOrUpdate(me, fight);
-                    Say(Voice + "low_hp.wav", true);
+                    Say(Voice + "low_hp.wav", true, me);
                     return;
                 }
             }
             Say(Voice + "hurt_" + (1 + (int)(GD.Randi() % 3u)) + ".wav", true);
         }
 
-        public static void Defusion() { Say(Voice + "defusion.wav", false); }
+        public static void Defusion(Creature me) { Say(Voice + "defusion.wav", false, me); }
 
         public static void Death() { Say(Voice + "death.wav", true); }
 

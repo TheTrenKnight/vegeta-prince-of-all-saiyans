@@ -214,7 +214,7 @@ namespace VegetaMod.VegetaCode.Patches
 				{
 					val.Visible = flag;
 					Sprite2D val2 = (flag ? item.GetNodeOrNull<Sprite2D>((NodePath)("StaticModel")) : null);
-					if (val2 != null)
+					if (val2 != null && !VegetaMod.VegetaCode.Presentation.VegetaFrames.FallAgain(val2))
 					{
 						VegetaFormVisuals.ApplyDeadVisual(val2);
 					}
@@ -366,7 +366,7 @@ namespace VegetaMod.VegetaCode.Patches
 
 		public static void RestChoicesHidden(NRestSiteRoom room)
 		{
-			ShowAtRest(room, false);
+			ShowAtRest(room, true);
 		}
 
 		public static void RestChoicesShown(NRestSiteRoom room)
@@ -505,6 +505,8 @@ namespace VegetaMod.VegetaCode.Patches
 				SetTex((Node)(object)counter, "Layers/RotationLayers/Layer3", text + "3.png");
 				SetTex((Node)(object)counter, "Layers/Layer4", text + "4.png");
 				SetTex((Node)(object)counter, "Layers/Layer5", text + "5.png");
+				VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Show((Node)(object)counter, "Layers/Layer1", "db_ball");
+				VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Show((Node)(object)counter, "Layers/Layer5", "db_shine");
 				string[] array = new string[2] { "%Layers", "%RotationLayers" };
 				foreach (string text2 in array)
 				{
@@ -551,6 +553,11 @@ namespace VegetaMod.VegetaCode.Patches
 			SetTex((Node)(object)counter, "Icon", "res://images/ui/combat/vegeta_energy_star.png");
 			SetTex((Node)(object)counter, "Icon/RotationLayers/Layer1", "res://images/ui/combat/vegeta_energy_star_layer_2.png");
 			SetTex((Node)(object)counter, "Icon/RotationLayers/Layer2", "res://images/ui/combat/vegeta_energy_star_layer_3.png");
+			if (VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Show((Node)(object)counter, "Icon", "ki_orb"))
+			{
+				SetTex((Node)(object)counter, "Icon/RotationLayers/Layer1", "res://images/ui/combat/energy_counters/vegeta/vegeta_orb_layer_2.png");
+				SetTex((Node)(object)counter, "Icon/RotationLayers/Layer2", "res://images/ui/combat/energy_counters/vegeta/vegeta_orb_layer_2.png");
+			}
 			((Control)counter).Scale = new Vector2(0.62f, 0.62f);
 			((Control)counter).Position = ((Control)counter).Position + new Vector2(0f, 16f);
 			((GodotObject)counter).SetMeta((StringName)("vegeta_star_scaled"), (Variant)(true));

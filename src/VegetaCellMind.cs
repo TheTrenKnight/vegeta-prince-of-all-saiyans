@@ -150,6 +150,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			return VegetaCellBossBrain.AfterSideTurnStart(self, side, participants, combatState);
 		}
 
+		public static Task AfterSideTurnStartLate(CellBoss self, CombatSide side, ICombatState combatState)
+		{
+			return VegetaCellBossBrain.AfterSideTurnStartLate(self, side, combatState);
+		}
+
 		public static decimal ModifyHpLostAfterOsty(CellBoss self, Creature target, decimal amount, ValueProp props, Creature dealer, CardModel cardSource)
 		{
 			return VegetaCellBossBrain.ModifyHpLostAfterOsty(self, target, amount, props, dealer, cardSource);

@@ -159,7 +159,7 @@ namespace VegetaMod.VegetaCode.Cards
 		public static async Task AllOutAttackPlay(CardModel card, PlayerChoiceContext ctx, CardPlay cardPlay)
 		{
 			await DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue).FromVegetaCard(card, cardPlay).Targeting(cardPlay.Target)
-				.WithHitVfxNode((Func<Creature, Node2D>)VegetaCombatPresentation.CreateAllOutAttackHitVfx)
+				.WithHitVfxNode((Creature foe) => VegetaFxPunch.AllOut(card, foe))
 				.Execute(ctx);
 			await VegetaPowerCmd.Apply<VulnerablePower>(ctx, card.Owner.Creature, ((DynamicVar)card.DynamicVars.Vulnerable).BaseValue, card.Owner.Creature, card, false);
 		}

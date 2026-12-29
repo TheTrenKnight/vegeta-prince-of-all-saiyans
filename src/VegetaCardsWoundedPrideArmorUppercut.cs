@@ -112,7 +112,7 @@ namespace VegetaMod.VegetaCode.Cards
 		public static async Task HighSpeedImpactPlay(CardModel card, PlayerChoiceContext ctx, CardPlay cardPlay)
 		{
 			await DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue).FromVegetaCard(card, cardPlay).TargetingAllOpponents(card.CombatState)
-				.WithHitFx("vfx/vfx_heavy_blunt", (string)null, "blunt_attack.mp3")
+				.WithHitFx((string)null, (string)null, "blunt_attack.mp3")
 				.WithHitVfxSpawnedAtBase()
 				.Execute(ctx);
 			await VegetaPowerCmd.Apply<VulnerablePower>(ctx, (IEnumerable<Creature>)card.CombatState.HittableEnemies, ((DynamicVar)card.DynamicVars.Vulnerable).BaseValue, card.Owner.Creature, card, false);

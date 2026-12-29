@@ -25,7 +25,7 @@ namespace VegetaMod.VegetaCode.Powers
         private const float StandScale = 0.176f;  // Vegeta's sprite scale (for another character's size)
         private const float SafetyNet = 4.5f;
 
-        private static readonly string[] Names = { "veg_1", "goku_1", "veg_2", "goku_2", "touch", "press", "burst", "silhouette", "vegito", "pose" };
+        private static readonly string[] Names = { "veg_1", "goku_1", "veg_2", "goku_2", "touch", "press", "vegito", "pose" };
         private static readonly string[] Goku = { "res://Vegeta/Images/Charui/vegeta_defusion_vegito_goku_it_focus.png", "res://Vegeta/Images/Charui/vegeta_defusion_vegito_goku_it_salute.png" };
 
         private static readonly Dictionary<Creature, Run> s_runs = new Dictionary<Creature, Run>();
@@ -38,7 +38,8 @@ namespace VegetaMod.VegetaCode.Powers
             public CanvasItem Hold;
             public Color HoldColor;
             public Node2D Root;
-            public Sprite2D A, B, C, D, Gk;
+            public Sprite2D A, B, C, Gk;
+            public VegetaFusionKi Ki;
             public Sprite2D[] Glints;
             public Polygon2D[] Streaks;
             public ColorRect Flash;
@@ -49,6 +50,7 @@ namespace VegetaMod.VegetaCode.Powers
             public Vector2 Feet;
             public bool Done;
             public bool Revealed;
+            public float Shown = -1f;   // when his own sprite started to fade in
             public Sprite2D Real;
             public Creature Who;
 
@@ -106,12 +108,15 @@ namespace VegetaMod.VegetaCode.Powers
                     scale = visuals.GlobalScale * StandScale;
                     r.Feet = visuals.GlobalPosition;
                 }
+                scale = VegetaFusionDance.FullSize(creature, node, scale);
                 r.F = Mathf.Abs(scale.X) / PreviewScale;
                 r.Root = new Node2D();
                 r.Root.Name = "VegetaVegitoFusion";
                 r.Root.TopLevel = true;
                 r.Root.ZIndex = 5;
                 node.GetParent().AddChild(r.Root);
+                Node2D behind = new Node2D();
+                r.Root.AddChild(behind);
                 r.Gk = Piece(r.Root);
                 r.Streaks = new Polygon2D[10];
                 for (int i = 0; i < r.Streaks.Length; i++)
@@ -132,7 +137,9 @@ namespace VegetaMod.VegetaCode.Powers
                 r.A = Piece(r.Root);
                 r.B = Piece(r.Root);
                 r.C = Piece(r.Root);
-                r.D = Piece(r.Root);
+                Node2D before = new Node2D();
+                r.Root.AddChild(before);
+                r.Ki = new VegetaFusionKi(r.Root, behind, before, r.Feet, r.Flip ? -1f : 1f, r.F / VegetaFusionKi.F, true);
                 CanvasLayer layer = new CanvasLayer();
                 layer.Layer = 50;
                 r.Root.AddChild(layer);
@@ -200,7 +207,9 @@ namespace VegetaMod.VegetaCode.Powers
         {
             Texture2D tex = r.Pic(name);
             float w = tex.GetWidth(), h = tex.GetHeight();
-            float sc = FS * r.F * grow;
+            float large = name == "vegito" ? h / 456f : (name == "pose" ? h / 408f : 1f);
+            float sc = FS * r.F * grow / large;
+            local *= large;
             s.Texture = tex;
             s.FlipH = !r.Flip;
             s.Scale = new Vector2(sc, sc);
@@ -225,12 +234,14 @@ namespace VegetaMod.VegetaCode.Powers
             if (r.Done || !GodotObject.IsInstanceValid(r.Root)) { return; }
             try
             {
-                r.A.Visible = false; r.B.Visible = false; r.C.Visible = false; r.D.Visible = false; r.Gk.Visible = false;
+                r.A.Visible = false; r.B.Visible = false; r.C.Visible = false; r.Gk.Visible = false;
                 r.Glints[0].Visible = false; r.Glints[1].Visible = false;
                 float e = 0f;
                 // his real sprite: Vegeta until 1.10, fading into his flying pose; hidden until Vegito is revealed (then fading in)
                 if (t < 1.30f) { Hold(r, 1f - Win(t, 1.10f, 1.30f)); }
-                else { Hold(r, r.Revealed && t >= RevealAt ? Win(t, RevealAt, 4.30f) : 0f); }
+                if (r.Shown < 0f && r.Revealed && t >= RevealAt) { r.Shown = t; }
+                float back = r.Shown < 0f ? 0f : Win(t, r.Shown, r.Shown + 0.25f);
+                if (t >= 1.30f) { Hold(r, back); }
                 // Goku: Instant Transmission in (0.25-0.45, a thin bright line opening into him), fingers to the brow, then his salute
                 if (t >= 0.25f && t < 1.30f)
                 {
@@ -290,24 +301,11 @@ namespace VegetaMod.VegetaCode.Powers
                     else { Pair(r, r.A, "press", new Vector2(1102f, 45f), new Vector2(1300f, 160f), mid, 1f, glow + 1.5f * Win(t, 1.88f, 2.05f)); }
                     e = 1.5f * Win(t, 1.45f, 2.05f);
                 }
-                // the merge: burst -> gold silhouette -> Vegito in the gold aura -> his closing pose
-                if (t >= 2.02f && t < 2.50f)
+                // the merge: burst -> figure of light (both living ki, VegetaFusionKi) -> Vegito, the light letting go of him -> his closing pose
+                if (t >= 2.84f && t < 3.54f) { Put(r, r.C, "vegito", new Vector2(194f, 442f), At(r, VegetaFusionKi.FigureX(t), 0f), 1f - Win(t, 3.42f, 3.54f), 1f, 1f); }
+                if (t >= 3.42f && back < 1f)
                 {
-                    float b = Win(t, 2.02f, 2.45f);
-                    Put(r, r.C, "burst", new Vector2(243f, 240f), At(r, Meet - 10f, 100f), 1f - Win(t, 2.36f, 2.50f), 1.6f - 0.6f * b, Mathf.Lerp(0.92f, 1.06f, b));
-                }
-                if (t >= 2.36f && t < 3.00f)
-                {
-                    float sx = Mathf.Lerp(40f, 10f, Win(t, 2.36f, 2.95f));
-                    Put(r, r.D, "silhouette", new Vector2(192f, 425f), At(r, sx, 0f), Win(t, 2.36f, 2.50f) * (1f - Win(t, 2.86f, 3.00f)), 1.2f + 0.15f * Mathf.Sin(t * 20f), 1f);
-                }
-                if (t >= 2.86f && t < 3.54f)
-                {
-                    Put(r, r.C, "vegito", new Vector2(194f, 442f), At(r, 0f, 0f), Win(t, 2.86f, 3.00f) * (1f - Win(t, 3.42f, 3.54f)), 1f + 0.6f * (1f - Win(t, 2.86f, 3.20f)), 1f);
-                }
-                if (t >= 3.42f && t < 4.30f)
-                {
-                    Put(r, r.B, "pose", new Vector2(212f, 401f), At(r, 0f, 0f), Win(t, 3.42f, 3.54f) * (1f - Win(t, RevealAt, 4.30f)), 1f, 1f);
+                    Put(r, r.B, "pose", new Vector2(212f, 401f), At(r, 0f, 0f), Win(t, 3.42f, 3.54f) * (1f - back), 1f, 1f);
                 }
                 if (GodotObject.IsInstanceValid(r.Flash))
                 {
@@ -315,6 +313,7 @@ namespace VegetaMod.VegetaCode.Powers
                 }
                 e += 6f * (Win(t, 2.0f, 2.05f) - Win(t, 2.05f, 2.45f));
                 r.Root.Position = new Vector2(Mathf.Sin(t * 70f), Mathf.Cos(t * 53f)) * e * r.F;
+                r.Ki.Fusion(t);
             }
             catch (Exception ex)
             {
@@ -330,11 +329,12 @@ namespace VegetaMod.VegetaCode.Powers
         {
             if (r.Done) { return; }
             r.Done = true;
-            if (GodotObject.IsInstanceValid(r.Root)) { r.Root.QueueFree(); }
-            if (r.Revealed) { Restore(r); return; }
+            if (r.Revealed) { Restore(r); return; }   // otherwise his closing pose waits there
             SceneTree tree = Engine.GetMainLoop() as SceneTree;
             if (tree != null) { tree.CreateTimer(SafetyNet, true, false, false).Timeout += delegate { if (!r.Revealed) { r.Revealed = true; Restore(r); } }; }
         }
+
+        internal static bool Playing(Creature creature) { return creature != null && s_runs.ContainsKey(creature); }
 
         // the fusion is done (VegetaGogetaPower.FuseCore): his sprite (now Vegito's) fades in from RevealAt
         public static void Reveal(Creature creature)
@@ -355,6 +355,13 @@ namespace VegetaMod.VegetaCode.Powers
                 VegetaPoseEventAndVfxFixes.RestoreIfLatest(real, false);
             }
             Hold(r, 1f);
+            if (GodotObject.IsInstanceValid(r.Root))
+            {
+                Node2D root = r.Root;
+                Tween t = root.CreateTween();
+                t.TweenProperty(root, new NodePath("modulate:a"), 0f, 0.15);
+                t.Finished += delegate { if (GodotObject.IsInstanceValid(root)) { root.QueueFree(); } };
+            }
             if (r.Who != null) { VegetaSpriteChooser.Show(r.Who); }
         }
     }

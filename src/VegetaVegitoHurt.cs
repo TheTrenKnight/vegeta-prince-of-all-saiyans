@@ -83,6 +83,7 @@ namespace VegetaMod.VegetaCode.Powers
                 r.Actor = Copy(real, r.Root);
                 r.Token = ++s_token;
                 real.SetMeta(HiddenMeta, r.Token);
+                real.SetMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta, true);
                 real.Modulate = new Color(real.Modulate.R, real.Modulate.G, real.Modulate.B, 0f);
                 long token = r.Token;
                 SceneTree tree = Engine.GetMainLoop() as SceneTree;
@@ -92,6 +93,7 @@ namespace VegetaMod.VegetaCode.Powers
                     {
                         if (!GodotObject.IsInstanceValid(real) || !real.HasMeta(HiddenMeta) || (long)real.GetMeta(HiddenMeta) != token) { return; }
                         real.RemoveMeta(HiddenMeta);
+                        if (real.HasMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta)) { real.RemoveMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta); }
                         real.Modulate = new Color(real.Modulate.R, real.Modulate.G, real.Modulate.B, 1f);
                         GD.PrintErr("[Vegeta] Vegito hurt never showed his sprite again; shown by the safety net");
                     };
@@ -147,6 +149,8 @@ namespace VegetaMod.VegetaCode.Powers
             if (r.Done || !GodotObject.IsInstanceValid(r.Root) || !GodotObject.IsInstanceValid(r.Real)) { return; }
             try
             {
+                MegaCrit.Sts2.Core.Nodes.Screens.Overlays.NOverlayStack over = MegaCrit.Sts2.Core.Nodes.Screens.Overlays.NOverlayStack.Instance;
+                r.Root.ZIndex = over != null && over.ScreenCount > 0 ? 0 : 30;
                 r.Fade.Visible = false;
                 if (!r.Heavy)
                 {
@@ -181,6 +185,7 @@ namespace VegetaMod.VegetaCode.Powers
             if (GodotObject.IsInstanceValid(r.Real) && r.Real.HasMeta(HiddenMeta) && (long)r.Real.GetMeta(HiddenMeta) == r.Token)
             {
                 r.Real.RemoveMeta(HiddenMeta);
+                if (r.Real.HasMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta)) { r.Real.RemoveMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta); }
                 if (show) { r.Real.Modulate = new Color(r.Real.Modulate.R, r.Real.Modulate.G, r.Real.Modulate.B, 1f); }
             }
             if (GodotObject.IsInstanceValid(r.Root)) { r.Root.QueueFree(); }

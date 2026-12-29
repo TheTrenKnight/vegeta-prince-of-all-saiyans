@@ -36,6 +36,8 @@ namespace VegetaMod.VegetaCode.Cards.Uncommon;
 
 public class VegetaViciousStrike : VegetaCard
 {
+	protected override HashSet<CardTag> CanonicalTags => new HashSet<CardTag> { CardTag.Strike };
+
 	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(15m, ValueProp.Move), new PowerVar<VulnerablePower>(1m), new DynamicVar("Stars", 2m) };
 
 	protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { HoverTipFactory.FromPower<VulnerablePower>() };

@@ -34,7 +34,7 @@ namespace VegetaMod.VegetaCode.Ego
 		{
 			decimal result = VegetaEgoPower.HpLossMultiplier(creature);
 			VegetaBeerusWisdomPower vegetaBeerusWisdomPower = ((creature == null) ? null : creature.GetPower<VegetaBeerusWisdomPower>());
-			if (vegetaBeerusWisdomPower != null && ((PowerModel)vegetaBeerusWisdomPower).Amount > 1)
+			if (vegetaBeerusWisdomPower != null && !vegetaBeerusWisdomPower.EgoOver && ((PowerModel)vegetaBeerusWisdomPower).Amount > 1)
 			{
 				result *= (decimal)((PowerModel)vegetaBeerusWisdomPower).Amount;
 			}

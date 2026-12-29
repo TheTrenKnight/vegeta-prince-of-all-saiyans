@@ -57,16 +57,18 @@ namespace VegetaMod.VegetaCode.Powers
             public Sprite2D Real, Actor;
             public Sprite2D[] Ghosts, Bursts;
             public Polygon2D[] Streaks, Sparks;
-            public Sprite2D Ring, Ball, BallCore, Flare, Hit;
+            public Sprite2D Ring, Hit, Ki, HoopBack, HoopFront;   // Hoop..: Savage Counter's ki, behind and in front of him (VegetaSavageKi)
+            public VegetaSavageStrikes Strikes;   // Savage Counter from the moment he flies in
+            public Node2D Wave;   // the smooth beam of both Kamehamehas
+            public ShaderMaterial KiPaint;   // God Final Kamehameha's ball
             public Sprite2D[] PalmGlow;
-            public List<Sprite2D> Strips = new List<Sprite2D>();
-            public Polygon2D[] Ribbons;
+            public Sprite2D Winds;   // God Final Kamehameha's golden ki round the wave
             public ColorRect Dim, Flash;
             public Node2D Root;
             public Dictionary<string, Texture2D> Pics = new Dictionary<string, Texture2D>();
-            public Vector2 Home, Target, Muzzle, Cupped;
+            public Vector2 Home, Target, Muzzle, Cupped, Palm;
             public float S, Mv, Bm, Side, EdgeX, HitT;
-            public float StripW, BlastLen, RNear, RInit, R0, R1;
+            public float BlastLen;
             public bool HitDone, Shook, Done;
             public long Token;
         }
@@ -81,7 +83,6 @@ namespace VegetaMod.VegetaCode.Powers
         // ------------------------------------------------------------ textures
         private static CanvasItemMaterial s_add;
         private static Texture2D s_radial, s_ring;
-        private static readonly Dictionary<string, Texture2D> s_slices = new Dictionary<string, Texture2D>();
 
         private static CanvasItemMaterial Add()
         {
@@ -116,23 +117,6 @@ namespace VegetaMod.VegetaCode.Powers
             s_ring = Grad(c, o); return s_ring;
         }
 
-        // a beam slice with mipmaps, so it scales down smoothly
-        private static Texture2D Slice(string path)
-        {
-            Texture2D t;
-            if (s_slices.TryGetValue(path, out t) && GodotObject.IsInstanceValid(t)) { return t; }
-            if (!ResourceLoader.Exists(path, "")) { return null; }
-            Texture2D src = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
-            Image im = src == null ? null : src.GetImage();
-            if (im == null) { return src; }
-            if (im.IsCompressed()) { im.Decompress(); }
-            im.Convert(Image.Format.Rgba8);
-            im.GenerateMipmaps();
-            t = ImageTexture.CreateFromImage(im);
-            s_slices[path] = t;
-            return t;
-        }
-
         private static Texture2D Load(string path)
         {
             return ResourceLoader.Exists(path, "") ? ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse) : null;
@@ -142,6 +126,12 @@ namespace VegetaMod.VegetaCode.Powers
         private static readonly Dictionary<string, Texture2D> s_warm = new Dictionary<string, Texture2D>();
         private static readonly HashSet<string> s_warmPending = new HashSet<string>();
         private static string s_warmLook;
+
+        // the pictures with ki painted on: no longer shown, so not loaded either
+        private static bool Painted(string set, int n) { return (set == "_sc_" && n == 2) || (set == "_gf_" && n != 1 && n != 3); }
+
+        // Pressure Sign's first pose, a fist raised (ps_1): only Super Saiyan 4 still shows it; the others fold their arms at once
+        private static bool Taunts(int form) { return form == 2; }
 
         public static void Warm(Creature c)
         {
@@ -156,6 +146,7 @@ namespace VegetaMod.VegetaCode.Powers
                 {
                     for (int n = 1; n <= 8; n++)
                     {
+                        if (Painted(set, n) || (set == "_sc_" && n == 7) || (set == "_ps_" && n == 1 && !Taunts(FormOf(c)))) { continue; }
                         string path = Frames + look + set + n + ".png";
                         if (s_warmPending.Contains(path) || !ResourceLoader.Exists(path, "")) { continue; }
                         if (ResourceLoader.LoadThreadedRequest(path, "", false, ResourceLoader.CacheMode.Reuse) == Error.Ok) { s_warmPending.Add(path); }
@@ -206,10 +197,12 @@ namespace VegetaMod.VegetaCode.Powers
                 Run r = new Run();
                 r.Move = move; r.Real = real;
                 r.Form = move == FinalK ? 2 : (move == GodFinalK ? 3 : FormOf(me));
-                string pre = Frames + Prefix(r.Form) + (move == Pressure ? "_ps_" : (move == Savage ? "_sc_" : (move == FinalK ? "_fk_" : "_gf_")));
-                for (int n = 1; n <= (move == Savage ? 7 : 5); n++)   // Savage Counter: 6 poses + the second volley pose (sc_7)
+                string set = move == Pressure ? "_ps_" : (move == Savage ? "_sc_" : (move == FinalK ? "_fk_" : "_gf_"));
+                string pre = Frames + Prefix(r.Form) + set;
+                for (int n = 1; n <= (move == Savage ? 7 : 5); n++)   // Savage Counter: 6 poses + the second volley pose
                 {
-                    Texture2D pic = Load(pre + n + ".png");
+                    if (Painted(set, n) || (set == "_ps_" && n == 1 && !Taunts(r.Form)) || (set == "_sc_" && n == 4 && r.Form == 2)) { continue; }   // Super Saiyan 4 has no sc_4
+                    Texture2D pic = Load(n == 7 ? Frames + Prefix(r.Form) + "_ps_4.png" : pre + n + ".png");   // the second volley kick: the Pressure Sign kick in every form
                     if (pic == null) { return false; }
                     r.Pics["f" + n] = pic;
                 }
@@ -229,19 +222,32 @@ namespace VegetaMod.VegetaCode.Powers
                 for (int i = 0; i < 10; i++) { Polygon2D p = new Polygon2D(); p.Material = Add(); p.Visible = false; r.Root.AddChild(p); r.Streaks[i] = p; }
                 r.Ghosts = new Sprite2D[2];
                 for (int i = 0; i < 2; i++) { r.Ghosts[i] = Copy(r.Root, real); }
+                if (move == Savage) { r.HoopBack = VegetaMod.VegetaCode.Presentation.VegetaSavageKi.Make(r.Root, r.Form, false); }
                 r.Actor = Copy(r.Root, real);
+                if (move == Savage)
+                {
+                    Texture2D[] pics = new Texture2D[8];
+                    for (int n = 3; n < 8; n++) { r.Pics.TryGetValue("f" + n, out pics[n]); }
+                    r.Strikes = new VegetaSavageStrikes(r.Root, real, r.Form, pics, Canvas(r, new Vector2(1024f, 2048f)), r.Target, r.Side, r.S, r.Mv);
+                }
                 if (move == FinalK || move == GodFinalK) { MakeBeam(r); }
                 r.PalmGlow = new Sprite2D[2];
                 for (int i = 0; i < 2; i++) { r.PalmGlow[i] = Fx(r.Root, Radial(), true); }
-                r.Ball = Fx(r.Root, Radial(), false);
-                r.BallCore = Fx(r.Root, Radial(), true);
+                if (move == FinalK || move == GodFinalK)   // both have the ki ball
+                {
+                    r.KiPaint = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Paint(move == FinalK ? VegetaMod.VegetaCode.Presentation.VegetaKiBall.Orange : VegetaMod.VegetaCode.Presentation.VegetaKiBall.Blue, 1f);
+                    r.Ki = VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Make("VegitoKiBall", r.KiPaint);
+                    r.Ki.ZIndex = 0;
+                    r.Root.AddChild(r.Ki);
+                    r.Root.MoveChild(r.Ki, r.Wave.GetIndex());   // the wave flows over the ball, no seam
+                }
                 r.Sparks = new Polygon2D[10];
                 for (int i = 0; i < 10; i++) { Polygon2D p = new Polygon2D(); p.Material = Add(); p.Visible = false; r.Root.AddChild(p); r.Sparks[i] = p; }
-                r.Flare = Fx(r.Root, Radial(), true);
                 r.Hit = Fx(r.Root, Radial(), true);
                 r.Bursts = new Sprite2D[4];
                 for (int i = 0; i < 4; i++) { r.Bursts[i] = Fx(r.Root, Radial(), true); }
                 r.Ring = Fx(r.Root, RingTex(), true);
+                if (move == Savage) { r.HoopFront = VegetaMod.VegetaCode.Presentation.VegetaSavageKi.Make(r.Root, r.Form, true); }
                 CanvasLayer cl = new CanvasLayer(); cl.Layer = 50; r.Root.AddChild(cl);
                 r.Dim = new ColorRect(); r.Dim.Color = new Color(0f, 0f, 0f, 0f); r.Dim.MouseFilter = Control.MouseFilterEnum.Ignore; r.Dim.Size = view.Size; cl.AddChild(r.Dim);
                 r.Flash = new ColorRect(); r.Flash.Color = new Color(1f, 1f, 1f, 0f); r.Flash.MouseFilter = Control.MouseFilterEnum.Ignore; r.Flash.Size = view.Size; cl.AddChild(r.Flash);
@@ -354,6 +360,7 @@ namespace VegetaMod.VegetaCode.Powers
             float l = 1f + 1.4f * pinch;
             s.Modulate = new Color(l, l, l, alpha);
             s.Visible = real.Visible;
+            if (s == r.Actor) { VegetaMod.VegetaCode.Presentation.VegetaKiAura.Worn(real, s); }
         }
 
         private static void Keep(Run r, bool keep)
@@ -385,9 +392,11 @@ namespace VegetaMod.VegetaCode.Powers
                 foreach (Polygon2D p in r.Streaks) { p.Visible = false; }
                 foreach (Polygon2D p in r.Sparks) { p.Visible = false; }
                 foreach (Sprite2D s in r.PalmGlow) { s.Visible = false; }
-                foreach (Sprite2D s in r.Strips) { s.Visible = false; }
-                if (r.Ribbons != null) { foreach (Polygon2D p in r.Ribbons) { p.Visible = false; } }
-                r.Ring.Visible = false; r.Ball.Visible = false; r.BallCore.Visible = false; r.Flare.Visible = false; r.Hit.Visible = false;
+                if (r.Winds != null) { r.Winds.Visible = false; }
+                if (r.Ki != null) { r.Ki.Visible = false; }
+                if (r.Wave != null) { r.Wave.Visible = false; }
+                if (r.HoopBack != null) { r.HoopBack.Visible = false; r.HoopFront.Visible = false; }
+                r.Ring.Visible = false; r.Hit.Visible = false;
                 r.Dim.Color = new Color(0f, 0f, 0f, 0f); r.Flash.Color = new Color(1f, 1f, 1f, 0f);
                 if (r.Move == Pressure) { DrawPressure(r, t); }
                 else if (r.Move == Savage) { DrawSavage(r, t); }
@@ -421,7 +430,7 @@ namespace VegetaMod.VegetaCode.Powers
             Vector2 behind = new Vector2(r.Target.X + 106f * r.Mv * r.Side - r.Home.X, 0f);
             int n = -1; Vector2 at = Vector2.Zero; bool turn = false; float pinch = 0f;
             if (t < 0.10f) { n = 0; }
-            else if (t < 0.75f) { n = 1; }
+            else if (t < 0.75f) { n = Taunts(r.Form) ? 1 : 2; }
             else if (t < 1.05f) { n = 2; pinch = t >= 0.95f ? Win(t, 0.95f, 1.05f) : 0f; }
             else if (t < 1.15f) { n = -1; }
             else if (t < 1.32f) { n = 2; at = behind; turn = true; pinch = t < 1.25f ? 1f - Win(t, 1.15f, 1.25f) : 0f; }
@@ -454,33 +463,24 @@ namespace VegetaMod.VegetaCode.Powers
         // ------------------------------------------------------------ 4. Savage Counter
         private static void DrawSavage(Run r, float t)
         {
-            Vector2 near = new Vector2(r.Target.X - 104f * r.Mv * r.Side - r.Home.X, 0f);
-            float go = Smooth(Win(t, 1.05f, 1.17f)), back = Smooth(Win(t, 2.05f, 2.21f));
-            int n; Vector2 at = Vector2.Zero;
-            if (t < 0.10f) { n = 0; }
-            else if (t < 0.85f) { n = 1; }
-            else if (t < 1.05f) { n = 2; }
-            else if (t < 1.17f) { n = 3; at = near * go + new Vector2(0f, -18f * r.Mv * Mathf.Sin(go * Mathf.Pi)); }
-            else if (t < 1.31f) { n = 4; at = near; }
-            else if (t < 1.45f) { n = 7; at = near; }
-            else if (t < 1.57f) { n = 5; at = near; }
-            else if (t < 1.73f) { n = 4; at = near; }
-            else if (t < 2.05f) { n = 5; at = near; }
-            else if (t < 2.21f) { n = 6; at = near * (1f - back) + new Vector2(0f, -18f * r.Mv * Mathf.Sin(back * Mathf.Pi)); }
-            else { n = 6; }
-            Keep(r, at == Vector2.Zero);
-            Pose(r, r.Actor, n, at, false, 1f, 0f);
-            // the pause: the screen dimmed (his ring is in his pose)
-            if (t >= 0.85f && t < 1.05f)
+            bool away = t >= VegetaSavageStrikes.From && t < VegetaSavageStrikes.Until;
+            Keep(r, !away);
+            if (away) { r.Actor.Visible = false; r.Strikes.Draw(t); }
+            else
             {
-                float pz = Win(t, 0.85f, 1.05f);
-                r.Dim.Color = new Color(0f, 0f, 0f, 0.35f * Mathf.Sin(pz * Mathf.Pi));
+                r.Strikes.Hide();
+                bool folded = t >= 0.10f && t < VegetaSavageStrikes.From;
+                Pose(r, r.Actor, folded ? 1 : (t < 0.10f ? 0 : 6), folded && r.Form == 2 ? new Vector2(310f * r.S * r.Side, 0f) : Vector2.Zero, false, 1f, 0f);
             }
-            // the volley's small bursts on the target; the finisher's burst is in his pose
-            for (int j = 0; j < 3; j++)
+            // the pause: his ki bursts out round him (rays and a ring, or flame spikes and a ring round his waist), the screen dimmed
+            if (t >= 0.74f && t < 1.05f)
             {
-                float h0 = 1.25f + 0.16f * j, e = Win(t, h0, h0 + 0.14f);
-                if (t >= h0 && e < 1f) { Burst(r.Bursts[j], r.Target + new Vector2(-20f * r.Side, -10f + 14f * j) * r.Mv, Mathf.Lerp(0.15f, 0.45f, e) * r.Mv, new Color(1f, 0.95f, 0.8f, 1f - e)); }
+                float pz = Win(t, 0.85f, 1.05f), grow = 1f - (1f - Win(t, 0.74f, 0.86f)) * (1f - Win(t, 0.74f, 0.86f)), fade = Win(t, 0.74f, 0.77f) * (1f - Win(t, 1.00f, 1.05f));
+                float tall = StandH(r.Form) * r.S;
+                Vector2 mid = r.Home + new Vector2(6f * r.Side, 0f);
+                VegetaMod.VegetaCode.Presentation.VegetaSavageKi.Set(r.HoopBack, mid, tall, r.Side, t, grow, fade);
+                VegetaMod.VegetaCode.Presentation.VegetaSavageKi.Set(r.HoopFront, mid, tall, r.Side, t, grow, fade);
+                r.Dim.Color = new Color(0f, 0f, 0f, 0.35f * Mathf.Sin(pz * Mathf.Pi));
             }
             if (t >= SavageHitAt && !r.HitDone) { r.HitDone = true; Shake(r, ShakeStrength.Medium); }
         }
@@ -489,59 +489,22 @@ namespace VegetaMod.VegetaCode.Powers
         private static void MakeBeam(Run r)
         {
             bool god = r.Move == GodFinalK;
-            Texture2D slice = Slice(god ? Dir + "vegeta_gogeta_luk_beam.png" : Dir + "vegeta_vegito_fk_beam.png");
-            r.Muzzle = Canvas(r, god ? new Vector2(1525f, 848f) : new Vector2(1658f, 850f));
-            r.Cupped = Canvas(r, god ? new Vector2(1114f, 1007f) : new Vector2(965f, 1063f));
-            r.BlastLen = god ? 421f * r.S : 0f;
-            r.RNear = god ? 626f * r.S : 15f * r.Bm;
-            r.RInit = god ? 505f * r.S : 15f * r.Bm;
-            r.R0 = (god ? 0.34f : 0.22f) * 300f * r.Bm;
-            r.R1 = (god ? 0.72f : 0.42f) * 300f * r.Bm;
-            r.StripW = 12f * r.Bm;
+            r.Palm = Canvas(r, new Vector2(1400f, 940f));
+            Vector3[] path = god ? GodPath : FinalPath;
+            r.Cupped = Canvas(r, new Vector2(path[0].Y, path[0].Z));
+            r.Muzzle = Canvas(r, new Vector2(path[path.Length - 1].Y, path[path.Length - 1].Z));
+            r.BlastLen = 0f;
             float full = Mathf.Abs(r.EdgeX - r.Muzzle.X);
-            int count = Math.Min(360, (int)(full / r.StripW) + 3);
-            if (slice != null)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    Sprite2D s = new Sprite2D(); s.Texture = slice; s.RegionEnabled = true; s.TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled;
-                    s.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps; s.Visible = false;
-                    r.Root.AddChild(s); r.Strips.Add(s);
-                }
-            }
+            r.Wave = new Node2D(); r.Wave.Name = "VegitoWave"; r.Wave.Visible = false; r.Root.AddChild(r.Wave);
             if (god)
             {
-                r.Ribbons = new Polygon2D[9];
-                for (int i = 0; i < 9; i++) { Polygon2D p = new Polygon2D(); p.Visible = false; r.Root.AddChild(p); r.Ribbons[i] = p; }
+                r.Winds = VegetaMod.VegetaCode.Presentation.VegetaKiWinds.Make(); r.Root.AddChild(r.Winds);
             }
             // when the head reaches the target: the head runs from BlastLen to the edge on Smooth over 0.3 s
             float t0 = god ? 1.38f : 0.99f;
             float dist = Mathf.Abs(r.Target.X - r.Muzzle.X) - 40f * r.Bm;
             float fr = full - r.BlastLen > 1f ? (dist - r.BlastLen) / (full - r.BlastLen) : 0f;
             r.HitT = t0 + 0.30f * Unsmooth(fr);
-        }
-
-        private const float SliceW = 800f, SliceH = 1400f, SliceR = 625f, StripTex = 260f;
-
-        private static void Strips(Run r, float t, float blen, float r0, float r1, float alpha)
-        {
-            float scroll = Mathf.PosMod(t * 2600f, SliceW);
-            float w = r.StripW;
-            float texW = StripTex * 12f / 35f;
-            for (int i = 0; i < r.Strips.Count; i++)
-            {
-                Sprite2D s = r.Strips[i];
-                float x0 = i * w;
-                if (alpha <= 0f || x0 > blen) { s.Visible = false; continue; }
-                float rr = Mathf.Lerp(r0, r1, x0 / Mathf.Max(blen, 1f));
-                float rx = Mathf.PosMod(SliceW - scroll + i * texW, SliceW);
-                s.RegionRect = new Rect2(rx, 0f, texW, SliceH);
-                float vy = 1f + 0.035f * Mathf.Sin(t * 31f + x0 / r.Bm * 0.012f);
-                s.GlobalScale = new Vector2(w / texW * 1.04f * r.Side, rr / SliceR * vy);
-                s.GlobalPosition = r.Muzzle + new Vector2((x0 + w / 2f) * r.Side, 0f);
-                s.Modulate = new Color(1f, 1f, 1f, (x0 + w < blen ? 1f : Mathf.Clamp((blen - x0) / w, 0f, 1f)) * alpha);
-                s.Visible = true;
-            }
         }
 
         private static void PullSparks(Run r, float t, Vector2 at, float a, float b, Color col)
@@ -561,23 +524,41 @@ namespace VegetaMod.VegetaCode.Powers
             }
         }
 
-        // the wave from t0 to tEnd (fades over the last 0.25 s), the hit as its head passes the target; returns how far it reaches
+        // the ball's way: when, and where on his canvas.
+        private static readonly Vector3[] GodPath = { new Vector3(1.28f, 718f, 1131f), new Vector3(1.33f, 1775f, 919f) };
+        private static readonly Vector3[] FinalPath = { new Vector3(0.83f, 803f, 1138f), new Vector3(0.86f, 1742f, 900f), new Vector3(0.92f, 1754f, 900f), new Vector3(0.97f, 1820f, 901f) };
+        // radius and half-height in move units: the ball in his cupped hands, the ball the wave leaves from, the wave's start and end; Hand = how far the glow steps back so that his hands stay clear
+        private const float GodCup = 21f, GodBall = 64f, GodR1 = 400f, Cup = 21f, Ball = 46f, FinalR1 = 215f, Hand = 0.72f;
+
+        // the ball: gathers in his cupped hands, goes forward with them and swells, and the wave leaves from its middle and fades with it
+        private static void KiBall(Run r, float t, float a, float full, float end, Vector3[] path, float cup, float radius)
+        {
+            float alive = Win(t, a, a + 0.06f) * (1f - Win(t, end - 0.25f, end));
+            if (alive <= 0f || r.Ki == null) { return; }
+            float last = path[path.Length - 1].X;
+            Vector2 at = new Vector2(path[0].Y, path[0].Z);
+            for (int i = 1; i < path.Length; i++) { at = at.Lerp(new Vector2(path[i].Y, path[i].Z), Smooth(Win(t, path[i - 1].X, path[i].X))); }
+            float size = (cup * Mathf.Lerp(0.30f, 1f, Smooth(Win(t, a, full))) + (radius - cup) * Smooth(Win(t, path[0].X, last + 0.06f))) / radius * (1f + 0.03f * Mathf.Sin(t * 45f));
+            r.Ki.Visible = true;
+            r.KiPaint.SetShaderParameter("hand", Hand * r.Side * Smooth(Win(t, path[0].X, path[1].X)));
+            VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Rays(r.KiPaint, 1f - Smooth(Win(t, path[0].X, path[1].X)));   // gone as his hands go forward
+            VegetaMod.VegetaCode.Presentation.VegetaChargeOrb.Place(r.Ki, r.KiPaint, Canvas(r, at), radius * r.Bm, t, size, alive);
+        }
+
+        // the wave from t0 to tEnd (fades over the last 0.25 s), the hit as its head passes the target; returns how long it is
         private static float Fire(Run r, float t, float t0, float tEnd, Color hitCol)
         {
             float grow = Smooth(Win(t, t0, t0 + 0.30f));
             float fade = Win(t, tEnd - 0.25f, tEnd);
             float full = Mathf.Abs(r.EdgeX - r.Muzzle.X);
-            float blen = Mathf.Lerp(r.BlastLen, full, grow);
-            float alpha = 1f - fade;
+            float alpha = 1f - fade, reach = full + 300f * r.Bm;
             if (t >= t0 && alpha > 0f)
             {
-                bool god = r.BlastLen > 0f;
-                float wd = Smooth(Win(t, t0, t0 + 0.6f));
-                float w0 = god ? Smooth(Win(t, t0, t0 + 0.15f)) : wd;   // God Final: as tall as the drawn blast at once, so it stays covered
-                float rr0 = Mathf.Lerp(r.RNear, Mathf.Max(r.R0, god ? r.RInit : r.RNear), w0);
-                float rr1 = Mathf.Lerp(Mathf.Max(r.RInit, r.RNear * 1.3f), Mathf.Max(r.R1, r.RInit), wd);
-                Strips(r, t, blen, rr0 * (1f - 0.5f * fade), rr1 * (1f - 0.5f * fade), alpha);
-                Burst(r.Flare, r.Muzzle, (0.9f + 0.1f * Mathf.Sin(t * 40f)) * 0.95f * alpha * r.Bm, new Color(1f, 1f, 1f, 0.9f * alpha));
+                bool god = r.Move == GodFinalK;
+                VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Smooth(r.Wave, god ? VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Blue : VegetaMod.VegetaCode.Presentation.VegetaStripBeams.Orange, t, r.Muzzle, new Vector2(r.Side, 0f),
+                    Mathf.Max(reach * grow, 1f), reach, (god ? GodR1 : FinalR1) * r.Bm, alpha, (god ? GodBall : Ball) * r.Bm, Hand);
+                r.Wave.Visible = true;
+                if (r.Ki != null) { r.Ki.Visible = false; }   // from the shot on the ball is the wave's own, one shape with it
             }
             if (t >= r.HitT && alpha > 0f)
             {
@@ -586,7 +567,7 @@ namespace VegetaMod.VegetaCode.Powers
                 r.Flash.Color = new Color(1f, 1f, 1f, 0.55f * (1f - Win(since, 0f, 0.25f)));
                 if (!r.HitDone) { r.HitDone = true; Shake(r, ShakeStrength.Strong); }
             }
-            return blen;
+            return reach * grow;
         }
 
         // 6. Final Kamehameha x100 (SSJ4)
@@ -595,83 +576,30 @@ namespace VegetaMod.VegetaCode.Powers
             int n = t < 0.10f ? 0 : (t < 0.28f ? 1 : (t < 0.85f ? 2 : (t < 0.92f ? 3 : (t < 0.99f ? 4 : (t < 2.35f ? 5 : 0)))));
             Keep(r, true);
             Pose(r, r.Actor, n, Vector2.Zero, false, 1f, 0f);
-            float g = Smooth(Win(t, 0.30f, 0.82f)), gone = Win(t, 0.85f, 0.95f);
-            if (g > 0f && gone < 1f)
-            {
-                Vector2 pos = r.Cupped.Lerp(r.Muzzle, Smooth(gone));
-                float wob = 0.92f + 0.08f * Mathf.Sin(t * 45f);
-                Burst(r.Ball, pos, (0.2f + 0.4f * g) * wob * r.Bm, new Color(1f, 0.45f, 0.1f, 0.95f * (1f - gone)));
-                Burst(r.BallCore, pos, (0.1f + 0.2f * g) * r.Bm, new Color(1f, 0.95f, 0.6f, 1f - gone));
-                PullSparks(r, t, r.Cupped, 0.30f, 0.85f, new Color(1f, 0.75f, 0.25f));
-            }
+            KiBall(r, t, 0.28f, 0.80f, 2.30f, FinalPath, Cup, Ball);
+            if (t < 0.85f) { PullSparks(r, t, r.Cupped, 0.30f, 0.85f, new Color(1f, 0.75f, 0.25f)); }
             Fire(r, t, 0.99f, 2.30f, new Color(1f, 0.75f, 0.35f));
         }
 
-        // 7. God Final Kamehameha (Blue): frames 1, 3, 2, 4, 5
         private static void DrawGodFinalK(Run r, float t)
         {
-            int n = t < 0.10f ? 0 : (t < 0.60f ? 1 : (t < 0.75f ? 3 : (t < 1.30f ? 2 : (t < 1.38f ? 4 : (t < 2.85f ? 5 : 0)))));
+            int n = t < 0.10f ? 0 : (t < 0.60f ? 1 : (t < 1.30f ? 3 : (t < 2.85f ? 1 : 0)));
             Keep(r, true);
             Pose(r, r.Actor, n, Vector2.Zero, false, 1f, 0f);
             float gg = Bump(t, 0.15f, 0.65f);
             for (int i = 0; i < 2; i++)
             {
-                Burst(r.PalmGlow[i], r.Muzzle + new Vector2((-4f - 10f * i) * r.Side, -6f + 12f * i) * r.Bm, (0.18f + 0.05f * Mathf.Sin(t * 40f + i)) * gg * r.Bm, new Color(1f, 0.85f, 0.3f, 0.95f * gg));
+                Burst(r.PalmGlow[i], r.Palm + new Vector2((-4f - 10f * i) * r.Side, -6f + 12f * i) * r.Bm, (0.18f + 0.05f * Mathf.Sin(t * 40f + i)) * gg * r.Bm, new Color(1f, 0.85f, 0.3f, 0.95f * gg));
             }
-            PullSparks(r, t, r.Muzzle, 0.15f, 0.65f, new Color(1f, 0.85f, 0.3f));
-            float b = Smooth(Win(t, 0.75f, 1.25f)) * (1f - Win(t, 1.28f, 1.36f));
-            if (b > 0f) { Burst(r.Ball, r.Cupped + new Vector2(10f * r.Side, 0f) * r.Bm, (0.2f + 0.2f * b) * (0.92f + 0.08f * Mathf.Sin(t * 45f)) * r.Bm, new Color(0.45f, 0.75f, 1f, 0.8f * b)); }
+            if (t < 0.65f) { PullSparks(r, t, r.Palm, 0.15f, 0.65f, new Color(1f, 0.85f, 0.3f)); }
+            KiBall(r, t, 0.64f, 1.20f, 2.85f, GodPath, GodCup, GodBall);
+            if (t >= 0.65f && t < 1.30f) { PullSparks(r, t, r.Cupped, 0.70f, 1.28f, new Color(0.55f, 0.85f, 1f)); }
             float blen = Fire(r, t, 1.38f, 2.85f, new Color(0.75f, 0.9f, 1f));
-            // the yellow ki ribbons winding along the wave: deep gold spiky edge, yellow middle, pale core; the stretches behind it at 35 %
-            float fade = Win(t, 2.60f, 2.85f), wd = Smooth(Win(t, 1.38f, 1.98f));
-            if (t < 1.42f || fade >= 1f || r.Ribbons == null) { return; }
-            float u = r.Bm;
-            int seed = (int)(t * 15f);
-            float seedF = Smooth(t * 15f - seed);
-            for (int i = 0; i < 3; i++)
-            {
-                List<Vector2> path = s_ribbonPath;
-                path.Clear();
-                for (float x = 0f; x < blen; x += 10f * u)
-                {
-                    float rr = Mathf.Lerp(Mathf.Lerp(r.RNear, 0.34f * 300f * u, wd), Mathf.Lerp(r.RInit, 0.72f * 300f * u, wd), x / Mathf.Max(blen, 1f)) * 0.62f;
-                    path.Add(r.Muzzle + new Vector2(x * r.Side, Mathf.Sin(x / u * 0.028f - t * 14f + i * Mathf.Tau / 3f) * rr));
-                }
-                if (path.Count < 3) { continue; }
-                int m = path.Count;
-                // the 3 layers' outlines and colours, written straight into reused arrays (Godot copies them when they are set)
-                for (int k = 0; k < 3; k++) { s_ribbonPolys[k] = VegetaShapePool.Take(m * 2); if (s_ribbonCols[k] == null || s_ribbonCols[k].Length != m * 2) { s_ribbonCols[k] = new Color[m * 2]; } }
-                for (int j = 0; j < m; j++)
-                {
-                    Vector2 d = (path[Math.Min(j + 1, m - 1)] - path[Math.Max(j - 1, 0)]).Normalized();
-                    Vector2 nrm = new Vector2(-d.Y, d.X);
-                    float ph = Mathf.Abs(path[j].X - r.Muzzle.X) / u * 0.028f - t * 14f + i * Mathf.Tau / 3f;
-                    float w = (10f + 2f * i) * (0.75f + 0.25f * Mathf.Abs(Mathf.Cos(ph))) * (0.45f + 0.55f * wd) * u;
-                    float j1 = Mathf.Lerp(Mathf.PosMod(Mathf.Sin(j * 12.9898f + seed * 78.233f + i * 3.1f) * 43758.5453f, 1f), Mathf.PosMod(Mathf.Sin(j * 12.9898f + (seed + 1) * 78.233f + i * 3.1f) * 43758.5453f, 1f), seedF) - 0.5f;
-                    float j2 = Mathf.Lerp(Mathf.PosMod(Mathf.Sin(j * 39.3468f + seed * 11.135f + i * 7.7f) * 24634.6345f, 1f), Mathf.PosMod(Mathf.Sin(j * 39.3468f + (seed + 1) * 11.135f + i * 7.7f) * 24634.6345f, 1f), seedF) - 0.5f;
-                    float sp1 = (j1 + 0.5f) * (j1 + 0.5f) * (j % 2 == 0 ? 12f : 4f) * u, sp2 = (j2 + 0.5f) * (j2 + 0.5f) * (j % 2 == 1 ? 12f : 4f) * u;
-                    float depth = Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(-0.3f, 0.3f, Mathf.Cos(ph)));
-                    for (int k = 0; k < 3; k++)
-                    {
-                        float a1 = k == 0 ? w + sp1 : (k == 1 ? w * 0.68f + sp1 * 0.35f : w * 0.3f);
-                        float a2 = k == 0 ? w + sp2 : (k == 1 ? w * 0.68f + sp2 * 0.35f : w * 0.3f);
-                        Color c = k == 0 ? new Color(0.95f, 0.52f, 0.04f, depth) : (k == 1 ? new Color(1f, 0.84f, 0.18f, depth) : new Color(1f, 0.98f, 0.82f, depth));
-                        s_ribbonPolys[k][j] = path[j] + nrm * a1; s_ribbonPolys[k][m * 2 - 1 - j] = path[j] - nrm * a2;
-                        s_ribbonCols[k][j] = c; s_ribbonCols[k][m * 2 - 1 - j] = c;
-                    }
-                }
-                for (int k = 0; k < 3; k++)
-                {
-                    Polygon2D p = r.Ribbons[i * 3 + k];
-                    p.Polygon = s_ribbonPolys[k]; p.VertexColors = s_ribbonCols[k]; p.Color = new Color(1f, 1f, 1f, 0.95f * (1f - fade)); p.Visible = true;
-                }
-            }
+            // the golden ki winding round the wave
+            float fade = Win(t, 2.60f, 2.85f);
+            if (t < 1.42f || fade >= 1f || r.Winds == null) { return; }
+            VegetaMod.VegetaCode.Presentation.VegetaKiWinds.Set(r.Winds, r.Muzzle, r.Side, blen, Mathf.Abs(r.EdgeX - r.Muzzle.X) + 300f * r.Bm, r.Bm, t, Smooth(Win(t, 1.38f, 1.98f)), fade, GodR1, GodBall);
         }
-
-        // God Final Kamehameha's ribbon buffers, reused every frame
-        private static readonly List<Vector2> s_ribbonPath = new List<Vector2>();
-        private static readonly Vector2[][] s_ribbonPolys = new Vector2[3][];
-        private static readonly Color[][] s_ribbonCols = new Color[3][];
 
         private static void Stop(Creature me, Run r)
         {

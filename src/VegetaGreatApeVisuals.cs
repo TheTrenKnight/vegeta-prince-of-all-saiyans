@@ -45,9 +45,9 @@ namespace VegetaMod.VegetaCode.Characters
 			return text2;
 		}
 
-		public static void ApplyScale(Creature creature)
+		public static void ApplyScale(Creature creature, bool atOnce = false)
 		{
-			VegetaTurnEndFix.ApplyScale(creature);
+			VegetaTurnEndFix.ApplyScale(creature, atOnce);
 		}
 	}
 }

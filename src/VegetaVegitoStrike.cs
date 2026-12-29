@@ -18,6 +18,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using VegetaMod.VegetaCode.Characters;
 using VegetaMod.VegetaCode.Helpers;
 using VegetaMod.VegetaCode.Powers;
+using VegetaMod.VegetaCode.Presentation;
 
 namespace VegetaMod.VegetaCode.Cards.Token
 {    // Vegito: made only by Potara Earrings (VegetaVegitoPower), always upgraded, removed when the fusion breaks.
@@ -29,6 +30,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
             Creature me = Owner == null ? null : Owner.Creature;
             bool shown = VegetaVegitoPunch.Play(me);
             ulong start = Godot.Time.GetTicksMsec();
+            VegetaRunUp.Go("VEGETAMOD-VEGETA_VEGITO_STRIKE", me, cardPlay);
             if (shown) { await VegetaFusionDance.Wait(VegetaVegitoPunch.HitAt); }
             AttackCommand attack = CommonActions.CardAttack(this, cardPlay, 1, null, null, null);
             if (shown) { attack = attack.WithNoAttackerAnim(); }

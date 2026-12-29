@@ -347,26 +347,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 			else if (nodeOrNull == null)
 			{
-				nodeOrNull = new Node2D();
-				((Node)nodeOrNull).Name = (StringName)("CellDarkAura");
-				((CanvasItem)nodeOrNull).ZIndex = -1;
-				Hang((Node)(object)val2, (Node)(object)nodeOrNull);
-				nodeOrNull.GlobalScale = Vector2.One;
-				Sprite2D nodeOrNull2 = ((Node)val2).GetNodeOrNull<Sprite2D>((NodePath)("Visuals/StaticModel"));
-				bool flag = nodeOrNull2 != null && nodeOrNull2.Texture != null;
-				Node2D obj = nodeOrNull;
-				Vector2 globalPosition;
-				if (!flag)
-				{
-					globalPosition = val2.GlobalPosition;
-				}
-				else
-				{
-					Rect2 rect = nodeOrNull2.GetRect();
-					globalPosition = ((Node2D)nodeOrNull2).ToGlobal(rect.GetCenter());
-				}
-				obj.GlobalPosition = globalPosition;
-				Hang((Node)(object)nodeOrNull, (Node)(object)VegetaCombatPresentation.CreateAmbientStream((Texture2D)(object)VegetaCombatPresentation.GetParticleDotTexture(), Lighten(color, 0.42f), color, 34, 1.5f, new Vector2(58f, 96f), new Vector2(0f, -26f), 0.35f, 1.1f));
+				Sprite2D body = ((Node)val2).GetNodeOrNull<Sprite2D>((NodePath)("Visuals/StaticModel"));
+				if (body != null) { VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Standing((Node)(object)val2, body, "CellDarkAura"); }
 			}
 		}
 

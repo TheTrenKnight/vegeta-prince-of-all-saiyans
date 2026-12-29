@@ -74,7 +74,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
-		public static void ApplyScale(Creature creature)
+		public static void ApplyScale(Creature creature, bool atOnce = false)
 		{
 			try
 			{
@@ -88,7 +88,7 @@ namespace VegetaMod.VegetaCode.Presentation
 					float num = ((!creature.IsDead && creature.HasPower<VegetaGreatApePower>()) ? 1.5f : 1f);
 					if (Math.Abs(creatureNode.Visuals.DefaultScale - num) > 0.01f)
 					{
-						creatureNode.SetDefaultScaleTo(num, creature.IsDead ? 0f : 0.35f);
+						creatureNode.SetDefaultScaleTo(num, creature.IsDead || atOnce ? 0f : 0.35f);
 					}
 				}
 			}

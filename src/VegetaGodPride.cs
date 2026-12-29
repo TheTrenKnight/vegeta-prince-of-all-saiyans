@@ -150,7 +150,12 @@ namespace VegetaMod.VegetaCode.Forms
 			{
 				return;
 			}
-			switch (Stage(me))
+			int from = Stage(me);
+			if (from >= 3 || Stacks(me) < NeededFor(from + 1))
+			{
+				return;
+			}
+			switch (from)
 			{
 			case 0:
 			{
@@ -266,7 +271,7 @@ namespace VegetaMod.VegetaCode.Forms
 		{
 			Player owner = ((CardModel)card).Owner;
 			await Gain(ctx, owner, (CardModel)(object)card, 1);
-			await VegetaEgoPower.GainEgo(ctx, owner, ((CardModel)card).DynamicVars["Ego"].BaseValue, (CardModel)(object)card);
+			await VegetaEgoPower.FromCard(ctx, owner, ((CardModel)card).DynamicVars["Ego"].BaseValue, (CardModel)(object)card);
 		}
 
 		public static Task Upkeep(PowerModel power, PlayerChoiceContext ctx, Player player)
@@ -339,8 +344,6 @@ namespace VegetaMod.VegetaCode.Forms
 		{
 			try
 			{
-				// The game's template powers (the ownerless copies its lists are built from) refuse an Owner read
-				// (CanonicalModelException). They have no owner to judge by: ask only a live copy, else the default icon.
 				Creature owner = power.IsMutable ? power.Owner : null;
 				int num = Stage(owner);
 				if (power is VegetaSuperSaiyanGodPower && num == 1 && Mastered(owner, 1))
@@ -374,7 +377,7 @@ namespace VegetaMod.VegetaCode.Forms
 			string text = "res://Vegeta/Images/Powers/" + (big ? "Big/" : "");
 			try
 			{
-				if (power.IsMutable && power.Owner != null && Stage(power.Owner) == 3 && Mastered(power.Owner, 3))   // template power: no owner, see IconOverride
+				if (power.IsMutable && power.Owner != null && Stage(power.Owner) == 3 && Mastered(power.Owner, 3))
 				{
 					string text2 = M("vegeta_super_saiyan_blue_evolved_power", big);
 					if (text2 != null)
@@ -419,6 +422,8 @@ namespace VegetaMod.VegetaCode.Forms
 			}
 		}
 
+		private static readonly System.Reflection.FieldInfo s_powerModel = HarmonyLib.AccessTools.Field(typeof(NPower), "_model");
+
 		private static void ReloadIcons(Node node)
 		{
 			foreach (Node child in node.GetChildren(false))
@@ -428,7 +433,8 @@ namespace VegetaMod.VegetaCode.Forms
 				{
 					try
 					{
-						if (val.Model is VegetaSuperSaiyanGodPower || val.Model is VegetaSuperSaiyanBluePower || val.Model is VegetaSuperSaiyanBlueEvolvedPower)
+						PowerModel shown = s_powerModel == null ? null : s_powerModel.GetValue(val) as PowerModel;
+						if (shown is VegetaSuperSaiyanGodPower || shown is VegetaSuperSaiyanBluePower || shown is VegetaSuperSaiyanBlueEvolvedPower)
 						{
 							((GodotObject)val).Call((StringName)("Reload"), (Variant[])(object)new Variant[0]);
 						}

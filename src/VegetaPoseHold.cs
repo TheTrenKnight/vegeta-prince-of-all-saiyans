@@ -74,12 +74,33 @@ namespace VegetaMod.VegetaCode.Characters
                 }
                 Extend(s, seconds);
                 VegetaFxMotion.Crossfade(s, tex, 0.1f);
+                VegetaPowerBallOrb.Show(s, posePath);
+                VegetaPunchLines.Show(s, posePath);
                 Sprite2D model = s;
                 tree.CreateTimer(seconds, true, false, false).Timeout += delegate { RestoreIfLatest(model, true); };
             }
             catch (Exception ex)
             {
                 GD.PrintErr("[Vegeta] pose swap skipped: " + ex.Message);
+            }
+        }
+
+        public static bool Cut(Sprite2D s, string posePath, float seconds)
+        {
+            try
+            {
+                SceneTree tree = Valid(s) && s.IsInsideTree() ? s.GetTree() : null;
+                Texture2D tex = tree == null ? null : ResourceLoader.Load<Texture2D>(posePath, null, ResourceLoader.CacheMode.Reuse);
+                if (tex == null) { return false; }
+                Extend(s, seconds);
+                VegetaFrames.Cut(s, tex);
+                tree.CreateTimer(seconds, true, false, false).Timeout += delegate { RestoreIfLatest(s, true); };
+                return true;
+            }
+            catch (Exception ex)
+            {
+                GD.PrintErr("[Vegeta] pose cut skipped: " + ex.Message);
+                return false;
             }
         }
 

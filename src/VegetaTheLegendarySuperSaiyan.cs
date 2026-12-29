@@ -47,23 +47,6 @@ public class VegetaTheLegendarySuperSaiyan : VegetaCard, IVegetaResultPile
 
 	public PileType VegetaResultPile => PileType.Hand;   // the pile after a play
 
-	public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-	{
-		if (cardPlay.Card == this && cardPlay.IsLastInSeries)
-		{
-			CardPile pile = base.Pile;
-			if (pile != null && pile.Type == PileType.Play && base.Owner != null)
-			{
-				PlayerCombatState playerCombatState = base.Owner.PlayerCombatState;
-				if (playerCombatState != null && playerCombatState.Hand.Cards.Count >= CardPile.MaxCardsInHand)
-				{
-					return CardPileCmd.Add(this, PileType.Draw, CardPilePosition.Top);
-				}
-			}
-		}
-		return base.AfterCardPlayed(choiceContext, cardPlay);
-	}
-
 	protected override IEnumerable<IHoverTip> ExtraHoverTips
 	{
 		get

@@ -55,7 +55,6 @@ public class VegetaSaiyanScouter : VegetaRelic
 
 	public int GravityRank => _gravityRank;
 
-	/// <summary>A gravity level is set on this Scouter and its owner is Vegeta.</summary>
 	public bool GravityActive => _gravityRank >= 1 && Owner != null && Owner.Character is VegetaMod.VegetaCode.Characters.Vegeta;
 
 	// Meditate (400x and up): the rest site it belongs to in the current act (the first one reached; act x 1000 + floor), and the rest
@@ -118,7 +117,7 @@ public class VegetaSaiyanScouter : VegetaRelic
 	// SetCurrentHp), after which the game tells every listener that his HP changed.
 	public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
 	{
-		if (delta > 0m && Owner != null && creature == Owner.Creature) { await VegetaMod.VegetaCode.Gravity.VegetaGravityRoom.ShowLevel(this); }
+		if (delta > 0m && Owner != null && creature == Owner.Creature && MegaCrit.Sts2.Core.Combat.CombatManager.Instance.IsInProgress) { await VegetaMod.VegetaCode.Gravity.VegetaGravityRoom.ShowLevel(this); }
 	}
 
 	public override Task AfterCombatEnd(CombatRoom room)

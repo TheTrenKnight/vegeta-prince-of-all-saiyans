@@ -484,11 +484,21 @@ namespace VegetaMod.VegetaCode.Cards
 		public static async Task DestroyerAwakens(CardModel card, PlayerChoiceContext ctx, CardPlay play)
 		{
 			Creature me = Self(card);
+			if (!me.HasPower<VegetaUltraEgoPower>() && !me.HasPower<VegetaUltraEgoDestroyerPower>() && VegetaGreatApePower.HasOtherForm(me))
+			{
+				await VegetaUltraEgoTriggerHelper.RemoveSaiyanTransformsForUltraEgo(me);
+			}
 			await PowerCmd.Remove<VegetaSuperSaiyan4Power>(me);
 			await PowerCmd.Remove<VegetaUltraEgoPower>(me);
-			PowerModel destroyer = ((PowerModel)ModelDb.Power<VegetaUltraEgoDestroyerPower>()).ToMutable(0);
-			await VegetaPowerCmd.Apply(ctx, destroyer, me, 1m, me, card);
-			await VegetaBetaCompat.Exhaust(ctx, card, false, false);
+			if (!me.HasPower<VegetaUltraEgoDestroyerPower>())
+			{
+				PowerModel destroyer = ((PowerModel)ModelDb.Power<VegetaUltraEgoDestroyerPower>()).ToMutable(0);
+				await VegetaPowerCmd.Apply(ctx, destroyer, me, 1m, me, card);
+			}
+			if (play == null || play.IsLastInSeries)
+			{
+				await VegetaBetaCompat.Exhaust(ctx, card, false, false);
+			}
 			VegetaFormVisuals.Refresh(me);
 		}
 

@@ -56,7 +56,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 Vector2 home = root.GlobalPosition;
                 float h = 1536f * Math.Abs(s.GlobalScale.Y);
                 float side = pn.VfxSpawnPosition.X < home.X ? -1f : 1f;
-                float dx = (pn.VfxSpawnPosition.X - side * 0.95f * h) - home.X;
+                float dx = (pn.VfxSpawnPosition.X - side * (move == "kick" ? 0.57f : 0.53f) * h) - home.X;
                 if (dx * side <= 0f) { return Strike; }
                 Tween tw = root.CreateTween();
                 tw.TweenMethod(Callable.From<float>(delegate (float t)

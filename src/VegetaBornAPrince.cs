@@ -19,6 +19,12 @@ namespace VegetaMod.VegetaCode.Cards.Ancient
     {
         private int _supremacyTurn = -1;
 
+        protected override void AfterCloned()
+        {
+            base.AfterCloned();
+            _supremacyTurn = -1;
+        }
+
         protected override IEnumerable<DynamicVar> CanonicalVars { get { return new DynamicVar[] { new DynamicVar("Stars", 4m), new DynamicVar("Supremacy", 1m) }; } }
 
         protected override IEnumerable<IHoverTip> ExtraHoverTips { get { return new IHoverTip[] { HoverTipFactory.FromPower<VegetaSaiyanSupremacyPower>() }; } }

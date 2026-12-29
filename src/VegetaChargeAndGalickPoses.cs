@@ -25,7 +25,13 @@ namespace VegetaMod.VegetaCode.Presentation
 		private static readonly Dictionary<ulong, string> s_pending = new Dictionary<ulong, string>();
 
 		// the game resets the fight: the old fight's sprites are let go
-		public static void ForgetSprites() { s_pending.Clear(); }
+		public static void ForgetSprites()
+		{
+			s_pending.Clear();
+			if (VegetaCombatPresentation.GalickGunPoseOriginalTextures != null) { VegetaCombatPresentation.GalickGunPoseOriginalTextures.Clear(); }
+			if (VegetaCombatPresentation.GalickGunPoseOriginalPositions != null) { VegetaCombatPresentation.GalickGunPoseOriginalPositions.Clear(); }
+			if (VegetaCombatPresentation.GalickGunPoseOriginalScales != null) { VegetaCombatPresentation.GalickGunPoseOriginalScales.Clear(); }
+		}
 
 		public static float PoseZoom = 1f;
 
@@ -102,6 +108,7 @@ namespace VegetaMod.VegetaCode.Presentation
 						Do("CrossfadeTexture", () => VegetaCombatPresentation.CrossfadeTexture(model, val, 0.1f));
 						VegetaPoseHold.Bump(model, null, 1.6f);
 						s_pending[((GodotObject)model).GetInstanceId()] = firePath;
+						VegetaChargeOrb.Show(model, text);
 						return;
 					}
 				}

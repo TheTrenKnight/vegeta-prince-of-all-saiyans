@@ -1,4 +1,4 @@
-// VegetaBigBangAttack: the card "Big Bang Attack" (Rare Attack; 3 Energy; target: AnyEnemy).
+// VegetaBigBangAttack: the card "Big Bang Attack" (Rare Attack; 2 Energy, 2 Ki; target: AnyEnemy).
 // Played by VegetaCardMoves.BigBang.
 
 using System.Collections.Generic;
@@ -12,10 +12,12 @@ namespace VegetaMod.VegetaCode.Cards.Rare;
 
 public class VegetaBigBangAttack : VegetaCard
 {
-	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(36m, ValueProp.Move), new DynamicVar("Stars", 2m) };
+	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(36m, ValueProp.Move) };
+
+	public override int CanonicalStarCost => 2;
 
 	public VegetaBigBangAttack()
-		: base(3, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
+		: base(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 	{
 	}
 

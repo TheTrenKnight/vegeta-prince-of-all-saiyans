@@ -82,6 +82,9 @@ namespace VegetaMod.VegetaCode.Presentation
 			Vector2 back = OnPose(staticModel2, VegetaGreatApeBeamPoses.ChargeBack(staticModel), num);
 			Vector2 front = OnPose(staticModel2, VegetaGreatApeBeamPoses.ChargeFront(staticModel), num);
 			Vector2 palms = OnPose(staticModel2, VegetaGreatApeBeamPoses.Fire(staticModel), num);
+			string throwPose = VegetaGreatApeBeamPoses.ThrowPoseFor(staticModel);
+			if (throwPose != VegetaMod.VegetaCode.Characters.VegetaGreatApeVisuals.IdlePath) { palms = VegetaChargeOrb.InFront(staticModel2, throwPose, palms, VegetaStripBeams.FlashBall); }   // in front of his palms, not on them
+			else { palms += new Vector2(VegetaStripBeams.FlashBall * 0.85f * (staticModel2.FlipH ? -1f : 1f), 0f); }   // the Great Ape: just outside his jaws
 			Vector2 impact = palms + new Vector2(700f * num, 0f);
 			Vector2 chest;
 			if (val != null && Chest(val, out chest))
@@ -102,7 +105,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			((Node)anchor).AddChild((Node)(object)val3, false, (Node.InternalMode)0);
 			val3.GlobalScale = Vector2.One;
 			val3.GlobalPosition = Vector2.Zero;
-			Do("TrySwapToPose", () => VegetaCombatPresentation.TrySwapToPose(player.Creature, staticModel2, VegetaGreatApeBeamPoses.RaisePoseFor(staticModel2), 3.94f));
+			Do("TrySwapToPose", () => VegetaCombatPresentation.TrySwapToPose(player.Creature, staticModel2, VegetaGreatApeBeamPoses.RaisePoseFor(staticModel2), 4.35f));
 			Node2D orbBack = Orb(val3, back, look);
 			Node2D orbFront = Orb(val3, front, look);
 			Node2D sparks = new Node2D();
@@ -117,12 +120,17 @@ namespace VegetaMod.VegetaCode.Presentation
 			rng.Randomize();
 			Tween val4 = ((Node)val3).CreateTween();
 			val4.SetPauseMode((Tween.TweenPauseMode)2);
+			ulong began = Time.GetTicksMsec();
+			Action<float, float> fire = delegate(float f, float alpha)
+			{
+				VegetaStripBeams.SmoothFinalFlash(cone, (Time.GetTicksMsec() - began) / 1000f, palms, val2, num2 * f, num2, alpha, look.God);
+			};
 			Action<float> grow = delegate(float f)
 			{
 				float num4 = Mathf.Lerp(30f, 150f, f);
 				SetOrb(orbBack, num4, 1f);
 				SetOrb(orbFront, num4, 1f);
-				UpdateSparks(sparks, rng, back, front, num4, (int)Mathf.Lerp(3f, 8f, f), look);
+				UpdateSparks(sparks, rng, back, front, num4 * 0.36f, (int)Mathf.Lerp(3f, 8f, f), look);
 			};
 			val4.TweenMethod(Callable.From<float>(grow), (Variant)(0f), (Variant)(2.94f / 3.05f), 2.94);
 			val4.TweenCallback(Callable.From((Action)delegate
@@ -132,24 +140,30 @@ namespace VegetaMod.VegetaCode.Presentation
 			val4.TweenMethod(Callable.From<float>(grow), (Variant)(2.94f / 3.05f), (Variant)(1f), 0.11);
 			val4.TweenCallback(Callable.From((Action)delegate
 			{
-				((CanvasItem)orbBack).Visible = false;
-				((CanvasItem)orbFront).Visible = false;
 				((CanvasItem)sparks).Visible = false;
 			}));
-			val4.TweenInterval(0.07);
+			// the front ball goes to his palms with his hands and swells to the beam's; the back one shrinks away where it is (they used to vanish 0.07 s before the beam)
+			val4.TweenMethod(Callable.From<float>((Action<float>)delegate(float f)
+			{
+				float with = f * f * (3f - 2f * f);
+				SetOrb(orbBack, 150f * Mathf.Max(0f, 1f - f / 0.4f), 1f);
+				orbFront.GlobalPosition = front.Lerp(palms, with);
+				SetOrb(orbFront, Mathf.Lerp(150f, VegetaStripBeams.FlashBall / 0.2f, with), 1f, 1f - Mathf.Min(f / 0.3f, 1f));
+			}), (Variant)(0f), (Variant)(1f), 0.07);
 			val4.TweenCallback(Callable.From((Action)delegate
 			{
+				((CanvasItem)orbBack).Visible = false;
+				((CanvasItem)orbFront).Visible = false;
 				((CanvasItem)cone).Visible = true;
-				((CanvasItem)muzzle).Visible = true;
+				((CanvasItem)muzzle).Visible = false;   // the smooth beam brings its own burst
 				SetOrb(muzzle, 72f, 1f);
 			}));
 			val4.TweenMethod(Callable.From<float>((Action<float>)delegate(float f)
 			{
-				UpdateCone(cone, rng, palms, palms + (far - palms) * f, 90f, Mathf.Lerp(120f, 760f, f), 1f, look);
+				fire(f, 1f);
 			}), (Variant)(0.05f), (Variant)(1f), 0.28);
 			val4.TweenCallback(Callable.From((Action)delegate
 			{
-				Do("PlaySfx", () => VegetaCombatPresentation.PlaySfx(visualsRoot, "FinalFlashSfx", "res://Vegeta/Audio/sfx/combat/hit/sfx_hit_light_a.wav", -2f, true));
 				Do("PlayImpactFeedback", () => VegetaCombatPresentation.PlayImpactFeedback((ShakeStrength)4, (ShakeDuration)2, true));
 				Do("SpawnRadialBurst", () => VegetaCombatPresentation.SpawnRadialBurst(anchor, impact, 5f, 0.45f));
 			}));
@@ -158,12 +172,12 @@ namespace VegetaMod.VegetaCode.Presentation
 				val4.TweenInterval(0.05);
 				val4.TweenCallback(Callable.From((Action)delegate
 				{
-					UpdateCone(cone, rng, palms, far, 90f, 760f, 1f, look);
+					fire(1f, 1f);
 				}));
 			}
 			val4.TweenMethod(Callable.From<float>((Action<float>)delegate(float f)
 			{
-				UpdateCone(cone, rng, palms, far, 90f, 760f, 1f - f, look);
+				fire(1f, 1f - f);
 				SetOrb(muzzle, 72f, 1f - f);
 			}), (Variant)(0f), (Variant)(1f), 0.3);
 			val4.TweenCallback(Callable.From((Action)((Node)val3).QueueFree));
@@ -179,34 +193,13 @@ namespace VegetaMod.VegetaCode.Presentation
 			Node2D val = new Node2D();
 			((Node)parent).AddChild((Node)(object)val, false, (Node.InternalMode)0);
 			val.GlobalPosition = at;
-			float[] array = new float[3] { 2.6f, 1.4f, 0.7f };
-			for (int i = 0; i < 3; i++)
-			{
-				Sprite2D val2 = new Sprite2D();
-				val2.Texture = (Texture2D)(object)Glow();
-				((CanvasItem)val2).Material = (Material)(object)Additive();
-				((CanvasItem)val2).Modulate = look.Orb[i];
-				((GodotObject)val2).SetMeta((StringName)("k"), (Variant)(array[i]));
-				((GodotObject)val2).SetMeta((StringName)("a"), (Variant)(look.Orb[i].A));
-				((Node)val).AddChild((Node)(object)val2, false, (Node.InternalMode)0);
-			}
+			VegetaKiBall.On(val, look.God ? VegetaKiBall.Lemon : VegetaKiBall.Gold);
 			return val;
 		}
 
-		private static void SetOrb(Node2D orb, float sizeGame, float alpha)
+		private static void SetOrb(Node2D orb, float sizeGame, float alpha, float rays = 1f)
 		{
-			foreach (Node child in ((Node)orb).GetChildren(false))
-			{
-				Sprite2D val = (Sprite2D)(object)((child is Sprite2D) ? child : null);
-				if (val != null)
-				{
-					float num = (float)((GodotObject)val).GetMeta((StringName)("k"), default(Variant));
-					float num2 = (float)((GodotObject)val).GetMeta((StringName)("a"), default(Variant));
-					((Node2D)val).Scale = Vector2.One * sizeGame * num / 128f;
-					Color modulate = ((CanvasItem)val).Modulate;
-					((CanvasItem)val).Modulate = new Color(modulate.R, modulate.G, modulate.B, num2 * alpha);
-				}
-			}
+			VegetaKiBall.Set(((Node)orb).GetNodeOrNull<Sprite2D>("VegetaKiBall"), sizeGame * 0.2f, alpha, rays);
 		}
 
 		private static readonly Vector2[] s_orbAt = new Vector2[2];   // the two orbs' spots, reused

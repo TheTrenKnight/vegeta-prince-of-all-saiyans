@@ -49,6 +49,7 @@ namespace VegetaMod.VegetaCode.Forms
         {
             Creature me = card.Owner == null ? null : card.Owner.Creature;
             if (me == null) { return; }
+            if (!VegetaSupremacy.LegendaryReady(card, true)) { return; }
             VegetaSuperSaiyanPower stage = me.GetPower<VegetaSuperSaiyanPower>();
             int now = 0;
             bool kiGiven = false;
@@ -234,7 +235,7 @@ namespace VegetaMod.VegetaCode.Forms
             return null;
         }
 
-        public static Task SsTurnStartEarly(PowerModel power, PlayerChoiceContext ctx, Player player)
+        public static Task SsNewTurn(PowerModel power, Player player)
         {
             if (player != power.Owner.Player) { return Task.CompletedTask; }
             ((VegetaSuperSaiyanPower)power)._firstAttackBonusKiGrantedThisTurn = false;
@@ -243,6 +244,7 @@ namespace VegetaMod.VegetaCode.Forms
 
         public static bool FusionLeaves(CardModel c)
         {
+            if (VegetaGogetaPower.IsEscape(c)) { return false; }
             return VegetaFusionCards.IsFusionCard(c) || c.Type == CardType.Status || c.Type == CardType.Curse || c is VegetaMetamoranFusion || c is VegetaPotaraEarrings;
         }
 

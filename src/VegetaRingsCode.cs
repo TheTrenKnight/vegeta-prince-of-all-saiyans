@@ -45,20 +45,31 @@ namespace VegetaMod.VegetaCode.Cards
 
         private static readonly Dictionary<string, Vector2> Fists = new Dictionary<string, Vector2>(StringComparer.OrdinalIgnoreCase)
         {
-            { Dir + "vegeta_combat_model_attack_pose.png", new Vector2(1980f, 1012f) },
-            { Dir + "vegeta_combat_model_majin_attack_pose.png", new Vector2(1675f, 690f) },
-            { Dir + "vegeta_combat_model_super_saiyan_1_attack_pose.png", new Vector2(1990f, 975f) },
-            { Dir + "vegeta_combat_model_super_saiyan_2_attack_pose.png", new Vector2(1975f, 720f) },
-            { Dir + "vegeta_combat_model_super_saiyan_3_attack_pose.png", new Vector2(1432f, 790f) },
+            { Dir + "vegeta_combat_model_attack_pose.png", new Vector2(1975f, 1145f) },
+            { Dir + "vegeta_combat_model_majin_attack_pose.png", new Vector2(1490f, 800f) },
+            { Dir + "vegeta_combat_model_super_saiyan_1_attack_pose.png", new Vector2(1490f, 800f) },
+            { Dir + "vegeta_combat_model_super_saiyan_2_attack_pose.png", new Vector2(1490f, 800f) },
+            { Dir + "vegeta_combat_model_super_vegeta_attack_pose.png", new Vector2(1985f, 1145f) },
+            { Dir + "vegeta_combat_model_super_saiyan_3_attack_pose.png", new Vector2(1415f, 885f) },
+            { Dir + "vegeta_combat_model_super_saiyan_4_attack_pose.png", new Vector2(860f, 1110f) },
+            { Dir + "vegeta_combat_model_super_saiyan_god_attack_pose.png", new Vector2(1230f, 1660f) },
+            { Dir + "vegeta_combat_model_super_saiyan_blue_attack_pose.png", new Vector2(1390f, 800f) },
+            { Dir + "vegeta_combat_model_super_saiyan_blue_evolved_attack_pose.png", new Vector2(1560f, 1180f) },
+            { Dir + "vegeta_combat_model_ultra_ego_attack_pose.png", new Vector2(1490f, 800f) },
+            { Dir + "vegeta_combat_model_ultra_ego_destroyer_attack_pose.png", new Vector2(1010f, 1410f) },
+            { Dir + "vegeta_combat_model_great_ape_attack_pose.png", new Vector2(1290f, 1250f) },
         };
 
         // power ball pose: the ki ball point as fractions (x from the picture's centre, y from its top), as VegetaFrames.BallPoints
         private static readonly Dictionary<string, Vector2> Balls = new Dictionary<string, Vector2>(StringComparer.OrdinalIgnoreCase)
         {
-            { Dir + "vegeta_combat_model_majin_power_ball_pose.png", new Vector2(0.066f, 0.561f) },
-            { Dir + "vegeta_combat_model_super_saiyan_1_power_ball_pose.png", new Vector2(0.066f, 0.561f) },
-            { Dir + "vegeta_combat_model_super_saiyan_2_power_ball_pose.png", new Vector2(0.066f, 0.561f) },
-            { Dir + "vegeta_combat_model_super_saiyan_3_power_ball_pose.png", new Vector2(0.034f, 0.502f) },
+            { Dir + "vegeta_combat_model_majin_power_ball_pose.png", new Vector2(0.0435f, 0.566f) },
+            { Dir + "vegeta_combat_model_super_saiyan_1_power_ball_pose.png", new Vector2(0.0435f, 0.566f) },
+            { Dir + "vegeta_combat_model_super_saiyan_2_power_ball_pose.png", new Vector2(0.0435f, 0.566f) },
+            { Dir + "vegeta_combat_model_super_vegeta_power_ball_pose.png", new Vector2(0.1177f, 0.2515f) },
+            { Dir + "vegeta_combat_model_super_saiyan_3_power_ball_pose.png", new Vector2(0.0352f, 0.491f) },
+            { Dir + "vegeta_combat_model_super_saiyan_4_power_ball_pose.png", new Vector2(0.1138f, 0.5176f) },
+            { Dir + "vegeta_combat_model_super_saiyan_god_power_ball_pose.png", new Vector2(0.1396f, 0.2285f) },
         };
 
         private static ImageTexture s_ring, s_band, s_halfBand;
@@ -156,6 +167,7 @@ namespace VegetaMod.VegetaCode.Cards
                 if (!string.IsNullOrEmpty(gather))
                 {
                     VegetaFxMotion.SwapPose(creature, model, gather, Gather + 0.05f);
+                    VegetaPowerBallOrb.Tint(model, Gold);
                 }
                 SceneTree tree = model.GetTree();
                 if (tree != null && !string.IsNullOrEmpty(thrust))
@@ -204,7 +216,7 @@ namespace VegetaMod.VegetaCode.Cards
                 string thrust = VegetaSpriteChooser.AttackPose(me);
                 Vector2 ball;
                 if (gather == null || !Balls.TryGetValue(gather, out ball)) { ball = new Vector2(0.125f, 0.205f); }
-                GatherGlow(layer, Point(model, new Vector2(1024f + ball.X * 2048f, ball.Y * 2048f), flip), f);
+                GatherGlow(layer, Point(model, new Vector2(1024f + ball.X * 2048f, ball.Y * 2048f), flip), f, !VegetaPowerBallOrb.Has(gather));
                 List<Creature> foes = new List<Creature>(me.CombatState.HittableEnemies);
                 float gap = Gap(foes.Count);
                 SceneTree tree = model.GetTree();
@@ -219,7 +231,7 @@ namespace VegetaMod.VegetaCode.Cards
                         {
                             if (!GodotObject.IsInstanceValid(layer) || !GodotObject.IsInstanceValid(model)) { return; }
                             Vector2 fist;
-                            if (thrust == null || !Fists.TryGetValue(thrust, out fist)) { fist = new Vector2(1980f, 1012f); }
+                            if (thrust == null || !Fists.TryGetValue(thrust, out fist)) { fist = new Vector2(1975f, 1145f); }
                             Throw(layer, Point(model, fist, flip), target, height, f);
                         };
                         n++;
@@ -267,14 +279,17 @@ namespace VegetaMod.VegetaCode.Cards
             t.Finished += delegate { if (GodotObject.IsInstanceValid(n)) { n.QueueFree(); } };
         }
 
-        private static void GatherGlow(Node2D layer, Vector2 at, float f)
+        private static void GatherGlow(Node2D layer, Vector2 at, float f, bool glow)
         {
+            if (glow)
+            {
             Sprite2D core = Glow(layer, at, new Color(Gold.R, Gold.G, Gold.B, 0f), 0.1f * f);
             Tween t = core.CreateTween();
             t.SetParallel(true);
             t.TweenProperty(core, "modulate:a", 1f, 0.3f);
             t.TweenProperty(core, "scale", Vector2.One * 0.55f * f, 0.42f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
             FreeAfter(t, core);
+            }
             for (int k = 0; k < 8; k++)
             {
                 Sprite2D p = new Sprite2D();
@@ -343,7 +358,7 @@ namespace VegetaMod.VegetaCode.Cards
             return true;
         }
 
-        // one ring: a flash at the fist, the ring spins along a low arc to the foe and clamps around it at height h
+        // one ring: a flash at the fist, the ring flies flat along a low arc to the foe and clamps around it at height h
         private static void Throw(Node2D layer, Vector2 fist, Creature foe, float h, float f)
         {
             NCreature node;
@@ -361,7 +376,7 @@ namespace VegetaMod.VegetaCode.Cards
             hoop.Texture = RingTexture();
             hoop.Material = Additive();
             hoop.Modulate = new Color(1f, 0.85f, 0.3f, 1f);
-            hoop.Scale = new Vector2(0.28f, 0.28f) * f;
+            hoop.Scale = new Vector2(0.36f, 0.12f) * f;
             r.AddChild(hoop);
             Sprite2D glow = new Sprite2D();
             glow.Texture = VegetaFxKit.KiGlow();
@@ -376,11 +391,6 @@ namespace VegetaMod.VegetaCode.Cards
             {
                 if (GodotObject.IsInstanceValid(r)) { r.Position = fist.Lerp(mid, u).Lerp(mid.Lerp(spot, u), u); }
             }), 0f, 1f, Flight).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
-            // spinning: the hoop's width swings like a thrown ring turning in the air
-            t.TweenMethod(Callable.From<float>(u =>
-            {
-                if (GodotObject.IsInstanceValid(hoop)) { hoop.Scale = new Vector2(0.28f * Mathf.Abs(Mathf.Cos(u * Mathf.Tau * 2f)) + 0.04f, 0.28f) * f; }
-            }), 0f, 1f, Flight);
             t.Chain().TweenCallback(Callable.From(() =>
             {
                 if (GodotObject.IsInstanceValid(r)) { r.QueueFree(); }

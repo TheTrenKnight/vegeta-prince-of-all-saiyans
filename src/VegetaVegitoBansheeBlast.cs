@@ -64,7 +64,8 @@ namespace VegetaMod.VegetaCode.Cards.Token
             if (me == null || foe == null) { return; }
             bool shown = VegetaVegitoMoves.Play(me, new List<Creature> { foe }, VegetaVegitoMoves.Banshee, false);
             ulong start = Godot.Time.GetTicksMsec();
-            for (int i = 0; i < DynamicVars["Repeat"].IntValue; i++)
+            int hits = HitsNow(cardPlay, DynamicVars["Repeat"].IntValue);
+            for (int i = 0; i < hits; i++)
             {
                 if (shown) { await VegetaFusionDance.Wait(VegetaVegitoMoves.HitTime(VegetaVegitoMoves.Banshee, i) - (Godot.Time.GetTicksMsec() - start) / 1000f); }
                 if (foe.IsDead) { break; }

@@ -53,7 +53,6 @@ namespace VegetaMod.VegetaCode.Cards
                 if (target == null || !target.IsAlive) { break; }
                 await DamageCmd.Attack(card.DynamicVars.Damage.BaseValue).FromVegetaCard(card, play).Targeting(target)
                     .WithHitFx(null, null, "blunt_attack.mp3").Execute(ctx);
-                await PlayerCmd.GainStars(card.DynamicVars["Stars"].BaseValue, card.Owner);
                 if (!target.IsDead) { break; }
                 List<Creature> standing = card.CombatState.HittableEnemies.Where(e => e != null && e.IsAlive).ToList();
                 if (standing.Count == 0) { break; }

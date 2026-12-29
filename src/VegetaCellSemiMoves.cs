@@ -22,9 +22,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
     public static class VegetaCellSemiMoves
     {
         private const string Dir = "res://Vegeta/Images/Cell/cell_semi_";
-        private static readonly Vector2 Palm = new Vector2(480f, 657f);
-        private static readonly Vector2 Ball = new Vector2(1420f, 707f);
         private static readonly Color Ki = new Color(0.45f, 0.95f, 1.2f);
+        private static readonly Vector2 Palm = new Vector2(505f, 710f), Cup1 = new Vector2(1222f, 832f), Cup2 = new Vector2(1222f, 832f);
         private static readonly Dictionary<ulong, int> s_run = new Dictionary<ulong, int>();
 
         // the game resets the fight: the old fight's sprites are let go
@@ -77,7 +76,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
         public static void Play(Sprite2D s, Texture2D[] frames, float[] starts)
         {
-            if (s == null || frames == null || s.Texture == null) { return; }
+            if (s == null || frames == null || s.Texture == null || s.HasMeta(VegetaCellHurt.Fallen)) { return; }
             Texture2D stand = Standing(s);
             if (IsStanding(stand)) { s.SetMeta("vegeta_cell_semi_stand", stand); }
             ulong id = s.GetInstanceId();
@@ -88,7 +87,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
             // move's frame for the rest of the fight (a sequence that starts later shows his standing picture until then, which the
             // tick also accepts)
             s.Texture = starts[0] <= 0f ? frames[0] : stand;
-            float end = starts[5];
+            float end = starts[frames.Length];
             Tween tw = s.CreateTween();
             tw.TweenMethod(Callable.From<float>(delegate (float t)
             {
@@ -98,7 +97,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 for (int i = 0; i < frames.Length && !ours; i++) { if (s.Texture == frames[i]) { ours = true; } }
                 if (!ours) { s_run.Remove(id); return; }
                 int fi = -1;
-                for (int i = 0; i < 5; i++) { if (t >= starts[i] && t < starts[i + 1]) { fi = i; } }
+                for (int i = 0; i < frames.Length; i++) { if (t >= starts[i] && t < starts[i + 1]) { fi = i; } }
                 s.Texture = fi < 0 ? stand : frames[fi];
             }), 0f, end, end);
             tw.TweenCallback(Callable.From(new Action(delegate
@@ -135,21 +134,12 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 if (layer == null || s == null || f == null) { return 0.36f; }
                 Play(s, f, Times(0.10f, 0.50f, 0.75f, 0.85f, 1.90f, 2.15f));
                 float u = ScreenHeight(s) / 290f;
-                Vector2 ball = OnPose(s, Ball, f[0]);
                 Vector2 palm = OnPose(s, Palm, f[3]);
-                // the blue glow: on the drawn ball while he charges, at his palms while he fires
-                Sprite2D glow = Glow(layer, ball, 30f * u, 30);
-                Tween gt = glow.CreateTween();
-                gt.TweenInterval(0.10);
-                gt.TweenMethod(Callable.From<float>(delegate (float t)
-                {
-                    if (!GodotObject.IsInstanceValid(glow)) { return; }
-                    glow.GlobalPosition = t < 0.65f ? ball : palm;
-                    float c = Mathf.Clamp(t / 0.75f, 0f, 1f);
-                    glow.Scale = Vector2.One * (0.4f + 0.8f * c) * (1f + 0.06f * Mathf.Sin(t * 30f)) * (30f * u * 2f / 128f);
-                    glow.Modulate = new Color(Ki.R, Ki.G, Ki.B, t > 1.55f ? 0.8f * (1f - Mathf.Clamp((t - 1.55f) / 0.25f, 0f, 1f)) : 0.8f);
-                }), 0f, 1.8f, 1.8);
-                gt.TweenCallback(Callable.From(new Action(glow.QueueFreeSafely)));
+                // the ki ball: at his hip while he charges, in front of his palms for the thrust; from 0.85 on it is the beam's own
+                float orb = 36f * u;
+                VegetaKiBall.Alone(layer, VegetaKiBall.Blue, 0.85f, 30,
+                    delegate (float t) { return !GodotObject.IsInstanceValid(s) || !s.IsInsideTree() ? palm : (t >= 0.75f ? palm : OnPose(s, t < 0.50f ? Cup1 : Cup2, f[0])); },
+                    delegate (float t) { return !GodotObject.IsInstanceValid(s) || t < 0.10f ? 0f : (t < 0.75f ? (8f + 8f * VegetaKiBall.Rise(t, 0.10f, 0.60f)) * u : Mathf.Lerp(16f * u, orb, VegetaKiBall.Rise(t, 0.75f, 0.81f))); }, 0f, 0.75f);
                 // the beam
                 Vector2 aim = palm + new Vector2(-1f, 0f);
                 List<Vector2> hits = new List<Vector2>();
@@ -160,9 +150,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 float left = 0f;
                 try { left = layer.GetViewport().GetVisibleRect().Position.X; } catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaCellSemiMoves"); }
                 float total = (palm.X - left + 300f) / Math.Abs(dir.X);
-                Texture2D slice = VegetaStripBeams.Slice(VegetaStripBeams.Blue);
-                if (slice != null) { VegetaStripBeams.Run(layer, palm, dir, total, slice, 40f * u, 180f * u, 0.85f, 0.3f, 0.5f, 0.25f, 25, Ki, false); }
-                foreach (Vector2 h in hits) { VegetaCellStage.Burst(layer, h, new Color(0.5f, 0.9f, 1.3f), 1.55f, 1.05f); }
+                VegetaStripBeams.RunSmooth(layer, VegetaStripBeams.Blue, palm, dir, total, 61f * u, 200f * u, 0.85f, 0.3f, 0.5f, 0.25f, 25, orb, false);
+                foreach (Vector2 h in hits) { VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Embers(layer, VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Unit(s), h, 1.90f, VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Blue); }
                 if (hits.Count > 0) { due = 0.85f + 0.3f * Mathf.Sqrt(Mathf.Clamp(Math.Abs(palm.X - hits[0].X) / total, 0f, 1f)); }
             }
             catch (Exception ex)
@@ -188,7 +177,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 if (root == null || tn == null) { return due; }
                 Vector2 home = root.GlobalPosition;
                 float side = tn.VfxSpawnPosition.X < home.X ? -1f : 1f;
-                float closeX = tn.VfxSpawnPosition.X - side * 0.43f * ScreenHeight(s);
+                float closeX = tn.VfxSpawnPosition.X - side * 0.80f * ScreenHeight(s);
                 float dx = closeX - home.X;
                 if (dx * side <= 0f) { return due; }                       // already close enough
                 Tween tw = root.CreateTween();
@@ -219,6 +208,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 Texture2D[] f = Frames("flare");
                 if (s == null || f == null) { return; }
                 Play(s, f, Times(0.10f, 0.30f, 0.65f, 0.75f, 1.30f, 1.55f));
+                VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.FlareGather(NCombatRoom.Instance == null ? null : NCombatRoom.Instance.CombatVfxContainer, s);
             }
             catch (Exception ex)
             {

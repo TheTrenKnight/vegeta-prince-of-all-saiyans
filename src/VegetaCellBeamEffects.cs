@@ -19,8 +19,6 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		private static readonly Vector2 BallAt;
 
-		private static readonly Color Ki;
-
 		private static readonly Dictionary<string, Texture2D> s_art;
 
 		private static Texture2D Art(string path)
@@ -37,6 +35,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 			return value;
 		}
+
+		internal const float Lead = 3f;
 
 		private static Node Layer()
 		{
@@ -67,6 +67,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			}
 			else
 			{
+				before = VegetaCellSemiMoves.Standing(s);
 				((GodotObject)s).SetMeta((StringName)("vegeta_cell_stand"), (Variant)((GodotObject)(object)before));
 			}
 			s.Texture = pose;
@@ -84,22 +85,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			};
 		}
 
-		private static Sprite2D Glow(Node layer, Vector2 at, Color col, float radius, int z, bool additive)
+		internal static void ChargeBall(Node layer, Sprite2D s, Texture2D pose, float r0, float r1, float grow, float secs)
 		{
-			Sprite2D val = new Sprite2D();
-			val.Texture = (Texture2D)(object)VegetaFxKit.KiGlow();
-			val.Centered = true;
-			if (additive)
-			{
-				((CanvasItem)val).Material = (Material)(object)VegetaFxKit.Additive();
-			}
-			((CanvasItem)val).Modulate = new Color(col.R, col.G, col.B, 0f);
-			float num = radius * 2f / (float)Math.Max(1, val.Texture.GetWidth());
-			((Node2D)val).Scale = new Vector2(num, num);
-			((CanvasItem)val).ZIndex = z;
-			GodotTreeExtensions.AddChildSafely(layer, (Node)(object)val);
-			((Node2D)val).GlobalPosition = at;
-			return val;
+			VegetaKiBall.Alone(layer, VegetaKiBall.Blue, secs, 30,
+				delegate (float t) { return GodotObject.IsInstanceValid(s) && s.IsInsideTree() ? OnPose(s, BallAt) : Vector2.Zero; },
+				delegate (float t) { return GodotObject.IsInstanceValid(s) && s.IsInsideTree() && s.Texture == pose ? Mathf.Lerp(r0, r1, VegetaKiBall.Rise(t, 0f, grow)) * Math.Abs(s.GlobalScale.Y) : 0f; });
 		}
 
 		public unsafe static void PlayCharge(Creature creature, int level)
@@ -112,16 +102,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				if (val != null && val2 != null && val3 != null)
 				{
 					Pose(val2, val3, 1.7f);
-					float num = ((level >= 2) ? 1.35f : 1f);
-					Sprite2D val4 = Glow(val, OnPose(val2, BallAt), Ki, 30f, 30, true);
-					Tween val5 = ((Node)val4).CreateTween();
-					val5.SetParallel(true);
-					val5.TweenProperty((GodotObject)(object)val4, (NodePath)("modulate:a"), (Variant)(1f), 0.3);
-					val5.TweenProperty((GodotObject)(object)val4, (NodePath)("scale"), (Variant)(((Node2D)val4).Scale * 2.6f * num), 1.1).SetTrans((Tween.TransitionType)1).SetEase((Tween.EaseType)1);
-					val5.Chain().TweenProperty((GodotObject)(object)val4, (NodePath)("scale"), (Variant)(((Node2D)val4).Scale * 2.2f * num), 0.2);
-					val5.Chain().TweenProperty((GodotObject)(object)val4, (NodePath)("scale"), (Variant)(((Node2D)val4).Scale * 2.8f * num), 0.2);
-					val5.Chain().TweenProperty((GodotObject)(object)val4, (NodePath)("modulate:a"), (Variant)(0f), 0.2);
-					val5.Chain().TweenCallback(Callable.From(new Action(val4.QueueFreeSafely)));
+					float num = ((level >= 2) ? 1.15f : 1f);
+					ChargeBall(val, val2, val3, 40f, 108f * num, 1.1f, 1.7f);
 				}
 			}
 			catch (Exception ex)
@@ -134,7 +116,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		{
 			List<Creature> s_pending = VegetaCellSolarKamehamehaBeam.s_pending;
 			VegetaCellSolarKamehamehaBeam.s_pending = new List<Creature>();
-			VegetaCellSolarKamehamehaBeam.s_dueUsec = Time.GetTicksUsec() + 1099999;
+			VegetaCellSolarKamehamehaBeam.s_dueUsec = Time.GetTicksUsec() + (ulong)((Lead + 0.75f) * 1000000f);
 			try
 			{
 				Fire(boss, s_pending);
@@ -163,12 +145,8 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			{
 				return;
 			}
-			Pose(s, val, 0.37f);
-			Sprite2D val2 = Glow(layer, OnPose(s, BallAt), Ki, 40f, 30, true);
-			Tween val3 = ((Node)val2).CreateTween();
-			val3.TweenProperty((GodotObject)(object)val2, (NodePath)("modulate:a"), (Variant)(1f), 0.21000000476837144);
-			val3.TweenProperty((GodotObject)(object)val2, (NodePath)("modulate:a"), (Variant)(0f), 0.15);
-			val3.TweenCallback(Callable.From(new Action(val2.QueueFreeSafely)));
+			Pose(s, val, Lead + 0.02f);
+			ChargeBall(layer, s, val, 30f, 150f, Lead - 0.1f, Lead + 0.02f);
 			List<Vector2> hits = new List<Vector2>();
 			foreach (Creature target in targets)
 			{
@@ -179,7 +157,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				}
 			}
 			float ground = ((Control)creatureNode).GlobalPosition.Y - 8f;
-			tree.CreateTimer(0.3499999940395355, false, false, false).Timeout += delegate
+			tree.CreateTimer(Lead, false, false, false).Timeout += delegate
 			{
 				try
 				{
@@ -199,8 +177,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 
 		static VegetaCellBeamEffects()
 		{
-			BallAt = new Vector2(-62f, -181f);
-			Ki = new Color(0.45f, 0.95f, 1.2f, 1f);
+			BallAt = new Vector2(-44f, -169f);
 			s_art = new Dictionary<string, Texture2D>();
 		}
 	}

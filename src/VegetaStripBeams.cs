@@ -162,6 +162,170 @@ namespace VegetaMod.VegetaCode.Presentation
             return reach;
         }
 
+        // Vegeta's Galick Gun, Final Shine, Final Flash and God Final Flash, the Great Ape's mouth beam, Vegito's two Kamehamehas.
+        // Colours = VegetaKiBall's.
+        public const string Orange = "orange", Turquoise = "turquoise";
+        internal const string DodoriaPink = "dodoria pink", DodoriaOrange = "dodoria orange";
+        internal const float Ball = 34f;             // the ball in his palms, in game px
+        private const string BeamCode =
+            "shader_type canvas_item; render_mode unshaded, blend_premul_alpha;\n"
+            + "uniform vec3 glow; uniform vec3 pale; uniform vec4 box; // x from, y from, width, height in px, 0,0 = his palms\n"
+            + "uniform float t; uniform float blen; uniform float total; uniform float r1; uniform float orb; uniform float fade;\n"
+            + "uniform float burn = 0.0; uniform float warm = 0.0; // Dodoria's Maximum Buster: how far it has gone over from a solid beam to dying light, and from white to orange\n"
+            + "uniform float hand = 0.0; // how far the glow steps back on the side of his hands, 0..1\n"
+            + VegetaKiMoves.Corner
+            + "float noise(vec2 p) { vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);\n"
+            + " return mix(mix(hc(i), hc(i + vec2(1.0, 0.0)), f.x), mix(hc(i + vec2(0.0, 1.0)), hc(i + vec2(1.0, 1.0)), f.x), f.y); }\n"
+            // streaks that stream off the edge, leaning forward along the flight; q = place along the beam, o = distance from the edge in glow lengths, d = the same in px
+            + "float streaks(float q, float o, float d, float sd, float f, float s, float lo, float hi, float sharp, float lean) {\n"
+            + " if (o >= hi) { return 0.0; }\n"
+            + " float p = q - d * lean; float k = clamp((noise(vec2(p * f + s, sd + s)) - 0.25) / 0.6, 0.0, 1.0); float len = lo + (hi - lo) * k * k;\n"
+            + " return pow(clamp(1.0 - o / len, 0.0, 1.0), 1.3) * smoothstep(sharp, sharp + 0.35, noise(vec2(p * f * 2.7 + s * 3.0, sd + 80.0)));\n"
+            + "}\n"
+            + "void fragment() {\n"
+            + " float X = box.x + UV.x * box.z; float Y = box.y + UV.y * box.w; float av = abs(Y); float sd = Y < 0.0 ? 37.0 : 0.0; float q = X - t * 2600.0;\n"
+            + " float far = orb + (r1 - orb) * (blen < total ? smoothstep(0.0, orb * 6.0, blen) : 1.0); float e = (far - orb) / total; float cn = 1.0 / sqrt(1.0 + e * e);\n"
+            + " float r = (orb / cn + e * X) * (1.0 + 0.02 * sin(t * 22.0) * smoothstep(0.0, orb * 4.0, X));\n"
+            + " r = max(r * (1.0 + 0.1 * (noise(vec2(q * 0.007, sd + t * 3.0)) - 0.5) * smoothstep(0.0, orb * 7.0, X)), 1.0);\n"
+            + " float unit = mix(orb, min(16.0 + 0.30 * r, 95.0), smoothstep(-orb, orb * 4.0, X)); float head = blen < total ? max(blen - r, 0.0) : 1000000.0;\n"
+            + " float ball = length(vec2(X, Y)) - orb; float d = X > -av * e ? (av - r) * cn : ball;\n"   // outside the beam and its ball, px
+            + " if (blen < total) { if (X > head) { d = length(vec2(X - head, av)) - r; } d = min(d, ball); }\n"
+            + " float ob = d / unit;\n"
+            + " float o = max(ob, 0.0);\n"
+            + " float disc = 1.0 - smoothstep(-0.05, 0.045, ob);\n"
+            + " float st = 0.0; float so = max(ob, 0.0); float dd = max(d, 0.0);\n"
+            + " if (X > 0.0 && X < head) {\n"
+            + "  st = max(streaks(q, so, dd, sd, 0.010, 2.0, 0.35, 2.9, 0.34, 2.6), streaks(q, so, dd, sd, 0.026, 6.0, 0.20, 1.5, 0.30, 2.2) * 0.9);\n"
+            + "  st = max(st, streaks(q, so, dd, sd, 0.060, 9.0, 0.12, 0.7, 0.24, 1.9) * 0.9) * smoothstep(orb * 0.3, orb * 3.0, X) * (1.0 - smoothstep(head - r * 2.0, head, X));\n"
+            + " }\n"
+            + " float wide = pow(clamp(1.0 - (o + 1.0) / (3.9 * (1.0 + 0.05 * sin(t * 23.0))), 0.0, 1.0), 1.8);\n"
+            + " vec3 c = glow * (exp(-o * 2.2) + wide * 0.85) + pale * exp(-o * 9.0) * 0.45 + (glow * 0.60 + pale * 0.40) * st * 1.05;\n"
+            + " float v = clamp(av / r, 0.0, 1.2); float tint = smoothstep(0.55, 1.0, v) * 0.50;\n"
+            + " tint = min(tint + smoothstep(0.52, 0.80, noise(vec2(q * 0.005, v * 9.0 + sd + 5.0))) * smoothstep(0.45, 0.95, v) * 0.40, 0.85);\n"
+            + " tint *= 1.0 - 0.8 * smoothstep(0.80, 1.0, sin(X * 0.012 - t * 31.0));\n"                                          // white pulses shooting out
+            + " tint *= smoothstep(orb * 0.6, orb * 2.2, X);\n"
+            + " c = c * (1.0 - disc) + disc * (1.0 - (1.0 - pale) * tint);\n"
+            + " float al = clamp(disc + max(exp(-o * 3.2) * 0.80, st * 0.5) * (1.0 - disc), 0.0, 1.0);\n"
+            + " float rim = smoothstep(0.0, 50.0, UV.y * box.w) * smoothstep(0.0, 50.0, (1.0 - UV.y) * box.w) * smoothstep(0.0, orb, X - box.x);\n"
+            + " rim *= 1.0 - hand * smoothstep(0.05, 0.75, -X / max(length(vec2(X, Y)), 0.001)) * (1.0 - disc);\n"
+            + " if (burn + warm > 0.0) { float hw = orb + (r1 - orb) * clamp(X / total, 0.0, 1.0); float hot = exp(-pow(av / (0.55 * hw), 2.0)); float dim = 1.0 - smoothstep(0.0, 1.0, clamp((av / hw - 0.45) / 0.60, 0.0, 1.0));\n"
+            + "  c *= mix(vec3(1.0), mix(vec3(1.0, 0.50, 0.05), vec3(1.0, 0.88, 0.42), hot), warm) * (1.0 - burn * (1.0 - dim * (0.45 + 0.55 * hot))); COLOR = vec4(c * (1.0 - burn + burn * fade), al * (1.0 - burn)) * rim; }\n"
+            + " else { COLOR = vec4(c, al) * rim * fade; }\n"
+            + "}\n";
+        private static Shader s_beam;
+
+        private static Vector3[] ColoursOf(string path)
+        {
+            switch (path)
+            {
+                case Purple: return VegetaKiBall.Purple;
+                case Gold: return VegetaKiBall.Gold;
+                case Lemon: return VegetaKiBall.Lemon;
+                case Green: return VegetaKiBall.Green;
+                case Orange: return VegetaKiBall.Orange;
+                case Turquoise: return VegetaKiBall.Turquoise;
+                case DodoriaPink: return new Vector3[] { new Vector3(1f, 0.14f, 0.56f), new Vector3(1f, 0.78f, 0.90f) };
+                case DodoriaOrange: return new Vector3[] { new Vector3(1f, 0.52f, 0.03f), new Vector3(1f, 0.93f, 0.52f) };
+                default: return VegetaKiBall.Blue;
+            }
+        }
+
+        // draws the beam from <from> along <dir>, <blen> of <total> px long, out of a ball of radius <orb>, straight on to the half-height r1 at <total>; called every step, makes its one sprite on the first call
+        public static void Smooth(Node2D holder, string path, float t, Vector2 from, Vector2 dir, float blen, float total, float r1, float fade, float orb = Ball, float hand = 0f, float burn = 0f, float warm = 0f)
+        {
+            Sprite2D s = holder.GetNodeOrNull<Sprite2D>("VegetaSmoothBeam");
+            float left = -orb * 4.2f, high = 2f * (r1 * 1.08f + 290f), wide = total - left;      // room for the widest glow
+            if (s == null)
+            {
+                if (s_beam == null || !GodotObject.IsInstanceValid(s_beam)) { s_beam = new Shader(); s_beam.Code = BeamCode; }
+                Vector3[] c = ColoursOf(path);
+                ShaderMaterial m = new ShaderMaterial(); m.Shader = s_beam;
+                m.SetShaderParameter("glow", c[0]); m.SetShaderParameter("pale", c[1]);
+                s = new Sprite2D(); s.Name = "VegetaSmoothBeam"; s.Texture = Glow(); s.Material = m;
+                holder.AddChild(s);
+            }
+            ShaderMaterial mat = (ShaderMaterial)s.Material;
+            mat.SetShaderParameter("r1", r1); mat.SetShaderParameter("orb", orb); mat.SetShaderParameter("total", total); mat.SetShaderParameter("hand", hand);
+            if (burn + warm > 0f) { mat.SetShaderParameter("burn", burn); mat.SetShaderParameter("warm", warm); }
+            mat.SetShaderParameter("box", new Vector4(left, -high * 0.5f, wide, high));
+            mat.SetShaderParameter("t", t); mat.SetShaderParameter("blen", blen); mat.SetShaderParameter("fade", Mathf.Clamp(fade, 0f, 1f));
+            Vector2 size = s.Texture.GetSize();
+            s.GlobalTransform = new Transform2D(dir.Angle(), new Vector2(wide / size.X, high / size.Y), 0f, from + dir * (left + wide * 0.5f));
+        }
+
+        // how much the glow steps back on the side of his hands (Vegito, Gogeta, Cell)
+        public const float Hands = 0.72f;
+
+        // the ball he charged becomes the beam: <t> seconds after the shot.
+        private const float Forward = 0.06f;
+        private static void Leave(Node2D h, string path, float t, Vector2 was, float wasR, Vector2 from, Vector2 dir, float total, float grow, float r1, float fade, float orb)
+        {
+            float go = was.DistanceTo(from) > 4f ? Forward : 0f;
+            float with = go > 0f ? Smoother(Win(t, 0f, go)) : 1f, radius = Mathf.Lerp(wasR, orb, Smoother(Win(t, 0f, go + 0.06f)));
+            float blen = t < go ? 1f : Math.Max(total * EaseIn(Win(t, go, grow)), 1f);
+            Smooth(h, path, t, was.Lerp(from, with), dir, blen, total, r1, fade, radius, Hands * with);
+        }
+        private static float Smoother(float x) { return x * x * (3f - 2f * x); }
+
+        // one complete smooth beam (same clock as Run): after <delay> its head travels <total> px in <grow> s, holds, fades.
+        internal static void RunSmooth(Node parent, string path, Vector2 from, Vector2 dir, float total, float r0, float r1, float delay, float grow, float hold, float fade, int z, float orb, bool spiral)
+        {
+            Node2D h = Holder(parent, "VegetaSmoothBeamFx", z);
+            Line2D sp = null, sp2 = null;
+            if (spiral)
+            {
+                sp = new Line2D(); sp.Width = 6f; sp.DefaultColor = new Color(1f, 0.84f, 0.27f, 0f); sp.ZIndex = 1; h.AddChild(sp);
+                sp2 = new Line2D(); sp2.Width = 2.6f; sp2.DefaultColor = new Color(1f, 1f, 0.94f, 0f); sp2.ZIndex = 1; h.AddChild(sp2);
+            }
+            float end = delay + grow + hold + fade;
+            Tween tw = h.CreateTween();
+            tw.TweenMethod(Callable.From<float>(delegate (float t)
+            {
+                if (!GodotObject.IsInstanceValid(h)) { return; }
+                h.Visible = t >= delay;
+                if (!h.Visible) { return; }
+                float alpha = 1f - Win(t, delay + grow + hold, end), blen = Math.Max(total * EaseIn(Win(t, delay, delay + grow)), 1f);
+                Smooth(h, path, t, from, dir, blen, total, r1, alpha, orb, Hands);
+                if (sp == null || !GodotObject.IsInstanceValid(sp) || !GodotObject.IsInstanceValid(sp2)) { return; }
+                int n = 90;
+                Vector2[] pts = VegetaShapePool.Take(n + 1);
+                Vector2 nrm = new Vector2(-dir.Y, dir.X);
+                for (int i = 0; i <= n; i++) { float u = (float)i / n * blen; pts[i] = from + dir * u + nrm * Mathf.Sin(u * 0.045f - t * 40f) * (r0 * 2.1f * Math.Min(1f, u / 60f)); }
+                sp.Points = pts; sp2.Points = pts;
+                sp.DefaultColor = new Color(1f, 0.84f, 0.27f, 0.9f * alpha); sp2.DefaultColor = new Color(1f, 1f, 0.94f, 0.95f * alpha);
+            }), 0f, end, end);
+            tw.TweenCallback(Callable.From(new Action(h.QueueFreeSafely)));
+        }
+
+        // the ball a fired beam leaves from
+        internal const float GalickBall = 46f, FlashBall = 42f;
+
+        public static void SmoothFinalFlash(Node2D cone, float t, Vector2 from, Vector2 dir, float blen, float total, float fade, bool god)
+        {
+            foreach (Node n in cone.GetChildren()) { if (n.Name != "VegetaSmooth" && n is CanvasItem) { ((CanvasItem)n).Visible = false; } }
+            Node2D h = cone.GetNodeOrNull<Node2D>("VegetaSmooth");
+            if (h == null) { h = new Node2D(); h.Name = "VegetaSmooth"; cone.AddChild(h); }
+            Smooth(h, god ? Lemon : Gold, t, from, dir, blen, total, 440f, fade, FlashBall, Hands);
+            if (god) { Bolts(h, t, from, dir, Math.Max(blen, 1f), FlashBall, 440f, fade); }
+        }
+
+        public static void SmoothGalick(Node2D anchor, Vector2 from, Vector2 to, Color beam, Sprite2D model)
+        {
+            Vector2 was; float wasR;
+            if (!VegetaChargeOrb.Take(model, out was, out wasR)) { was = from; wasR = GalickBall * 0.3f; }   // no ball in his hands before: it swells in front of his palms
+            string path = beam.G > 0.6f && beam.G > beam.B ? Green : (beam.B > 0.8f && beam.R > 0.45f ? Purple : Blue);
+            Vector2 d = to - from;
+            Vector2 dir = d.LengthSquared() < 1f ? Vector2.Right : d.Normalized();
+            float total = Reach(anchor, from, dir, d.Length() * 1.1f, 300f);
+            Node2D h = Holder(anchor, "VegetaSmoothBeamFx", 24);
+            Tween tw = h.CreateTween();
+            tw.TweenMethod(Callable.From<float>(delegate (float t)
+            {
+                if (GodotObject.IsInstanceValid(h)) { Leave(h, path, t, was, wasR, from, dir, total, 0.26f, 380f, 1f - Win(t, 0.6f, 0.9f), GalickBall); }
+            }), 0f, 0.9f, 0.9f);
+            tw.TweenCallback(Callable.From(new Action(h.QueueFreeSafely)));
+        }
+
         // ------------------------------------------------------------ Galick Gun / Final Shine / Great Ape (forward of
         // VegetaFxBeam.GalickShader: 900 px thick, grows 0.26 s, holds 0.34 s, fades 0.3 s, muzzle orb 2.6)
         public static bool GalickShader(Node2D anchor, Vector2 from, Vector2 to, Color beam, Color core)
@@ -264,7 +428,7 @@ namespace VegetaMod.VegetaCode.Presentation
 
         // ------------------------------------------------------------ the Solar Kamehameha (forward of VegetaCellBeamEffects.Beam; its
         // old body with the stretched picture swapped for blue strips: grow 0.7 s, hold 1.5 s, fade 0.35 s)
-        private static readonly Vector2 HandsAt = new Vector2(-181f, -19f);
+        internal static readonly Vector2 HandsAt = new Vector2(-353f, -71f);
         private const float Grow = 0.7f, Hold = 1.5f, Fade = 0.35f;
         private static readonly Color Ki = new Color(0.45f, 0.95f, 1.2f);
 
@@ -282,15 +446,9 @@ namespace VegetaMod.VegetaCode.Presentation
                 VegetaCellBeamEffects.Pose(s, fire, Grow + Hold + Fade);
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta][Cell] Solar pose skipped: " + ex.Message); }
-            Vector2 hands = s.ToGlobal(new Vector2(s.FlipH ? -HandsAt.X : HandsAt.X, HandsAt.Y) + s.Offset);
+            float orb = r1 > 500f ? 72f : 62f;
+            Vector2 palms = s.ToGlobal(new Vector2(s.FlipH ? -HandsAt.X : HandsAt.X, HandsAt.Y) + s.Offset), hands = palms + Vector2.Left * (orb * 0.62f);
             float length = hands.X + 400f;
-
-            // a copy of his body over the beam, so the arms stay in front of it
-            Sprite2D body = new Sprite2D();
-            body.Texture = fire; body.Centered = s.Centered; body.Offset = s.Offset; body.FlipH = s.FlipH; body.ZIndex = 26;
-            layer.AddChildSafely(body);
-            body.GlobalPosition = s.GlobalPosition; body.GlobalScale = s.GlobalScale; body.GlobalRotation = s.GlobalRotation;
-            body.Modulate = s.Modulate;
 
             // the gouge in the floor
             Polygon2D gouge = new Polygon2D();
@@ -300,36 +458,13 @@ namespace VegetaMod.VegetaCode.Presentation
             layer.AddChildSafely(gouge);
             gouge.GlobalPosition = new Vector2(hands.X, ground); gouge.Scale = new Vector2(0.001f, 1f);
 
-            // the beam: blue strips from his hands, left and off screen
-            Texture2D slice = Slice(Blue);
-            if (slice != null)
-            {
-                Run(layer, hands, Vector2.Left, length + 300f, slice, r0, r1, 0f, Grow, Hold, Fade, 24, Ki, false);
-            }
-            else if (beamArt != null)
-            {
-                Sprite2D beam = new Sprite2D();
-                beam.Texture = beamArt; beam.Centered = false; beam.Offset = new Vector2(-885f, -225f); beam.ZIndex = 24;
-                beam.Material = VegetaFxKit.Additive();
-                layer.AddChildSafely(beam);
-                beam.GlobalPosition = hands; beam.Scale = new Vector2(length / 870f, 4f);
-                Tween ot = beam.CreateTween(); ot.TweenInterval(Grow + Hold); ot.TweenProperty(beam, "modulate:a", 0f, Fade); ot.TweenCallback(Callable.From(new Action(beam.QueueFreeSafely)));
-            }
+            RunSmooth(layer, Blue, hands, Vector2.Left, length + 300f, r0, r1, 0f, Grow, Hold, Fade, 24, orb, false);
             Tween bt = gouge.CreateTween();
             bt.TweenProperty(gouge, "scale:x", length, Grow).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
             bt.TweenInterval(Hold);
             bt.SetParallel(true);
-            bt.Chain().TweenProperty(body, "modulate:a", 0f, Fade);
-            bt.TweenProperty(gouge, "modulate:a", 0f, Fade + 0.5f);
-            bt.Chain().TweenCallback(Callable.From(new Action(body.QueueFreeSafely)));
-            bt.TweenCallback(Callable.From(new Action(gouge.QueueFreeSafely)));
-
-            Sprite2D muzzle = GlowAt(layer, hands, Ki, 70f, 27);
-            Tween mt = muzzle.CreateTween();
-            mt.TweenProperty(muzzle, "modulate:a", 0.95f, 0.08);
-            mt.TweenInterval(Grow + Hold - 0.08f);
-            mt.TweenProperty(muzzle, "modulate:a", 0f, Fade);
-            mt.TweenCallback(Callable.From(new Action(muzzle.QueueFreeSafely)));
+            bt.Chain().TweenProperty(gouge, "modulate:a", 0f, Fade + 0.5f);
+            bt.Chain().TweenCallback(Callable.From(new Action(gouge.QueueFreeSafely)));
 
             for (int i = 0; i < 12; i++)
             {
@@ -344,7 +479,7 @@ namespace VegetaMod.VegetaCode.Presentation
             }
             foreach (Vector2 h in hits)
             {
-                VegetaCellStage.Burst(layer, h, new Color(0.5f, 1.0f, 1.3f), 1.7f, Grow * 0.9f);
+                VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Embers(layer, 1f, h, Grow + Hold + Fade, VegetaMod.VegetaCode.Presentation.VegetaKiCellFx.Blue);
             }
             NGame game = NGame.Instance;
             if (game != null) { game.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f); }
@@ -352,8 +487,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
         // ------------------------------------------------------------ Perfect Cell's Kamehameha.
         public const float KameLead = 0.5f;
-        private static readonly Vector2 BallAt = new Vector2(-62f, -181f);
-
         public static float CellKamehameha(Creature boss, IEnumerable<Creature> targets)
         {
             float due = KameLead + 0.55f * 0.75f;
@@ -366,14 +499,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 Texture2D charge = Slice("res://Vegeta/Images/Cell/cell_kame_charge.png"), fire = Slice("res://Vegeta/Images/Cell/cell_kame_fire.png");
                 if (layer == null || s == null || node == null || charge == null || fire == null) { return 0.36f; }
                 VegetaCellBeamEffects.Pose(s, charge, KameLead + 0.02f);
-                Vector2 ball = s.ToGlobal(new Vector2(s.FlipH ? -BallAt.X : BallAt.X, BallAt.Y) + s.Offset);
-                Sprite2D glow = GlowAt(layer, ball, Ki, 40f, 30);
-                Tween gt = glow.CreateTween();
-                gt.SetParallel(true);
-                gt.TweenProperty(glow, "modulate:a", 1f, KameLead * 0.7f);
-                gt.TweenProperty(glow, "scale", glow.Scale * 1.8f, KameLead);
-                gt.Chain().TweenProperty(glow, "modulate:a", 0f, 0.15);
-                gt.Chain().TweenCallback(Callable.From(new Action(glow.QueueFreeSafely)));
+                VegetaCellBeamEffects.ChargeBall(layer, s, charge, 176f, 206f, KameLead * 0.9f, KameLead + 0.02f);
                 List<Vector2> hits = new List<Vector2>();
                 if (targets != null)
                 {

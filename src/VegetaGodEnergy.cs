@@ -47,7 +47,6 @@ namespace VegetaMod.VegetaCode.Forms
 			await CardPileCmd.AddGeneratedCardToCombat((CardModel)(object)card.CombatState.CreateCard<VegetaFinalShineAttack>(card.Owner), (PileType)2, card.Owner, (CardPilePosition)1);
 			VegetaSs4Blutz.UpgradeAll(card.Owner);
 			VegetaFormVisuals.Refresh(me);
-			await VegetaBetaCompat.Exhaust(ctx, card, false, false);
 		}
 
 		public static bool NoDiscount(PowerModel power, CardModel card, decimal cost, out decimal newCost)

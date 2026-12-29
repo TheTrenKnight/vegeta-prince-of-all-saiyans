@@ -74,7 +74,8 @@ namespace VegetaMod.VegetaCode.Cards.Ancient
             if (move.IsUpgradable) { VegetaBetaCompat.UpgradeInternal(move); move.FinalizeUpgradeInternal(); }
             PlayerCombatState pcs = Owner.PlayerCombatState;
             bool full = pcs != null && pcs.Hand != null && pcs.Hand.Cards.Count >= CardPile.MaxCardsInHand;
-            await CardPileCmd.AddGeneratedCardsToCombat(new List<CardModel> { move }, full ? PileType.Draw : PileType.Hand, Owner, CardPilePosition.Top);
+            var added = await CardPileCmd.AddGeneratedCardsToCombat(new List<CardModel> { move }, full ? PileType.Draw : PileType.Hand, Owner, CardPilePosition.Top);
+            if (full) { VegetaMod.VegetaCode.Characters.VegetaPileCounts.Show(added); }
         }
 
         protected override void OnUpgrade()

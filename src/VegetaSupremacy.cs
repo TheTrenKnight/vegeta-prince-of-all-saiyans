@@ -171,7 +171,7 @@ namespace VegetaMod.VegetaCode.Forms
 				}
 				if (!power.IsMutable)
 				{
-					return null;   // template power: no owner to read (the game throws on it), so the default icon, as before
+					return null;
 				}
 				int num = power.Amount;
 				try

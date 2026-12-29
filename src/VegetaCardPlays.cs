@@ -146,7 +146,7 @@ namespace VegetaMod.VegetaCode.Cards
 			{
 				return;
 			}
-			await VegetaChargeAndGalickPoses.FromCard(DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue), card, play).TargetingAllOpponents(card.CombatState).WithHitVfxNode(VegetaCombatPresentation.KiHit(KiHitStyle.Palm, 1.25f))
+			await VegetaChargeAndGalickPoses.FromCard(DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue), card, play).TargetingAllOpponents(card.CombatState).WithHitVfxNode(VegetaFxKi.PalmFrom(Me(card), 1.25f))
 				.Execute(ctx);
 			foreach (Creature foe in VegetaFxKit.LivingEnemies(card.CombatState))
 			{
@@ -157,7 +157,7 @@ namespace VegetaMod.VegetaCode.Cards
 
 		public static async Task GalickGun(CardModel card, PlayerChoiceContext ctx, CardPlay play)
 		{
-			await VegetaChargeAndGalickPoses.FromCard(DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue), card, play).TargetingAllOpponents(card.CombatState).WithHitVfxNode(VegetaCombatPresentation.KiHit(KiHitStyle.Palm, 1.15f))
+			await VegetaChargeAndGalickPoses.FromCard(DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue), card, play).TargetingAllOpponents(card.CombatState).WithHitVfxNode(VegetaFxKi.PalmFrom(Me(card), 1.15f))
 				.Execute(ctx);
 		}
 
@@ -186,7 +186,7 @@ namespace VegetaMod.VegetaCode.Cards
 		private static AttackCommand ShineWave(CardModel card, CardPlay play)
 		{
 			return DamageCmd.Attack(((DynamicVar)card.DynamicVars.Damage).BaseValue).FromVegetaCard(card, play).TargetingAllOpponents(card.CombatState)
-				.WithHitVfxNode(VegetaCombatPresentation.KiHit(KiHitStyle.Palm, 1.35f));
+				.WithHitVfxNode(VegetaFxKi.PalmFrom(Me(card), 1.35f));
 		}
 
 		public static async Task FinalExplosion(CardModel card, PlayerChoiceContext ctx, CardPlay play)
@@ -201,11 +201,12 @@ namespace VegetaMod.VegetaCode.Cards
 		{
 			int hits = card.ResolveEnergyXValue();
 			int perHit = card.ResolveStarXValue();
+			if (!VegetaFxKit.IsVegeta(Me(card))) { VegetaFullPowerHitHold.NoCaster(); }
 			if (hits > 0 && perHit > 0)
 			{
 				await DamageCmd.Attack((decimal)perHit).WithHitCount(hits).FromVegetaCard(card, play)
 					.TargetingAllOpponents(card.CombatState)
-					.WithHitFx("vfx/vfx_attack_slash", (string)null, (string)null)
+					.WithHitFx((string)null, (string)null, (string)null)
 					.WithHitVfxNode((Func<Creature, Node2D>)VegetaFullPowerHitHold.FullPowerHitHeld)
 					.Execute(ctx);
 			}

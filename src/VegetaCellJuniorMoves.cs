@@ -16,12 +16,12 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 {
     public static class VegetaCellJuniorMoves
     {
-        private const string PlainHit = "vfx/vfx_attack_blunt";
+        private const float Swing = 0.10f;   // the hit in cell_jr_hit.wav
 
         public static MonsterMoveStateMachine JuniorRotation(CellJunior self)
         {
-            MoveState rush = new MoveState("JUNIOR_RUSH", delegate (IReadOnlyList<Creature> t) { return Rush(self); }, new AbstractIntent[] { new SingleAttackIntent(11) });
-            MoveState kick = new MoveState("JUNIOR_KICK", delegate (IReadOnlyList<Creature> t) { return Kick(self, t); }, new AbstractIntent[] { new SingleAttackIntent(9), new DebuffIntent() });
+            MoveState rush = new MoveState("JUNIOR_RUSH", delegate (IReadOnlyList<Creature> t) { return Rush(self); }, new AbstractIntent[] { new SingleAttackIntent(CellJunior.RushDamage) });
+            MoveState kick = new MoveState("JUNIOR_KICK", delegate (IReadOnlyList<Creature> t) { return Kick(self, t); }, new AbstractIntent[] { new SingleAttackIntent(CellJunior.KickDamage), new DebuffIntent() });
             rush.FollowUpState = kick;
             kick.FollowUpState = rush;
             bool kickFirst = OthersAlready(self) % 2 == 1;
@@ -47,17 +47,23 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
         private static async Task Rush(CellJunior self)
         {
             float due = VegetaCellJrPoses.Rush(self.Creature);
-            if (due > 0f) { await Cmd.CustomScaledWait(due, due, false, default(System.Threading.CancellationToken)); }
+            VegetaSoundPicks.JuniorScream(self.Creature);
+            float swing = Math.Max(0f, due - Swing);
+            if (swing > 0f) { await Cmd.CustomScaledWait(swing, swing, false, default(System.Threading.CancellationToken)); }
             VegetaKiSfx.Play(self.Creature, "cell_jr_hit");
-            await VegetaCellBrood.JuniorBlow(self, 11, 1, PlainHit, null, false);
+            if (due > swing) { await Cmd.CustomScaledWait(due - swing, due - swing, false, default(System.Threading.CancellationToken)); }
+            await VegetaCellBrood.JuniorBlow(self, CellJunior.RushDamage, 1, null, null, false, VegetaKiHits.Junior(false));
         }
 
         private static async Task Kick(CellJunior self, IReadOnlyList<Creature> targets)
         {
             float due = VegetaCellJrPoses.Kick(self.Creature);
-            if (due > 0f) { await Cmd.CustomScaledWait(due, due, false, default(System.Threading.CancellationToken)); }
+            VegetaSoundPicks.JuniorScream(self.Creature);
+            float swing = Math.Max(0f, due - Swing);
+            if (swing > 0f) { await Cmd.CustomScaledWait(swing, swing, false, default(System.Threading.CancellationToken)); }
             VegetaKiSfx.Play(self.Creature, "cell_jr_hit");
-            await VegetaCellBrood.JuniorBlow(self, 9, 1, "vfx/vfx_attack_slash", null, false);
+            if (due > swing) { await Cmd.CustomScaledWait(due - swing, due - swing, false, default(System.Threading.CancellationToken)); }
+            await VegetaCellBrood.JuniorBlow(self, CellJunior.KickDamage, 1, null, null, false, VegetaKiHits.Junior(true));
             await VegetaPowerCmd.Apply<VulnerablePower>(targets, 1m, self.Creature, null);
         }
     }

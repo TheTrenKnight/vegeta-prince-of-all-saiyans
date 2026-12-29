@@ -33,7 +33,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private const int Near = 4;             // the frames from this place in the order on play next to the target
         private const float Fade = 0.08f;
         private const float Trail = 0.16f;
-        private const float Grow = 0.07f;
         private const float SafetyNet = 6f;
         private const string HiddenMeta = "vegeta_vegito_sword_hidden";
         private static long s_token;
@@ -45,8 +44,84 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private static Vector2 StandAnchor(int set) { return set == 1 ? new Vector2(997f, 2034f) : (set == 2 ? new Vector2(993f, 2030f) : (set == 3 ? new Vector2(1062f, 2045f) : new Vector2(951f, 2047f))); }
         private static float StandUsedH(int set) { return K(set) * (set == 3 ? 341f : 356f); }
 
+        internal static bool Drawn(int set, int n) { return n >= 1 && n <= Count(set); }
+
+        // what stands on his spot in a drawn picture, in frame px (a quarter of the picture's own)
+        private static Vector2 Stand(int set, int n)
+        {
+            if (set == 3)
+            {
+                switch (n)
+                {
+                    case 1: return new Vector2(116f, 340.1f);
+                    case 2: return new Vector2(212.3f, 267.5f);
+                    case 3: return new Vector2(177.9f, 275.3f);
+                    case 4: return new Vector2(218.6f, 298.8f);
+                    case 5: return new Vector2(179.6f, 313.5f);
+                    case 6: return new Vector2(177.2f, 209.4f);
+                    case 7: return new Vector2(179.6f, 313.5f);
+                    case 8: return new Vector2(177.9f, 275.3f);
+                    case 9: return new Vector2(204.6f, 245.8f);
+                    case 10: return new Vector2(215.7f, 289.8f);
+                    default: return Heel(set, n);
+                }
+            }
+            switch (n)
+            {
+                case 1: return new Vector2(86.4f, 346.5f);
+                case 2: return new Vector2(145.2f, 306.1f);
+                case 9: return new Vector2(94.3f, 312.4f);
+                case 3: return new Vector2(121.4f, 291.3f);
+                case 4: return new Vector2(208.6f, 282.4f);
+                case 5: return new Vector2(165.4f, 294.2f);
+                case 6: return new Vector2(166.8f, 245.8f);
+                case 7: return new Vector2(165.4f, 294.2f);
+                case 8: return new Vector2(121.4f, 291.3f);
+                default: return Heel(set, n);
+            }
+        }
+
+        // how far his fist is from where the old picture had it, frame px
+        internal static Vector2 Moved(int set, int n)
+        {
+            if (set == 3)
+            {
+                switch (n)
+                {
+                    case 1: return new Vector2(8.7f, 2.2f);
+                    case 2: return new Vector2(-9.8f, 33.1f);
+                    case 3: return new Vector2(-5.7f, 15.6f);
+                    case 4: return new Vector2(4.4f, -71.7f);
+                    case 5: return new Vector2(0.1f, 0f);
+                    case 6: return new Vector2(-7.2f, 26f);
+                    case 7: return new Vector2(-18.9f, 0f);
+                    case 8: return new Vector2(-21.7f, -11.4f);
+                    case 9: return new Vector2(-6.9f, -43.1f);
+                    case 10: return new Vector2(-85.5f, -17.5f);
+                    default: return Vector2.Zero;
+                }
+            }
+            switch (n)
+            {
+                case 1: return new Vector2(6.7f, -3.7f);
+                case 2: return new Vector2(-5.8f, 7f);
+                case 9: return new Vector2(-9.4f, 2.2f);
+                case 3: return new Vector2(16.1f, 34.7f);
+                case 4: return new Vector2(-2.2f, -59.1f);
+                case 5: return new Vector2(-0.9f, 0f);
+                case 6: return new Vector2(3.2f, 10.8f);
+                case 7: return new Vector2(-0.9f, 0f);
+                case 8: return new Vector2(-2.9f, 6.7f);
+                default: return Vector2.Zero;
+            }
+        }
+
+        // the low poses: his ki squeezed towards the ground so that it starts at his raised fist
+        internal static float Squash(int set, int n) { return !Drawn(set, n) ? 1f : (n == 5 ? (set == 3 ? 0.997f : 0.872f) : (n == 7 ? (set == 3 ? 1.053f : 0.926f) : 1f)); }
+
         private static Vector2 Heel(int set, int n)
         {
+            if (set != 3 && Drawn(set, n)) { set = 0; }   // one drawing for the three forms
             if (set == 3)
             {
                 switch (n)
@@ -93,24 +168,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
             }
         }
 
-        // a thrust's blade: point (frame px), angle, strip height and the strip row of the blade's centre line; false = no blade
-        private static bool Blade(int set, int n, out Vector2 at, out float ang, out float h, out float dy)
-        {
-            at = Vector2.Zero; ang = 0f; h = 0f; dy = 0f;
-            if (n != 3 && n != 8) { return false; }
-            if (set == 3)
-            {
-                if (n == 3) { at = new Vector2(415f, 75f); ang = 0.0270f; h = 85f; dy = 35f; }
-                else { at = new Vector2(478f, 81f); ang = 0.0345f; h = 87f; dy = 50f; }
-            }
-            else
-            {
-                if (n == 3) { at = new Vector2(404f, 69f); ang = 0.0141f; h = 50f; dy = 28f; }
-                else { at = new Vector2(525f, 75f); ang = 0.0505f; h = 61f; dy = 28f; }
-            }
-            return true;
-        }
-
         // the playing order (0 = his standing picture before / after)
         private static int Order(int move, int set, int j)
         {
@@ -128,13 +185,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private static bool IsAoe(int move, int n)
         {
             return (move == SuperBajit && n == 7) || (move == Galaxy && n == 9);
-        }
-
-        private static Color Colour(int move, int set)
-        {
-            if (move == SuperBajit || (move == SpiritSword && set == 2)) { return new Color(0.45f, 0.85f, 1f); }
-            if (set == 3) { return new Color(1f, 0.8f, 0.3f); }
-            return new Color(1f, 0.85f, 0.35f);
         }
 
         // his form's set: 0 base, 1 Super, 2 Blue, 3 SSJ4
@@ -189,37 +239,38 @@ namespace VegetaMod.VegetaCode.Cards.Token
 
         private static void KiSounds(Creature me, int move, int set)
         {
-            if (move == SpiritSword)
-            {
-                VegetaKiSfx.PlayOn(me, "vegito_blade_ignite", 1);
-                for (int i = 0; i < 3; i++) { VegetaKiSfx.PlayAfter(me, i == 2 ? "vegito_swing2" : "vegito_swing", HitTime(move, set, i), 2 + i % 2); }
-            }
-            else if (move == SuperBajit)
-            {
-                for (int i = 0; i < 4; i++) { VegetaKiSfx.PlayAfter(me, i % 2 == 1 ? "vegito_swing2" : "vegito_swing", HitTime(move, set, i), 1 + i % 2); }
-                float smash = HitTime(move, set, -1);
-                if (smash > 0f) { VegetaKiSfx.PlayAfter(me, "vegito_blade_blast", smash, 3); }
-            }
-            else if (move == Galaxy)
-            {
-                float spiral = HitTime(move, set, -1);
-                if (spiral > 0f)
-                {
-                    VegetaKiSfx.PlayAfter(me, "vegito_galaxy_roll", Math.Max(0f, spiral - 0.30f), 1);
-                    VegetaKiSfx.PlayAfter(me, "vegito_galaxy_beam", spiral, 2);
-                }
-            }
+            VegetaKiSfx.Play(me, move == SpiritSword ? "vegito_spirit_sword" : move == SuperBajit ? "vegito_super_bajit_sword" : "vegito_galaxy_spirit_sword");
         }
 
         // ------------------------------------------------------------ playing it
+        // where a slash lands: the ki bursts and throws sparks
+        private sealed class Blow
+        {
+            public float When, Size;
+            public Vector2 At;
+            public Sprite2D Burst;
+            public VegetaKiMoves.Sparks Sparks;
+        }
+
+        private static void AddBlow(Run r, float when, Vector2 at, float size, int seed)
+        {
+            if (when < 0f) { return; }
+            Vector3[] c = r.Set == 2 ? VegetaKiMoves.Blue : VegetaKiMoves.Gold;
+            Blow b = new Blow();
+            b.When = when; b.At = at; b.Size = size;
+            b.Burst = VegetaKiMoves.Ball(r.Root, c);
+            b.Sparks = new VegetaKiMoves.Sparks(r.Root, c, size > 1f ? 24 : 14, 260f * size, 640f * size, 500f, 0.26f * Mathf.Sqrt(size), seed);
+            r.Blows.Add(b);
+        }
+
         private sealed class Run
         {
             public Sprite2D Real;
-            public Sprite2D Cur, Prev, Flash, Ext;
+            public Sprite2D Cur, Prev;
             public Sprite2D[] Ghosts;
-            public Sprite2D[] AoeFlash;
             public Texture2D[] Pics, Ghost;
-            public Texture2D[] Strips;
+            public VegetaVegitoSwordKi Ki, KiPrev;   // the ki of the picture he stands in, and of the one before while it dissolves
+            public List<Blow> Blows;
             public Texture2D Stand;
             public int Move, Set, Last;
             public float Side, G, Kf, Ks;
@@ -244,14 +295,13 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Run r = new Run();
                 r.Move = move; r.Set = set; r.Last = Count(set) + 1; r.Real = real; r.Stand = real.Texture;
                 int c = Count(set);
-                r.Pics = new Texture2D[c]; r.Ghost = new Texture2D[c]; r.Strips = new Texture2D[c];
+                r.Pics = new Texture2D[c]; r.Ghost = new Texture2D[c];
                 for (int n = 1; n <= c; n++)
                 {
                     string p = Frames + Prefix(set) + "_sword_" + n;
                     if (!ResourceLoader.Exists(p + ".png", "") || !ResourceLoader.Exists(p + "_ghost.png", "")) { return false; }
                     r.Pics[n - 1] = ResourceLoader.Load<Texture2D>(p + ".png", null, ResourceLoader.CacheMode.Reuse);
                     r.Ghost[n - 1] = ResourceLoader.Load<Texture2D>(p + "_ghost.png", null, ResourceLoader.CacheMode.Reuse);
-                    if (ResourceLoader.Exists(p + "_blade.png", "")) { r.Strips[n - 1] = ResourceLoader.Load<Texture2D>(p + "_blade.png", null, ResourceLoader.CacheMode.Reuse); }
                 }
                 float scale = Mathf.Abs(real.GlobalScale.Y);
                 r.Ks = scale;
@@ -274,12 +324,17 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 layer.AddChild(r.Root);
                 r.Ghosts = new Sprite2D[2];
                 for (int i = 0; i < 2; i++) { r.Ghosts[i] = Piece(r.Root); }
+                // back to front: the ki behind him, him, the picture before dissolving with its own ki, the ki before him, the bursts
+                Node2D under = new Node2D(); r.Root.AddChild(under);
                 r.Cur = Piece(r.Root);
                 r.Prev = Piece(r.Root);
-                r.Ext = Piece(r.Root); r.Ext.Centered = false; r.Ext.RegionEnabled = true; r.Ext.TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled;
-                r.Flash = Piece(r.Root); r.Flash.Texture = Radial(); r.Flash.Material = Additive();
-                r.AoeFlash = new Sprite2D[r.AllAt.Length];
-                for (int i = 0; i < r.AoeFlash.Length; i++) { r.AoeFlash[i] = Piece(r.Root); r.AoeFlash[i].Texture = Radial(); r.AoeFlash[i].Material = Additive(); }
+                Node2D between = new Node2D(); r.Root.AddChild(between);
+                Node2D over = new Node2D(); r.Root.AddChild(over);
+                r.Ki = new VegetaVegitoSwordKi(under, over, set == 2);
+                r.KiPrev = new VegetaVegitoSwordKi(between, between, set == 2);
+                r.Blows = new List<Blow>();
+                for (int i = 0; i < Hits(move); i++) { AddBlow(r, HitTime(move, set, i), r.FoeAt, 1f, 3 + i); }
+                for (int i = 0; i < r.AllAt.Length; i++) { AddBlow(r, HitTime(move, set, -1), r.AllAt[i], 1.7f, 7 + i); }
                 // his real sprite held invisible meanwhile (safety net)
                 r.Token = ++s_token;
                 long token = r.Token;
@@ -330,30 +385,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
             return s;
         }
 
-        private static CanvasItemMaterial s_additive;
-
-        private static CanvasItemMaterial Additive()
-        {
-            if (s_additive == null) { s_additive = new CanvasItemMaterial(); s_additive.BlendMode = CanvasItemMaterial.BlendModeEnum.Add; }
-            return s_additive;
-        }
-
-        private static Texture2D s_radial;
-
-        private static Texture2D Radial()
-        {
-            if (s_radial != null) { return s_radial; }
-            Gradient g = new Gradient();
-            g.SetColor(0, new Color(1f, 1f, 1f, 1f)); g.SetOffset(0, 0f);
-            g.SetColor(1, new Color(1f, 1f, 1f, 0f)); g.SetOffset(1, 1f);
-            g.AddPoint(0.35f, new Color(1f, 1f, 1f, 0.55f));
-            GradientTexture2D t = new GradientTexture2D();
-            t.Gradient = g; t.Fill = GradientTexture2D.FillEnum.Radial;
-            t.FillFrom = new Vector2(0.5f, 0.5f); t.FillTo = new Vector2(1f, 0.5f); t.Width = 128; t.Height = 128;
-            s_radial = t;
-            return t;
-        }
-
         private static float Smooth(float x) { x = Mathf.Clamp(x, 0f, 1f); return x * x * (3f - 2f * x); }
 
         // where segment j stands (his anchor): next to the target from the Near-th frame to the last one, else at home
@@ -363,6 +394,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
         {
             Texture2D tex; Vector2 anchor; float k;
             if (n == 0) { tex = r.Stand; anchor = StandAnchor(r.Set); k = r.Ks; }
+            else if (Drawn(r.Set, n)) { tex = ghost ? r.Ghost[n - 1] : r.Pics[n - 1]; anchor = Stand(r.Set, n) * 4f; k = r.Kf / 4f; }
             else { tex = ghost ? r.Ghost[n - 1] : r.Pics[n - 1]; anchor = Heel(r.Set, n); k = r.Kf; }
             if (tex == null) { s.Visible = false; return; }
             Vector2 half = tex.GetSize() / 2f;
@@ -376,6 +408,9 @@ namespace VegetaMod.VegetaCode.Cards.Token
             s.Modulate = new Color(1f, 1f, 1f, alpha);
             s.Visible = alpha > 0f;
         }
+
+        // the screen's edge in picture <n>'s own pixels (a thrust's blade runs off the screen)
+        private static float Edge(Run r, int n, Vector2 at) { return (r.EdgeX - at.X) * r.Side / r.Kf + Heel(r.Set, n).X; }
 
         private static void Draw(Run r, float t)
         {
@@ -420,47 +455,14 @@ namespace VegetaMod.VegetaCode.Cards.Token
                     if (gi >= 1 && gi < r.Last && cur != 0 && ga > 0f) { Put(r, gs, Order(r.Move, r.Set, gi), true, ga, Spot(r, gi), 0f); }
                     else { gs.Visible = false; }
                 }
-                // the blade off the screen on a thrust (the current frame's once he stands, or the previous one's while it dissolves)
-                int bn = 0; float ba = 0f, grow = 1f; Vector2 bat = at;
-                if (cur != 0 && eff >= 0f && r.Strips[cur - 1] != null) { bn = cur; ba = 1f; grow = Smooth(eff / Grow); }
-                else if (prevN != 0 && r.Strips[prevN - 1] != null && fade > 0f) { bn = prevN; ba = fade; bat = x0; }
-                Vector2 bp; float ang, bh, bdy;
-                if (bn > 0 && Blade(r.Set, bn, out bp, out ang, out bh, out bdy))
+                // the ki burning on the picture he stands in, and on the one before while that dissolves
+                if (cur != 0) { Vector2 up = at + new Vector2(0f, -lift * r.G); r.Ki.Show(r.Set, cur, Heel(r.Set, cur), up, r.Side, r.Kf, Edge(r, cur, up), eff, t, 1f, 1f); } else { r.Ki.Hide(); }
+                if (prevN != 0 && fade > 0f) { r.KiPrev.Show(r.Set, prevN, Heel(r.Set, prevN), x0, r.Side, r.Kf, Edge(r, prevN, x0), prevN == Count(r.Set) ? 0.11f : 0.30f, t, Mathf.Min(1f, fade * 2.5f), Mathf.Pow(fade, 0.8f)); }
+                else { r.KiPrev.Hide(); }
+                foreach (Blow b in r.Blows)
                 {
-                    Vector2 d = (bp - Heel(r.Set, bn)) * r.Kf;
-                    if (r.Side < 0f) { d.X = -d.X; }
-                    Vector2 origin = bat + d;
-                    float reach = Mathf.Abs(r.EdgeX - origin.X) / Mathf.Max(0.2f, Mathf.Cos(ang)) / r.Kf;   // frame px to past the edge
-                    r.Ext.Texture = r.Strips[bn - 1];
-                    r.Ext.RegionRect = new Rect2(-Mathf.PosMod(t * 900f, 24f), 0f, Mathf.Max(1f, reach * grow), bh);
-                    r.Ext.Offset = new Vector2(0f, -bdy);
-                    r.Ext.Scale = new Vector2(r.Kf * r.Side, r.Kf);
-                    r.Ext.Rotation = ang * r.Side;
-                    r.Ext.Position = origin;
-                    r.Ext.Modulate = new Color(1f, 1f, 1f, ba);
-                    r.Ext.Visible = true;
-                }
-                else { r.Ext.Visible = false; }
-                // the hit flash on the target (an ALL hit on every enemy, bigger), once he has arrived
-                bool hit = cur != 0 && IsHit(r.Move, cur), aoe = cur != 0 && IsAoe(r.Move, cur);
-                Color col = Colour(r.Move, r.Set);
-                float e = eff / 0.18f;
-                bool on = (hit || aoe) && eff >= 0f && e < 1f;
-                r.Flash.Visible = on && hit;
-                if (on && hit)
-                {
-                    r.Flash.Position = r.FoeAt;
-                    r.Flash.Scale = Vector2.One * (1.4f + 1.6f * e) * r.G;
-                    r.Flash.Modulate = new Color(col.R, col.G, col.B, 1f - e);
-                }
-                for (int i = 0; i < r.AoeFlash.Length; i++)
-                {
-                    Sprite2D f = r.AoeFlash[i];
-                    f.Visible = on && aoe;
-                    if (!f.Visible) { continue; }
-                    f.Position = r.AllAt[i];
-                    f.Scale = Vector2.One * (1.4f + 1.6f * e) * 1.8f * r.G;
-                    f.Modulate = new Color(col.R, col.G, col.B, 1f - e);
+                    VegetaKiMoves.SetBurst(b.Burst, b.At, 46f * b.Size, t - b.When, 0.30f * Mathf.Sqrt(b.Size), t);
+                    b.Sparks.Set(b.At, t - b.When);
                 }
             }
             catch (Exception ex)

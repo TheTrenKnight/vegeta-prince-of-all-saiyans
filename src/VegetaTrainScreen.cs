@@ -28,7 +28,7 @@ public static class VegetaTrainScreen
 	private const string Folder = "res://Vegeta/Images/RestSite/";
 	private const string Painting = "res://Vegeta/Images/Charui/gravity_room_bg.png";
 	private const int FrameCount = 4;
-	private const float Grain = 3.5f;          // screen pixels per sprite pixel at 1440p
+	private const float Grain = 0.875f;        // screen pixels per picture pixel at 1440p (the pictures are 864x708)
 	private const float FigureLight = 0.4f;    // how much of the room's red light falls on him, as on the level screen
 	private const string SoundStrength = "sfx/ui/train_strength.wav", SoundDexterity = "voice/gogeta_instant_transmission.wav";
 	private const float SoundStrengthDb = -8f, SoundDexterityDb = -6f;
@@ -91,16 +91,18 @@ public static class VegetaTrainScreen
 			layer.AddChild(floor);
 			layer.AddChild(upper);
 
-			Label readout = Words(VegetaGravity.Multiplier(rank) + "G", font, new Color(1f, 0.84f, 0.18f));
+			Label readout = Words(VegetaGravity.Multiplier(rank) + "G", font, Colors.White);
 			readout.VerticalAlignment = VerticalAlignment.Center;
 			layer.AddChild(readout);
+			TextureRect mark = VegetaGravitySelect.SignMark();
+			layer.AddChild(mark);
 
 			TextureRect vegeta = new TextureRect
 			{
 				Texture = frames[0],
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 				StretchMode = TextureRect.StretchModeEnum.Scale,
-				TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+				TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
 				MouseFilter = Control.MouseFilterEnum.Ignore,
 				Modulate = Colors.White.Lerp(light, FigureLight)
 			};
@@ -161,7 +163,7 @@ public static class VegetaTrainScreen
 			layer.AddChild(back);
 
 			// the room's hum at the run's level
-			AudioStreamPlayer hum = new AudioStreamPlayer { Name = "Hum", Bus = "SFX" };
+			AudioStreamPlayer hum = new AudioStreamPlayer { Name = "Hum", Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(null) };
 			if (rank > 0 && !VegetaModConfig.GravityHumOff)
 			{
 				hum.Stream = VegetaGravitySelect.HumLoop();
@@ -205,10 +207,9 @@ public static class VegetaTrainScreen
 				float[] r = VegetaGravitySelect.Readout;
 				float x0 = origin.X + r[0] * picture.X * scale, y0 = origin.Y + r[1] * picture.Y * scale;
 				float x1 = origin.X + r[2] * picture.X * scale, y1 = origin.Y + r[3] * picture.Y * scale;
-				Put(readout, x0, y0, x1 - x0, y1 - y0);
-				readout.AddThemeFontSizeOverride("font_size", Math.Max(10, (int)((y1 - y0) * 0.78f)));
+				VegetaGravitySelect.PlaceSign(readout, mark, x0, y0, x1 - x0, y1 - y0);
 
-				// Vegeta: his frames at Grain screen pixels per sprite pixel, feet on the floor a little below the middle
+				// Vegeta: his frames at Grain screen pixels per picture pixel, feet on the floor a little below the middle
 				Vector2 sprite = frames[0].GetSize() * Grain * unit;
 				Put(vegeta, width / 2f - sprite.X / 2f + 20f * unit, height * 0.889f - sprite.Y, sprite.X, sprite.Y);
 

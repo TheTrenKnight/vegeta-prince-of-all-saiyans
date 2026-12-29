@@ -14,31 +14,29 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
     // Played by VegetaCellBossBrain.BecomePerfect in place of the plain flash and picture swap.
     public static class VegetaCellAbsorb18
     {
-        public const float SwapAt = 2.30f;
-        private const float Length = 3.0f;
+        private const float Length = 1.97f;
         private const string Dir = "res://Vegeta/Images/Cell/";
         private const float K = 520f / 1448f;
         private const float JugL = 200f;
         private const float JugW = 82f;
-        private const float AngOpen = 140f;
-        private const float AngOver = 160f;
-        private const float AngNub = 115f;
+        private const float AngOpen = 176f;
+        private const float AngOver = 163f;
+        private const float AngNub = 176f;
         private const float Nub = 0.24f;
-        private const float HerX = 300f;
+        private const float HerX = 177f;
         private const float HerH = 380f;
         private const float LegCut = 462f;
         private static readonly Vector2 Centre = new Vector2(660f, 330f);
-        private static readonly Vector2 Pivot = new Vector2(404f, 774f);     // the curl's end on his 2172x1448 canvas
-        private static readonly Color Jug = new Color(0.86f, 0.74f, 0.58f);
-        private static readonly Color JugLight = new Color(0.93f, 0.85f, 0.71f);
-        private static readonly Color JugShade = new Color(0.74f, 0.6f, 0.45f);
+        private static readonly Vector2 Pivot = new Vector2(274f, 773f);     // his stinger's end on the 2600x1448 picture
+        private static readonly Color Jug = new Color(0.72f, 0.57f, 0.49f);
+        private static readonly Color JugLight = new Color(0.85f, 0.71f, 0.62f);
+        private static readonly Color JugShade = new Color(0.56f, 0.42f, 0.36f);
         private static readonly Color JugLine = new Color(0.17f, 0.1f, 0.06f);
-        private static readonly Color Ridge = new Color(0.5f, 0.38f, 0.27f);
+        private static readonly Color Ridge = new Color(0.38f, 0.27f, 0.23f);
         private static readonly Color MouthIn = new Color(0.4f, 0.26f, 0.16f);
         private static readonly Color MouthDeep = new Color(0.24f, 0.14f, 0.08f);
-        private static readonly Color Navy = new Color(0.2f, 0.18f, 0.36f);
-        private static readonly Color NavyLight = new Color(0.36f, 0.33f, 0.58f);
-        private static readonly Color Green = new Color(0.5f, 1f, 0.45f);
+        private static readonly Color Navy = new Color(0.55f, 0.42f, 0.36f);
+        private static readonly Color NavyLight = new Color(0.72f, 0.58f, 0.50f);
 
         private static Texture2D Load(string name)
         {
@@ -58,7 +56,9 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 if (s == null || root == null || layer == null || s.Texture == null || !GodotObject.IsInstanceValid(s)) { return 0f; }
                 Texture2D t1 = Load("cell_semi_tail_1"), t2 = Load("cell_semi_tail_2"), t4 = Load("cell_semi_tail_4"), t5 = Load("cell_semi_tail_5");
                 Texture2D open = Load("cell_semi_tail_3_open"), soft = Load("cell_semi_tail_3_soft"), her = Load("cell_android18");
+                Texture2D semi = Load("perfect_cell"), perfect = Load("full_power_cell");   // the mod's own names for Semi-Perfect and Perfect Cell
                 if (t1 == null || t2 == null || t4 == null || t5 == null || open == null || soft == null || her == null) { return 0f; }
+                VegetaCellHurt.Stop(s);
                 Texture2D[] f = new Texture2D[5]; f[0] = t1; f[1] = t2; f[2] = soft; f[3] = t4; f[4] = t5;
                 VegetaCellSemiMoves.Play(s, f, VegetaCellSemiMoves.Times(0.30f, 0.45f, 0.60f, 1.75f, 1.85f, 1.95f));
                 float fx = s.FlipH ? -1f : 1f;
@@ -75,17 +75,11 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 Node2D jug = MakeJug();
                 jug.Visible = false;
                 stage.AddChild(jug);
-                Vector2 piv = Centre + (Pivot - new Vector2(1086f, 724f)) * K;
+                Vector2 piv = Centre + (Pivot - new Vector2(1300f, 724f)) * K;
                 // his own pixels over the softened curl, faded out while the jug is big
                 Sprite2D hard = new Sprite2D();
                 hard.Texture = open; hard.Centered = s.Centered; hard.Offset = s.Offset; hard.FlipH = s.FlipH; hard.Visible = false;
                 s.AddChild(hard);
-                // light on the battle layer, placed through the stage
-                Vector2 body = Centre + new Vector2(10f, -30f);
-                Sprite2D glowBody = VegetaCellSemiMoves.Glow(layer, stage.ToGlobal(body), 204.8f * Unit(stage), -1);
-                Vector2 glowScale = new Vector2(glowBody.Scale.X, glowBody.Scale.X * 4.5f / 3.2f);
-                Sprite2D flash = VegetaCellSemiMoves.Glow(layer, stage.ToGlobal(body), 448f * Unit(stage), 5);
-                Line2D ring = new Line2D(); ring.ZIndex = 5; layer.AddChildSafely(ring);
                 Vector2 rootHome = root.Position;
                 bool swapped = false;
                 Tween tw = stage.CreateTween();
@@ -94,22 +88,23 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                     try
                     {
                         if (!GodotObject.IsInstanceValid(s) || !GodotObject.IsInstanceValid(stage)) { return; }
-                        Draw(t, s, root, rootHome, stage, a18, jug, hard, soft, piv, glowBody, glowScale, flash, ring, body);
-                        if (t >= SwapAt && !swapped)
+                        Draw(t, s, root, rootHome, stage, a18, jug, hard, soft, piv);
+                        if (t >= VegetaMod.VegetaCode.Presentation.VegetaCellChange.From && !swapped)
                         {
                             swapped = true;
-                            VegetaCellStage.ShowPhase(boss, 2, false);
+                            Action change = delegate { VegetaCellStage.ShowPhase(boss, 2, false); };
+                            if (!VegetaMod.VegetaCode.Presentation.VegetaCellChange.Start(layer, s, semi, perfect, change)) { change(); }
                         }
                     }
                     catch (Exception ex) { GD.PrintErr("[Vegeta][Cell] absorb tick: " + ex.Message); }
-                }), 0f, Length, Length);
+                }), 0f, Length, Length);   // Length: up to where the change takes over
                 tw.TweenCallback(Callable.From(new Action(delegate
                 {
                     if (GodotObject.IsInstanceValid(root)) { root.Position = rootHome; }
                     if (!swapped) { VegetaCellStage.ShowPhase(boss, 2, false); }
-                    Free(hard); Free(glowBody); Free(flash); Free(ring); Free(stage);
+                    Free(hard); Free(stage);
                 })));
-                return SwapAt;
+                return VegetaMod.VegetaCode.Presentation.VegetaCellChange.Whole;
             }
             catch (Exception ex)
             {
@@ -118,26 +113,13 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
             }
         }
 
-        // global px per stage px
-        private static float Unit(Node2D stage) { return Math.Abs(stage.GlobalScale.Y); }
-
         private static float EaseOut(float x) { float u = Mathf.Clamp(x, 0f, 1f); return 1f - (1f - u) * (1f - u) * (1f - u); }
         private static float EaseIo(float x) { float u = Mathf.Clamp(x, 0f, 1f); return u * u * (3f - 2f * u); }
 
         private static void Draw(float t, Sprite2D s, Node2D root, Vector2 rootHome, Node2D stage, Sprite2D a18, Node2D jug, Sprite2D hard,
-            Texture2D soft, Vector2 piv, Sprite2D glowBody, Vector2 glowScale, Sprite2D flash, Line2D ring, Vector2 body)
+            Texture2D soft, Vector2 piv)
         {
             bool open = s.Texture == soft;
-            // his glow and shake before the swap
-            float glowing = 0f;
-            if (t >= 1.95f && t < SwapAt)
-            {
-                float u = (t - 1.95f) / 0.35f;
-                glowing = Mathf.Clamp(u * 1.2f, 0f, 1f);
-                s.Modulate = Colors.White.Lerp(new Color(1.4f, 1.9f, 1.3f), glowing);
-                if (GodotObject.IsInstanceValid(root)) { root.Position = rootHome + new Vector2(3f * Mathf.Sin(t * 120f) * u * Unit(stage), 0f); }
-            }
-            else if (t >= SwapAt && GodotObject.IsInstanceValid(root)) { root.Position = rootHome; }
             // the jug: grows out of the curl's end, pulses, shrinks to the nub
             float sc = Nub; float ang = AngNub;
             if (t >= 0.60f && t < 0.85f) { sc = Mathf.Lerp(Nub, 1f, EaseOut((t - 0.60f) / 0.25f)); ang = Mathf.Lerp(AngOpen, AngOver, EaseIo((t - 0.65f) / 0.2f)); }
@@ -148,6 +130,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
             jug.Rotation = Mathf.DegToRad(ang);
             jug.Scale = new Vector2(sc, sc < 1f ? Mathf.Lerp(0.34f, 1f, (sc - Nub) / (1f - Nub)) : sc);
             float softF = Mathf.Clamp((sc - Nub) / (0.5f - Nub), 0f, 1f);
+            jug.Modulate = new Color(1f, 1f, 1f, softF);
             hard.Visible = open;
             hard.Offset = s.Offset; hard.FlipH = s.FlipH;
             hard.Modulate = new Color(1f, 1f, 1f, 1f - softF);
@@ -168,28 +151,6 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 a18.RegionEnabled = true;
                 a18.RegionRect = new Rect2(0f, cut, ht.GetWidth(), Math.Max(1f, ht.GetHeight() - cut));
                 a18.Position = new Vector2(HerX - ht.GetWidth() * sa / 2f + kick - 30f * suck, LegCut);
-            }
-            // light: the green body glow, the white flash, the ring
-            float uu = Unit(stage);
-            glowBody.GlobalPosition = stage.ToGlobal(body);
-            glowBody.Scale = glowScale * (1f + 0.4f * glowing);
-            float bodyA = glowing * 0.8f;
-            if (t >= SwapAt) { bodyA = Mathf.Clamp(1f - (t - SwapAt) / 0.6f, 0f, 1f) * 0.8f; }
-            glowBody.Modulate = new Color(Green.R, Green.G, Green.B, bodyA);
-            float fa = Mathf.Clamp((t - 2.23f) / 0.07f, 0f, 1f) * Mathf.Clamp(1f - (t - SwapAt) / 0.35f, 0f, 1f);
-            flash.GlobalPosition = stage.ToGlobal(body);
-            flash.Modulate = new Color(1f, 1f, 0.95f, 0.95f * fa);
-            ring.ClearPoints();
-            float ru = (t - SwapAt) / 0.6f;
-            if (ru > 0f && ru < 1f)
-            {
-                for (int i = 0; i <= 40; i++)
-                {
-                    float a = Mathf.Tau * i / 40f;
-                    ring.AddPoint(stage.ToGlobal(new Vector2(Centre.X, 585f) + new Vector2(Mathf.Cos(a) * (60f + 330f * ru), Mathf.Sin(a) * (14f + 70f * ru))));
-                }
-                ring.DefaultColor = new Color(0.7f, 1f, 0.6f, 0.85f * (1f - ru));
-                ring.Width = (8f * (1f - ru) + 1f) * uu;
             }
         }
 

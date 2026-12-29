@@ -12,7 +12,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
     {
         protected override IEnumerable<DynamicVar> CanonicalVars
         {
-            get { return new DynamicVar[] { new DamageVar(12m, ValueProp.Move) }; }
+            get { return new DynamicVar[] { new VegetaChoiceDamage(12m, ValueProp.Move) }; }
         }
 
         public VegetaStardustScatter()

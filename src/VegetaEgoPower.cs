@@ -105,6 +105,17 @@ namespace VegetaMod.VegetaCode.Powers
 			return result;
 		}
 
+		public static async Task FromCard(PlayerChoiceContext choiceContext, Player player, decimal amount, CardModel cardSource)
+		{
+			Creature creature = player == null ? null : player.Creature;
+			if (creature != null && creature.HasPower<VegetaUltraEgoPower>() && !creature.HasPower<VegetaUltraEgoDestroyerPower>())
+			{
+				await VegetaDestroyerPower.Gain(choiceContext, player, amount);
+				return;
+			}
+			await GainEgo(choiceContext, player, amount, cardSource);
+		}
+
 		public static async Task GainEgo(PlayerChoiceContext choiceContext, Player player, decimal amount, CardModel cardSource)
 		{
 			if (player == null || amount <= 0m || !(player.Character is VegetaMod.VegetaCode.Characters.Vegeta))

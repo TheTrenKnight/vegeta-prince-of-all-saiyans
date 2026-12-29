@@ -9,9 +9,9 @@ namespace VegetaMod.VegetaCode.Characters
     public static class VegetaGreatApeBeam
     {
         // the open mouth on the 2048 Great Ape idle canvas (unflipped)
-        public static readonly Vector2 Mouth = new Vector2(1480f, 235f);
+        public static readonly Vector2 Mouth = new Vector2(1475f, 290f);
 
-        public static readonly Vector2 Palm = new Vector2(1480f, 1180f);
+        public static readonly Vector2 Palm = new Vector2(1290f, 1250f);
 
         private const string ThrowPose = "res://Vegeta/Images/Charui/vegeta_combat_model_great_ape_attack_pose.png";
 

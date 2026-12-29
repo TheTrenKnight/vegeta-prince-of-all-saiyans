@@ -34,15 +34,20 @@ namespace VegetaMod.VegetaCode.Presentation
         {
             Creature me = card == null || card.Owner == null ? null : card.Owner.Creature;
             bool wasApe = me != null && me.HasPower<VegetaGreatApePower>();
-            Run run = wasApe || me == null || me.IsDead ? null : Start(me);
+            ulong began = Time.GetTicksMsec();
+            bool moon = !wasApe && me != null && !me.IsDead && VegetaTransformScene.Begin(me, VegetaTransformScene.Card);
+            Run run = moon || wasApe || me == null || me.IsDead ? null : Start(me);
+            // the full moon's sound starts in the scene itself (VegetaTransformScene.ApeClock)
+            if (run != null) { VegetaMod.VegetaCode.Presentation.VegetaKiSfx.Play(me, "vegeta_great_ape_form"); }
             await VegetaCardsFearPowerBallGreatApe.GreatApePlay(card, ctx, cardPlay);
             if (me != null && !me.IsDead && me.HasPower<VegetaGreatApePower>())
             {
                 await CreatureCmd.GainBlock(me, 2m, ValueProp.Unpowered, null, false);
             }
-            if (run == null) { return; }
+            if (moon && (me.IsDead || !me.HasPower<VegetaGreatApePower>())) { VegetaTransformScene.Cut(me); return; }
+            if (run == null && !moon) { return; }
             if (me == null || me.IsDead || !me.HasPower<VegetaGreatApePower>()) { Cancel(run); return; }
-            float left = Reveal + 0.05f - (Time.GetTicksMsec() - run.Started) / 1000f;
+            float left = Reveal + 0.05f - (Time.GetTicksMsec() - began) / 1000f;
             if (left > 0f) { await Cmd.CustomScaledWait(left, left, false, default(CancellationToken)); }
         }
 
@@ -88,6 +93,7 @@ namespace VegetaMod.VegetaCode.Presentation
         private static Sprite2D Add(Node2D root, Texture2D tex, bool additive, int z)
         {
             Sprite2D s = new Sprite2D(); s.Texture = tex; s.ZIndex = z; s.Visible = false;
+            s.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
             if (additive) { s.Material = s_add; }
             root.AddChild(s);
             return s;

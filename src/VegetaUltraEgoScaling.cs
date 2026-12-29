@@ -38,6 +38,10 @@ public static class VegetaUltraEgoScaling
 		{
 			return Task.FromResult(0);
 		}
+		if (creature.CurrentHp <= 0)
+		{
+			return Task.FromResult(0);
+		}
 		return Sync(form, creature, null);
 	}
 

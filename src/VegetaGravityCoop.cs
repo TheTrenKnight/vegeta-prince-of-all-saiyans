@@ -121,7 +121,7 @@ public static class VegetaGravityCoop
 	public static void RunStarted(RunState state, StartRunLobby lobby)
 	{
 		int rank = RunRank(lobby);
-		if (state == null || rank <= 0) { return; }
+		if (state == null || rank <= 0 || state.GameMode == GameMode.Daily) { return; }
 		foreach (Player player in state.Players)
 		{
 			if (!(player.Character is VegetaMod.VegetaCode.Characters.Vegeta)) { continue; }

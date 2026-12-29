@@ -24,8 +24,10 @@ namespace VegetaMod.VegetaCode.Presentation
                 string id = card == null || ((AbstractModel)card).Id == null ? null : ((AbstractModel)card).Id.Entry;
                 if (player == null || player.Creature == null || id == null || card.Owner != player) { return; }
                 if (!VegetaFxKit.IsVegeta(player.Creature) || VegetaGogetaPower.IsFused(player.Creature)) { return; }
-                string name = SoundFor(id);
+                bool form = VegetaFormSounds.CardPlayed(player.Creature, id);
+                string name = form ? null : SoundFor(id);
                 if (name != null) { VegetaKiSfx.Play(player.Creature, name); }
+                VegetaSoundPicks.SayLine(player.Creature, id);
             }
             catch (Exception ex)
             {
@@ -52,6 +54,26 @@ namespace VegetaMod.VegetaCode.Presentation
             if (id == Card + "PRINCE_OF_ALL_SAIYANS") { return "vegeta_prince"; }
             if (id == Card + "GREAT_APE_DESTRUCTION") { return "vegeta_great_ape_destruction"; }
             if (id == Card + "HIGH_SPEED_IMPACT") { return "vegeta_high_speed_impact"; }
+            if (id == Card + "CHARGE_KI") { return "vegeta_charge_ki"; }
+            if (id == Card + "END_TRANSFORMATION") { return "vegeta_power_down"; }
+            if (id == Card + "BESTOW_KI") { return "vegeta_warm_swell"; }
+            if (id == Card + "MAJIN_ENERGY") { return "vegeta_dark_power_up"; }
+            if (id == Card + "POWER_OF_EGO") { return "vegeta_dark_surge"; }
+            if (id == Card + "AWAKENING_TO_THE_DIVINE_REALM") { return "vegeta_beerus_wisdom"; }
+            if (id == Card + "STRANGE_COUPLING") { return "vegeta_ignorance"; }
+            if (id == Card + "PRINCE_STEP") { return "vegeta_spiritual_body"; }
+            if (id == Card + "DEFENSIVE_HEAD_MOVEMENT") { return "vegeta_training"; }
+            if (id == Card + "DISRUPTING_STRIKE") { return "vegeta_disrupting_strike"; }
+            if (id == Card + "BEERUS_WISDOM") { return "vegeta_beerus_wisdom"; }
+            if (id == Card + "IGNORANCE") { return "vegeta_ignorance"; }
+            if (id == Card + "SENZU_BEAN") { return "vegeta_senzu_bean"; }
+            if (id == Card + "SPIRITUAL_BODY") { return "vegeta_spiritual_body"; }
+            if (id == Card + "WOUNDED_PRIDE") { return "vegeta_wounded_pride"; }
+            // one sound for each kind of card
+            if (id == Card + "SPIRIT_TRAINING" || id == Card + "DIVINE_TRAINING" || id == Card + "HYPERBOLIC_TIME_CHAMBER" || id == Card + "INTENSE_SPARRING" || id == Card + "GRAVITY_TRAINING") { return "vegeta_training"; }
+            if (id == Card + "SLEEP" || id == Card + "RELUCTANT_PEACE" || id == Card + "FAMILY_OUTING" || id == Card + "RESTORATION_HEAL" || id == Card + "RESTORATION_REVIVE") { return "vegeta_calm"; }
+            if (id == Card + "PURE_RAGE" || id == Card + "POWER_THROUGH_RAGE" || id == Card + "SAIYAN_WRATH" || id == Card + "PRINCES_RAMPAGE" || id == Card + "HYPER_MODE") { return "vegeta_rage"; }
+            if (id == Card + "DRAGON_BALL_WISH_IMMORTALITY" || id == Card + "DRAGON_BALL_WISH_POWER" || id == Card + "DRAGON_BALL_WISH_RESTORATION" || id == Card + "BLACK_STAR_DRAGON_BALLS") { return "vegeta_wish"; }
             return null;
         }
     }

@@ -31,13 +31,14 @@ namespace VegetaMod.VegetaCode.Presentation
         private const string BaseHurt = "res://Vegeta/Images/Charui/vegeta_combat_model_hurt_pose.png";
         private const string BaseRecover = "res://Vegeta/Images/Charui/vegeta_combat_model_frame_hurt_4_recover.png";
         private const float PreviewK = 0.1305f;
-        private static readonly Vector2 Cut = new Vector2(700f, 1122f);
-        private static readonly Vector2 TailDir = new Vector2(-0.79f, 0.61f);
+        private static readonly Vector2 Cut = new Vector2(700f, 1112f);
+        private static readonly Vector2 TailDir = new Vector2(-0.97f, 0.24f);
         private static readonly Vector2[] TailPoly =
         {
-            new Vector2(792, 1056), new Vector2(795, 1152), new Vector2(722, 1186), new Vector2(640, 1232), new Vector2(562, 1300),
-            new Vector2(524, 1352), new Vector2(524, 1425), new Vector2(446, 1478), new Vector2(326, 1478), new Vector2(316, 1400),
-            new Vector2(358, 1328), new Vector2(418, 1218), new Vector2(498, 1128), new Vector2(598, 1076), new Vector2(680, 1052)
+            new Vector2(735, 1050), new Vector2(620, 1045), new Vector2(520, 1080), new Vector2(420, 1165), new Vector2(355, 1230),
+            new Vector2(310, 1330), new Vector2(298, 1430), new Vector2(320, 1492), new Vector2(385, 1534), new Vector2(460, 1518),
+            new Vector2(506, 1466), new Vector2(532, 1392), new Vector2(560, 1304), new Vector2(608, 1236), new Vector2(652, 1208),
+            new Vector2(690, 1186), new Vector2(725, 1142), new Vector2(735, 1122)
         };
 
         private static ImageTexture s_body;
@@ -322,7 +323,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 }
                 string hurt = VegetaSpriteChooser.HurtPose(r.Creature);
                 Texture2D tex = ResourceLoader.Load<Texture2D>(string.IsNullOrEmpty(hurt) ? BaseHurt : hurt, null, ResourceLoader.CacheMode.Reuse);
-                if (tex != null)
+                if (tex != null && !r.Creature.IsDead)
                 {
                     s.Texture = tex;
                 }
@@ -481,11 +482,14 @@ namespace VegetaMod.VegetaCode.Presentation
             {
                 img.Decompress();
             }
+            // the smooth pictures are packed with smaller copies, some without the full-size one: one plain picture in the size the game shows
+            if (img.HasMipmaps()) { img.ClearMipmaps(); }
             img.Convert(Image.Format.Rgba8);
+            if (img.GetWidth() != src.GetWidth()) { img.Resize(src.GetWidth(), src.GetHeight(), Image.Interpolation.Lanczos); }
             int w = img.GetWidth(), h = img.GetHeight();
             byte[] data = img.GetData();
             byte[] body = (byte[])data.Clone();
-            int x0 = 300, y0 = 1040, rw = 520, rh = 460;
+            int x0 = 290, y0 = 1040, rw = 530, rh = 500;
             byte[] tail = new byte[rw * rh * 4];
             double sx = 0, sy = 0; int n = 0;
             for (int y = y0; y < y0 + rh && y < h; y++)
@@ -497,10 +501,7 @@ namespace VegetaMod.VegetaCode.Presentation
                         continue;
                     }
                     int k = (y * w + x) * 4;
-                    if (!TailColoured(data[k], data[k + 1], data[k + 2], data[k + 3]))
-                    {
-                        continue;
-                    }
+                    if (data[k + 3] == 0) { continue; }   // only tail lies inside the outline past the cut: its soft edge goes too
                     int q = ((y - y0) * rw + (x - x0)) * 4;
                     tail[q] = data[k]; tail[q + 1] = data[k + 1]; tail[q + 2] = data[k + 2]; tail[q + 3] = data[k + 3];
                     body[k] = 0; body[k + 1] = 0; body[k + 2] = 0; body[k + 3] = 0;

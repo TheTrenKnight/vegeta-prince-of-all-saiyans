@@ -19,6 +19,14 @@ namespace VegetaMod.VegetaCode.Patches
         private static readonly Dictionary<ulong, float[]> s_orig = new Dictionary<ulong, float[]>();
         private static readonly Dictionary<ulong, Vector2> s_content = new Dictionary<ulong, Vector2>();
         private static readonly HashSet<ulong> s_hooked = new HashSet<ulong>();
+        private static readonly Dictionary<string, float> TextAt = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
+        {
+            { Prefix + "_elder_kai.png", 0.225f },
+            { Prefix + "_memories_of_cruelty.png", 0.225f },
+            { Prefix + "_badman.png", 0.465f },
+            { Prefix + "mod-cell_games.png", 0.565f }
+        };
+        private static readonly Dictionary<ulong, float> s_text = new Dictionary<ulong, float>();
 
         public static void Postfix(NEventLayout __instance, Texture2D portrait)
         {
@@ -50,6 +58,9 @@ namespace VegetaMod.VegetaCode.Patches
                 }
                 rect.Texture = tex;
                 s_content[id] = new Vector2(tex.GetWidth(), tex.GetHeight());
+                float column;
+                if (TextAt.TryGetValue(path, out column)) { s_text[id] = column; }
+                else if (s_text.Remove(id)) { PlaceText(rect.GetParent() as Control, null, 0f, 0f); }
                 Control parent = rect.GetParent() as Control;
                 if (parent != null && !s_hooked.Contains(id))
                 {
@@ -97,6 +108,8 @@ namespace VegetaMod.VegetaCode.Patches
                 rect.PivotOffset = Vector2.Zero;
                 rect.Position = origin + (view - size) * 0.5f;
                 rect.Size = size;
+                float at;
+                if (s_text.TryGetValue(id, out at)) { PlaceText(parent, at, rect.Position.X, size.X); }
             }
             catch (Exception ex)
             {
@@ -104,9 +117,38 @@ namespace VegetaMod.VegetaCode.Patches
             }
         }
 
+        // the column the game centres at 362 right of the middle, 800 wide; null = back to that
+        private static void PlaceText(Control layout, float? at, float left, float width)
+        {
+            Control column = layout == null ? null : layout.GetNodeOrNull<Control>("VBoxContainer");
+            if (column == null) { return; }
+            float middle = 362f;
+            if (at != null)
+            {
+                float half = layout.Size.X * 0.5f, room = half - 400f - 28f;
+                middle = Mathf.Clamp(left + at.Value * width - half, -room, room);
+            }
+            column.OffsetLeft = middle - 400f;
+            column.OffsetRight = middle + 400f;
+            foreach (string name in new[] { "%Title", "%EventDescription" })      // a dark edge round the letters: these pictures are bright
+            {
+                Control words = layout.GetNodeOrNull<Control>(name);
+                if (words == null) { continue; }
+                if (at == null)
+                {
+                    words.RemoveThemeConstantOverride("outline_size");
+                    words.RemoveThemeColorOverride("font_outline_color");
+                    continue;
+                }
+                words.AddThemeConstantOverride("outline_size", 6);
+                words.AddThemeColorOverride("font_outline_color", new Color(0.06f, 0.05f, 0.12f, 0.9f));
+            }
+        }
+
         private static void Restore(TextureRect rect)
         {
             ulong id = rect.GetInstanceId();
+            if (s_text.Remove(id)) { PlaceText(rect.GetParent() as Control, null, 0f, 0f); }
             s_content.Remove(id);
             float[] o;
             if (!s_orig.TryGetValue(id, out o))
@@ -133,6 +175,7 @@ namespace VegetaMod.VegetaCode.Patches
             s_orig.Remove(id);
             s_content.Remove(id);
             s_hooked.Remove(id);
+            s_text.Remove(id);
         }
     }
 }

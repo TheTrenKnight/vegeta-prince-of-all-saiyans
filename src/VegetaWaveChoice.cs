@@ -51,7 +51,8 @@ namespace VegetaMod.VegetaCode.Cards
 		public static async Task ToHand(Player player, CardModel made)
 		{
 			bool full = player.PlayerCombatState != null && player.PlayerCombatState.Hand != null && player.PlayerCombatState.Hand.Cards != null && player.PlayerCombatState.Hand.Cards.Count >= CardPile.MaxCardsInHand;
-			await VegetaPrideAndMutation.AddArtificialMutation(made, (PileType)(full ? 1 : 2), player, (CardPilePosition)1);
+			CardPileAddResult added = await VegetaPrideAndMutation.AddArtificialMutation(made, (PileType)(full ? 1 : 2), player, (CardPilePosition)1);
+			if (full) { VegetaMod.VegetaCode.Characters.VegetaPileCounts.Show(added); }
 		}
 
 		public static Task WaveProgress(PlayerChoiceContext ctx, Player player, CardModel source, int add)

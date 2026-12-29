@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Godot;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using VegetaMod.VegetaCode.Characters;
@@ -47,15 +48,23 @@ namespace VegetaMod.VegetaCode.Cards.Token
             {
                 if (!GodotObject.IsInstanceValid(model) || !model.HasMeta(HiddenMeta) || (long)model.GetMeta(HiddenMeta) != token) { return; }
                 model.RemoveMeta(HiddenMeta);
+                Unlit(model);
                 model.Modulate = new Color(model.Modulate.R, model.Modulate.G, model.Modulate.B, 1f);
                 GD.PrintErr("[Vegeta] a Gogeta move never showed his sprite again; shown by the safety net");
             };
+        }
+
+        // a move that kept his ki aura lit round its copy of him is over (Final Shine Kamehameha)
+        private static void Unlit(Sprite2D model)
+        {
+            if (model.HasMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta)) { model.RemoveMeta(VegetaMod.VegetaCode.Powers.VegetaFusedAura.KeepMeta); }
         }
 
         protected static void ShowSprite(Sprite2D model)
         {
             if (model == null || !GodotObject.IsInstanceValid(model)) { return; }
             s_parts.Remove(model.GetInstanceId());
+            Unlit(model);
             if (model.HasMeta(HiddenMeta)) { model.RemoveMeta(HiddenMeta); }
             if (MoveCancelled(model)) { model.RemoveMeta(CancelledMeta); return; }   // the defusion holds his sprite now
             model.Modulate = new Color(model.Modulate.R, model.Modulate.G, model.Modulate.B, 1f);
@@ -82,12 +91,27 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 bool running = s_parts.TryGetValue(id, out parts) || model.HasMeta(HiddenMeta) || model.Modulate.A < 0.99f;
                 if (parts != null) { foreach (Node2D n in parts) { if (GodotObject.IsInstanceValid(n)) { n.QueueFree(); } } }
                 s_parts.Remove(id);
+                Unlit(model);
                 if (!running) { return; }
                 if (model.HasMeta(HiddenMeta)) { model.RemoveMeta(HiddenMeta); }   // its safety net leaves the sprite alone
                 model.SetMeta(CancelledMeta, true);
             }
             catch (Exception ex) { VegetaLog.Caught(ex, "VegetaGogetaCard"); }
         }
+
+        protected static AttackCommand AtOnce(AttackCommand attack) { return attack.WithAttackerAnim("Attack", 0f); }
+
+        protected int HitsNow(CardPlay play, int hits)
+        {
+            try
+            {
+                if (CombatState == null) { return hits; }
+                return Math.Max(1, (int)MegaCrit.Sts2.Core.Hooks.Hook.ModifyAttackHitCount(CombatState, BaseLib.Utils.CommonActions.CardAttack(this, play, hits, null, null, null), hits));
+            }
+            catch (Exception ex) { VegetaLog.Caught(ex, "VegetaGogetaCard"); return hits; }
+        }
+
+        protected static float Since(ulong start) { return (Time.GetTicksMsec() - start) / 1000f; }
 
         // the game resets the fight (VegetaFightReset): the old fight's sprites are let go
         public static void ForgetFights() { s_parts.Clear(); }
@@ -126,6 +150,13 @@ namespace VegetaMod.VegetaCode.Cards.Token
         protected const float StripTex = 260f;     // one strip's width in the slice's pixels
         private const float SliceW = 800f, SliceH = 1400f;
         private const float SliceR = 625f;         // the slice's visible half-height in its own pixels (inside the ragged edge)
+
+        // a point of the picture <tex> (on a 2048 canvas) on screen, as <s> would show it
+        protected static Vector2 OnPicture(Sprite2D s, Texture2D tex, float x, float y)
+        {
+            Vector2 local = new Vector2((x / 2048f - 0.5f) * tex.GetWidth() * (s.FlipH ? -1f : 1f), (y / 2048f - 0.5f) * tex.GetHeight());
+            return s.ToGlobal(local + s.Offset);
+        }
 
         protected static Sprite2D BeamStrip(Texture2D slice)
         {

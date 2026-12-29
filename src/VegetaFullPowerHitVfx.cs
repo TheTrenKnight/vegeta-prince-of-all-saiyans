@@ -10,13 +10,6 @@ namespace VegetaMod.VegetaCode.Presentation
 {
     public static class VegetaFullPowerHitVfx
     {
-        private static Texture2D s_burstTex;
-
-        private static Material Additive()
-        {
-            return VegetaCombatPresentation.CreateAdditiveMaterial() as Material;
-        }
-
         public static Node2D FullPowerHit(Creature enemy)
         {
             try
@@ -29,9 +22,6 @@ namespace VegetaMod.VegetaCode.Presentation
                 {
                     VegetaCombatPresentation.TrySwapToPose(caster, casterModel, VegetaFormVisuals.ResolveAttackPosePath(caster), 0.45f);
                 }
-                Color core = VegetaCombatPresentation.FinalExplosionCore;
-                Color edge = VegetaCombatPresentation.FinalExplosionEdge;
-
                 Node2D holder = new Node2D();
                 holder.Name = "VegetaFullPowerFinalExplosionFx";
                 holder.ZIndex = 31;
@@ -46,80 +36,23 @@ namespace VegetaMod.VegetaCode.Presentation
                         }
                     };
                 }
-                float rotation = Mathf.DegToRad(index % 2 == 0 ? -22f : 18f);
-                float y = -30f + (float)(index % 3) * 26f;
+                float slant = Mathf.DegToRad(index % 2 == 0 ? -22f : 18f);
+                Vector2 way = new Vector2(Mathf.Cos(slant) * VegetaFxKi.SideOf(caster, enemy), Mathf.Sin(slant)), off = new Vector2(0f, -30f + (float)(index % 3) * 26f);
 
-                // B: glow, core streak, white pop
-                Sprite2D glow = VegetaCombatPresentation.CreateWhiteGlow(0f) as Sprite2D;
-                if (glow != null)
-                {
-                    glow.Modulate = new Color(1f, 0.62f, 0.16f, 0.85f);
-                    glow.Scale = new Vector2(3.4f, 0.75f);
-                    glow.Position = new Vector2(-80f, y);
-                    glow.Rotation = rotation;
-                    glow.ZIndex = 0;
-                    holder.AddChild(glow);
-                }
-                Sprite2D streak = new Sprite2D();
-                streak.Texture = VegetaCombatPresentation.CreateStreakTexture() as Texture2D;
-                streak.Centered = true;
-                streak.Material = Additive();
-                streak.Modulate = new Color(1f, 0.98f, 0.92f, 1f);
-                streak.Scale = new Vector2(3f, 2.7f);
-                streak.Position = new Vector2(-80f, y);
-                streak.Rotation = rotation;
-                streak.ZIndex = 1;
-                holder.AddChild(streak);
-                Sprite2D flash = new Sprite2D();
-                flash.Texture = VegetaCombatPresentation.GetKiGlowTexture() as Texture2D;
-                flash.Centered = true;
-                flash.Material = Additive();
-                flash.Modulate = new Color(1f, 1f, 1f, 1f);
-                flash.Scale = new Vector2(0.27f, 0.27f);
-                flash.Position = new Vector2(6f, y);
-                flash.ZIndex = 2;
-                holder.AddChild(flash);
-                Tween ft = flash.CreateTween();
-                ft.SetParallel(true);
-                ft.TweenProperty(flash, "scale", new Vector2(0.9f, 0.9f), 0.072).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-                ft.TweenProperty(flash, "modulate:a", 0f, 0.16).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-                ft.Chain().TweenCallback(Callable.From((Action)delegate
-                {
-                    if (GodotObject.IsInstanceValid(flash))
-                    {
-                        flash.QueueFree();
-                    }
-                }));
-
+                Sprite2D streak = VegetaKiMoves.Tail(holder, VegetaKiMoves.Gold), ring = VegetaKiMoves.Ring(holder, VegetaKiMoves.Fire), burst = VegetaKiMoves.Ball(holder, VegetaKiMoves.Fire);
+                VegetaKiMoves.Sparks sparks = new VegetaKiMoves.Sparks(holder, VegetaKiMoves.Fire, 16, 300f, 720f, 500f, 0.30f, 11 + index % 3);
                 Tween tw = holder.CreateTween();
-                tw.SetParallel(true);
-                tw.TweenProperty(streak, "position", new Vector2(92f, y), 0.16).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                tw.TweenProperty(streak, "modulate:a", 0f, 0.2).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
-                if (glow != null)
+                tw.TweenMethod(Callable.From<float>(delegate (float u)
                 {
-                    tw.TweenProperty(glow, "position", new Vector2(92f, y), 0.16).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                    tw.TweenProperty(glow, "modulate:a", 0f, 0.2).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
-                }
-
-                // C: gold burst, ring, shards on the chest
-                if (s_burstTex == null)
-                {
-                    s_burstTex = VegetaCombatPresentation.CreateRadialGlowTexture(128, new Color(1f, 0.8f, 0.42f, 1f), edge) as Texture2D;
-                }
-                Sprite2D burst = new Sprite2D();
-                burst.Texture = s_burstTex;
-                burst.Centered = true;
-                burst.Material = Additive();
-                burst.Modulate = new Color(1f, 0.9f, 0.62f, 1f);
-                burst.Scale = new Vector2(0.5f, 0.5f);
-                burst.ZIndex = -1;
-                holder.AddChild(burst);
-                tw.TweenProperty(burst, "scale", new Vector2(1.9f, 1.9f), 0.1).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.Out);
-                tw.TweenProperty(burst, "modulate:a", 0f, 0.25).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-                VegetaCombatPresentation.SpawnBlastRing(holder, core, edge, 2f, 0.62f, 0.25f);
-                VegetaCombatPresentation.SpawnBlastShards(holder, 8, core, edge, 0.8f, 150f, 320f, 0.25f);
-
-                tw.Chain().TweenCallback(Callable.From((Action)delegate
+                    if (!GodotObject.IsInstanceValid(holder) || !holder.IsInsideTree()) { return; }
+                    Vector2 at = holder.GlobalPosition;
+                    float p = VegetaKiMoves.Out(u / 0.16f);
+                    VegetaKiMoves.SetTail(streak, at + off - way * 420f, at + off + way * (-330f + 680f * p), 30f, u, 20f, 1f - VegetaKiMoves.Win(u, 0.12f, 0.20f), true);
+                    VegetaKiMoves.SetRing(ring, at, new Vector2(70f + 70f * p, 42f + 44f * p), u, 1f - VegetaKiMoves.Win(u, 0.08f, 0.25f), 1.4f);
+                    VegetaKiMoves.SetBurst(burst, at, 62f, u, 0.34f, u + index % 3);
+                    sparks.Set(at, u);
+                }), 0f, 0.36f, 0.36f);
+                tw.TweenCallback(Callable.From((Action)delegate
                 {
                     if (GodotObject.IsInstanceValid(holder))
                     {

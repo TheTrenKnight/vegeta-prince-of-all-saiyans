@@ -38,9 +38,10 @@ namespace VegetaMod.VegetaCode.Cards.Token
             int move = VegetaVegitoSwords.SuperBajit;
             bool shown = VegetaVegitoSwords.Play(me, foe, Foes(), move, set);
             ulong start = Godot.Time.GetTicksMsec();
-            for (int i = 0; i < DynamicVars["Repeat"].IntValue; i++)
+            int hits = HitsNow(cardPlay, DynamicVars["Repeat"].IntValue);
+            for (int i = 0; i < hits; i++)
             {
-                if (shown) { float at = VegetaVegitoSwords.HitTime(move, set, Math.Min(i, VegetaVegitoSwords.Hits(move) - 1)); await VegetaFusionDance.Wait(at - (Godot.Time.GetTicksMsec() - start) / 1000f); }
+                if (shown) { float at = VegetaVegitoSwords.HitTime(move, set, Math.Min(i, VegetaVegitoSwords.Hits(move) - 1)) + 0.12f * Math.Max(0, i + 1 - VegetaVegitoSwords.Hits(move)); await VegetaFusionDance.Wait(at - (Godot.Time.GetTicksMsec() - start) / 1000f); }
                 if (foe.IsDead) { break; }
                 await CommonActions.CardAttack(this, cardPlay, 1, null, null, null).WithNoAttackerAnim().Execute(choiceContext);
             }

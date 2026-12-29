@@ -31,6 +31,8 @@ public class VegetaPowerfulOverhandStrike : VegetaCard
 {
 	public override int CanonicalStarCost => 3;
 
+	protected override HashSet<CardTag> CanonicalTags => new HashSet<CardTag> { CardTag.Strike };
+
 	protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(8m, ValueProp.Move) };
 
 	public VegetaPowerfulOverhandStrike()

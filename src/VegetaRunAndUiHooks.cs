@@ -406,6 +406,12 @@ namespace VegetaMod.VegetaCode.Patches
 				if (flag)
 				{
 					SetIcon((Node)(object)card, "%EnergyIcon", "res://images/packed/sprite_fonts/vegeta_energy_icon.png");
+					VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Card((Node)(object)card);
+				}
+				else
+				{
+					VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Hide((Node)(object)card, "%EnergyIcon");
+					VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Hide((Node)(object)card, "%StarIcon");
 				}
 				for (int i = 0; i < StarNodes.Length; i++)
 				{
@@ -432,6 +438,11 @@ namespace VegetaMod.VegetaCode.Patches
 						nodeOrNull.Texture = meta.As<Texture2D>();
 						((GodotObject)nodeOrNull).RemoveMeta(OriginalMeta);
 					}
+				}
+				if (flag && VegetaMod.VegetaCode.Presentation.VegetaOrbFx.Show((Node)(object)card, "%StarIcon", "card_ki"))
+				{
+					SetIcon((Node)(object)card, "%StarIcon/RotationLayers/Layer1", "res://images/ui/combat/energy_counters/vegeta/vegeta_orb_layer_2.png");
+					SetIcon((Node)(object)card, "%StarIcon/RotationLayers/Layer2", "res://images/ui/combat/energy_counters/vegeta/vegeta_orb_layer_2.png");
 				}
 			}
 			catch (Exception __caught2) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught2, "VegetaRunAndUiHooks");
@@ -600,7 +611,6 @@ namespace VegetaMod.VegetaCode.Patches
 				return;
 			}
 			relic.Flash();
-			relic.Status = (RelicStatus)2;
 			CardModel card = ((ICardScope)owner.RunState).CreateCard((CardModel)(object)ModelDb.Card<VegetaDragonBallWishImmortality>(), owner);
 			CardPileAddResult added = await CardPileCmd.Add(card, owner.Deck, (CardPilePosition)1, (AbstractModel)(object)relic, false);
 			if (added.success)

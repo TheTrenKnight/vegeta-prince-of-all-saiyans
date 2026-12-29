@@ -66,7 +66,6 @@ namespace VegetaMod.VegetaCode.Presentation
             return t;
         }
 
-        // a tween on `owner` whose steps run side by side, through hit-stop
         private static Tween Side(Node owner)
         {
             Tween t = owner.CreateTween();
@@ -257,23 +256,20 @@ namespace VegetaMod.VegetaCode.Presentation
             return ResourceLoader.Exists(path, "") ? Keep(path, ResourceLoader.Load<AudioStream>(path, null, ResourceLoader.CacheMode.Reuse)) : null;
         }
 
-        private static AudioStreamPlayer2D NewSpeaker(Node root, string name, float db)
+        private static AudioStreamPlayer NewSpeaker(Node root, string name, float db)
         {
-            AudioStreamPlayer2D p = new AudioStreamPlayer2D();
-            p.Bus = "SFX";
-            p.Attenuation = 0f;
-            p.MaxDistance = 100000f;
+            AudioStreamPlayer p = new AudioStreamPlayer();
             p.Name = name;
-            p.VolumeDb = db;
+            p.VolumeDb = 0f;
             root.AddChild(p);
             return p;
         }
 
-        private static void Voice(AudioStreamPlayer2D speaker, AudioStream clip, float db, bool wobble)
+        private static void Voice(AudioStreamPlayer speaker, AudioStream clip, float db, bool wobble)
         {
+            speaker.Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(clip);
             speaker.Stream = clip;
-            speaker.VolumeDb = db;
-            speaker.PitchScale = wobble ? (float)GD.RandRange(0.97, 1.03) : 1f;
+            speaker.VolumeDb = 0f;
             speaker.Play();
         }
 
@@ -284,7 +280,7 @@ namespace VegetaMod.VegetaCode.Presentation
             {
                 return;
             }
-            AudioStreamPlayer2D speaker = visualsRoot.GetNodeOrNull<AudioStreamPlayer2D>(playerName) ?? NewSpeaker(visualsRoot, playerName, volumeDb);
+            AudioStreamPlayer speaker = visualsRoot.GetNodeOrNull<AudioStreamPlayer>(playerName) ?? NewSpeaker(visualsRoot, playerName, volumeDb);
             Voice(speaker, clip, volumeDb, varyPitch);
         }
 
@@ -409,108 +405,6 @@ namespace VegetaMod.VegetaCode.Presentation
             }
         }
 
-        // one wind streak lane (-1 above, 0 middle, 1 below)
-        private static void WindLane(Node2D holder, GradientTexture2D tex, int lane, float dir)
-        {
-            bool middle = lane == 0;
-            Sprite2D s = Bare(tex);
-            s.Offset = new Vector2(64f, 0f);
-            s.Position = new Vector2(0f, lane * 13f);
-            s.Scale = new Vector2(0.1f * dir, 0.3f);
-            s.Modulate = new Color(1f, 1f, 1f, middle ? 0.9f : 0.45f);
-            s.Material = VegetaFxKit.Additive();
-            holder.AddChild(s);
-            Tween t = Side(s);
-            Prop(t, s, "scale:x", 1.5f * (middle ? 1f : 0.7f) * dir, 0.09, Quad, Out);
-            Ease(t.TweenProperty(s, "modulate:a", 0f, 0.14).SetDelay(0.05), Sine, In);
-        }
-
-        public static void WindStreak(Node2D anchor, Sprite2D model, float dir)
-        {
-            try
-            {
-                Node2D holder = Holder(anchor, "VegetaPunchWind", 23);
-                Vector2 start = model.GlobalPosition + new Vector2(54f * dir, -72f);
-                holder.GlobalPosition = start;
-                GradientTexture2D tex = VegetaFxKit.StreakTexture();
-                for (int lane = -1; lane <= 1; lane++)
-                {
-                    WindLane(holder, tex, lane, dir);
-                }
-                Prop(Unpaused(holder.CreateTween()), holder, "global_position", start + new Vector2(210f * dir, 0f), 0.13, Quad, Out);
-                FreeAfter(holder, 0.3);
-            }
-            catch (Exception __caught1) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught1, "VegetaFxCraft");
-            }
-        }
-
-        private static Node2D HitVisuals(Creature enemy)
-        {
-            if (enemy == null || enemy.CurrentHp <= 0)
-            {
-                return null;
-            }
-            NCreature node = VegetaFxKit.NodeOf(enemy);
-            return node != null ? node.Visuals : null;
-        }
-
-        private static void HitFlash(Node2D holder)
-        {
-            Sprite2D flash = VegetaFxKit.WhiteGlowSprite(0f);
-            flash.Scale = Square(0.45f);
-            flash.Modulate = new Color(1f, 1f, 1f, 0f);
-            holder.AddChild(flash);
-            Tween t = Side(flash);
-            Prop(t, flash, "scale", Square(1.45f), 0.1, Quad, Out);
-            Prop(t, flash, "modulate:a", 1f, 0.04, Sine, Out);
-            FadeOut(t.Chain(), flash, 0.14);
-        }
-
-        private static void HitRing(Node2D holder)
-        {
-            Sprite2D ring = VegetaFxKit.RingSprite(new Color(1f, 0.95f, 0.82f, 0.5f));
-            ring.Scale = Square(0.25f);
-            holder.AddChild(ring);
-            GrowFade(Side(ring), ring, "scale", Square(2.5f), 0.12, Expo, 0.16);
-        }
-
-        // one crossing streak (-1 tilted up, 0 level, 1 tilted down)
-        private static void HitLane(Node2D holder, GradientTexture2D tex, int lane)
-        {
-            Sprite2D s = Bare(tex);
-            s.Material = VegetaFxKit.Additive();
-            s.Rotation = lane * 0.4f;
-            s.Scale = new Vector2(0.2f, 0.18f);
-            s.Modulate = new Color(1f, 1f, 1f, 0.9f);
-            holder.AddChild(s);
-            GrowFade(Side(s), s, "scale:x", 1f, 0.14, Quad, 0.2);
-        }
-
-        public static void Impact(Creature enemy)
-        {
-            try
-            {
-                Node2D visuals = HitVisuals(enemy);
-                if (visuals == null)
-                {
-                    return;
-                }
-                Sprite2D model = visuals.GetNodeOrNull<Sprite2D>("StaticModel");
-                Node2D holder = Holder(visuals, "VegetaMeleeImpactFx", 33);
-                holder.GlobalPosition = (model != null ? model.GlobalPosition : visuals.GlobalPosition) + new Vector2(0f, -40f);
-                HitFlash(holder);
-                HitRing(holder);
-                GradientTexture2D tex = VegetaFxKit.StreakTexture();
-                for (int lane = -1; lane <= 1; lane++)
-                {
-                    HitLane(holder, tex, lane);
-                }
-                FreeAfter(holder, 0.5);
-            }
-            catch (Exception __caught2) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught2, "VegetaFxCraft");
-            }
-        }
-
         // ================================================================ bursts
 
         // the motes' cone and speed travel as (from, to) pairs; their sizes span 0.9 .. 1.8 x `size`
@@ -613,6 +507,7 @@ namespace VegetaMod.VegetaCode.Presentation
             try
             {
                 VegetaFxMotion.Idling[id] = BreathLoop(s, rest, restScale, grow, lift, half);
+                VegetaMod.VegetaCode.Characters.VegetaIdle.Watch(s, rest, restScale);
             }
             catch (Exception __caught3) { VegetaMod.VegetaCode.Characters.VegetaLog.Caught(__caught3, "VegetaFxCraft");
             }

@@ -11,7 +11,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
     {
         protected override IEnumerable<DynamicVar> CanonicalVars
         {
-            get { return new DynamicVar[] { new DamageVar(24m, ValueProp.Move) }; }
+            get { return new DynamicVar[] { new VegetaChoiceDamage(24m, ValueProp.Move) }; }
         }
 
         public VegetaVegitoFlashFocus()

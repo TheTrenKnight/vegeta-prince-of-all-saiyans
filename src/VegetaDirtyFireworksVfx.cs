@@ -11,38 +11,10 @@ namespace VegetaMod.VegetaCode.Presentation
 	public static class VegetaDirtyFireworksVfx
 	{
 
-		private static Texture2D s_flashTex;
-
-		private static Material Additive()
-		{
-			object obj = VegetaCombatPresentation.CreateAdditiveMaterial();
-			return (Material)((obj is Material) ? obj : null);
-		}
-
-		private static Texture2D FlashTexture()
-		{
-			if (s_flashTex == null)
-			{
-				object obj = VegetaCombatPresentation.CreateRadialGlowTexture(128, new Color(0.95f, 0.85f, 1f, 1f), new Color(0.62f, 0.22f, 1f, 1f));
-				s_flashTex = (Texture2D)((obj is Texture2D) ? obj : null);
-			}
-			return s_flashTex;
-		}
-
 		public static Node2D DirtyFireworksHit(Creature enemy)
 		{
 			try
 			{
-				if (!ResourceLoader.Exists("res://Vegeta/Images/Vfx/vegeta_dirty_fireworks_burst.png", ""))
-				{
-					GD.PrintErr("[Vegeta][Vfx] burst texture missing: res://Vegeta/Images/Vfx/vegeta_dirty_fireworks_burst.png");
-					return null;
-				}
-				Texture2D val = ResourceLoader.Load<Texture2D>("res://Vegeta/Images/Vfx/vegeta_dirty_fireworks_burst.png", (string)null, (ResourceLoader.CacheMode)1);
-				if (val == null)
-				{
-					return null;
-				}
 				int num = VegetaCombatPresentation._dirtyFireworksHitIndex;
 				VegetaCombatPresentation._dirtyFireworksHitIndex = num + 1;
 				int num2 = num & 3;
@@ -60,52 +32,21 @@ namespace VegetaMod.VegetaCode.Presentation
 						}
 					};
 				}
-				Sprite2D flash = new Sprite2D();
-				flash.Texture = FlashTexture();
-				flash.Centered = true;
-				((CanvasItem)flash).Material = Additive();
-				((CanvasItem)flash).Modulate = new Color(1f, 1f, 1f, 0.6f);
-				((Node2D)flash).Scale = new Vector2(0.88f, 0.88f);
-				((CanvasItem)flash).ZIndex = -1;
-				((Node)holder).AddChild((Node)(object)flash, false, (Node.InternalMode)0);
-				Tween val2 = ((Node)flash).CreateTween();
-				val2.SetParallel(true);
-				val2.TweenProperty((GodotObject)(object)flash, (NodePath)("scale"), (Variant)(new Vector2(1.15f, 0.95f)), 0.16).SetTrans((Tween.TransitionType)5).SetEase((Tween.EaseType)1);
-				val2.TweenProperty((GodotObject)(object)flash, (NodePath)("modulate:a"), (Variant)(0f), 0.2).SetTrans((Tween.TransitionType)4).SetEase((Tween.EaseType)0);
-				val2.Chain().TweenCallback(Callable.From((Action)delegate
+				Sprite2D burst = VegetaKiMoves.Ball(holder, VegetaKiMoves.Purple);
+				VegetaKiMoves.Sparks sparks = new VegetaKiMoves.Sparks(holder, VegetaKiMoves.Purple, 30, 420f, 860f, 900f, 0.46f, 21 + num2, 8f, 0.09f);
+				Tween val2 = ((Node)holder).CreateTween();
+				val2.TweenMethod(Callable.From<float>((Action<float>)delegate(float u)
 				{
-					VegetaCombatPresentation.FreeIfValid(flash);
-				}));
-				float num3 = 390f / (float)Math.Max(val.GetHeight(), 1);
-				Vector2 position = default(Vector2);
-				position = new Vector2(-70f + (float)num2 * 34f, -46f + (float)num2 * 24f);
-				float rotation = Mathf.DegToRad(-10f + (float)num2 * 6f);
-				Sprite2D val3 = new Sprite2D();
-				val3.Texture = val;
-				val3.Centered = true;
-				((CanvasItem)val3).Material = Additive();
-				((CanvasItem)val3).Modulate = new Color(0.62f, 0.22f, 1f, 1f);
-				((Node2D)val3).Scale = new Vector2(num3 * 0.82f, num3 * 0.82f);
-				((Node2D)val3).Position = position;
-				((Node2D)val3).Rotation = rotation;
-				((Node)holder).AddChild((Node)(object)val3, false, (Node.InternalMode)0);
-				Sprite2D val4 = new Sprite2D();
-				val4.Texture = val;
-				val4.Centered = true;
-				((CanvasItem)val4).Modulate = new Color(0.95f, 0.85f, 1f, 0.42f);
-				((Node2D)val4).Scale = new Vector2(num3 * 0.82f, num3 * 0.82f);
-				((Node2D)val4).Position = position;
-				((Node2D)val4).Rotation = rotation;
-				((Node)holder).AddChild((Node)(object)val4, false, (Node.InternalMode)0);
-				Tween val5 = ((Node)holder).CreateTween();
-				val5.SetParallel(true);
-				val5.TweenProperty((GodotObject)(object)val4, (NodePath)("scale"), (Variant)(new Vector2(num3 * 1.12f, num3 * 1.12f)), 0.2).SetTrans((Tween.TransitionType)7).SetEase((Tween.EaseType)1);
-				val5.TweenProperty((GodotObject)(object)val4, (NodePath)("position"), (Variant)(((Node2D)val4).Position + new Vector2(38f, -8f)), 0.2).SetTrans((Tween.TransitionType)1).SetEase((Tween.EaseType)1);
-				val5.TweenProperty((GodotObject)(object)val4, (NodePath)("modulate:a"), (Variant)(0f), 0.24).SetDelay(0.06);
-				val5.TweenProperty((GodotObject)(object)val3, (NodePath)("scale"), (Variant)(new Vector2(num3 * 1.12f, num3 * 1.12f)), 0.2).SetTrans((Tween.TransitionType)7).SetEase((Tween.EaseType)1);
-				val5.TweenProperty((GodotObject)(object)val3, (NodePath)("position"), (Variant)(((Node2D)val3).Position + new Vector2(38f, -8f)), 0.2).SetTrans((Tween.TransitionType)1).SetEase((Tween.EaseType)1);
-				val5.TweenProperty((GodotObject)(object)val3, (NodePath)("modulate:a"), (Variant)(0f), 0.24).SetDelay(0.06);
-				val5.Chain().TweenCallback(Callable.From((Action)delegate
+					if (!GodotObject.IsInstanceValid((GodotObject)(object)holder) || !((Node)holder).IsInsideTree())
+					{
+						return;
+					}
+					float go = VegetaKiMoves.Out(u / 0.2f);
+					Vector2 at = holder.GlobalPosition + new Vector2(-70f + (float)num2 * 34f + 38f * go, -46f + (float)num2 * 24f - 8f * go);
+					VegetaKiMoves.SetBurst(burst, at, 70f, u, 0.36f, u + (float)num2 * 3f);
+					sparks.Set(at, u);
+				}), (Variant)(0f), (Variant)(0.48f), 0.48);
+				val2.TweenCallback(Callable.From((Action)delegate
 				{
 					if (GodotObject.IsInstanceValid((GodotObject)(object)holder))
 					{

@@ -100,7 +100,7 @@ namespace VegetaMod.VegetaCode.Powers
 			return VegetaFormUpkeep.SuperVegeta((PowerModel)(object)this, side, participants, combatState);
 		}
 
-		public override Task AfterPlayerTurnStartEarly(PlayerChoiceContext choiceContext, Player player)
+		public override Task AfterEnergyReset(Player player)
 		{
 			if (player == ((PowerModel)this).Owner.Player)
 			{

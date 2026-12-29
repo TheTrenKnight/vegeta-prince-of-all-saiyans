@@ -38,9 +38,10 @@ namespace VegetaMod.VegetaCode.Cards.Token
             ulong start = Godot.Time.GetTicksMsec();
             if (shown) { await VegetaFusionDance.Wait(VegetaVegitoMoves2.PressureWeakAt); }
             await VegetaPowerCmd.Apply<WeakPower>(choiceContext, foe, DynamicVars.Weak.BaseValue, me, this);
-            for (int i = 0; i < DynamicVars["Repeat"].IntValue; i++)
+            int hits = HitsNow(cardPlay, DynamicVars["Repeat"].IntValue);
+            for (int i = 0; i < hits; i++)
             {
-                if (shown) { await VegetaFusionDance.Wait(VegetaVegitoMoves2.PressureHit(Math.Min(i, 1)) - (Godot.Time.GetTicksMsec() - start) / 1000f); }
+                if (shown) { await VegetaFusionDance.Wait(VegetaVegitoMoves2.PressureHit(Math.Min(i, 1)) + 0.14f * Math.Max(0, i - 1) - (Godot.Time.GetTicksMsec() - start) / 1000f); }
                 if (foe.IsDead) { break; }
                 AttackCommand attack = CommonActions.CardAttack(this, cardPlay, 1, null, null, null);
                 if (shown) { attack = attack.WithNoAttackerAnim(); }

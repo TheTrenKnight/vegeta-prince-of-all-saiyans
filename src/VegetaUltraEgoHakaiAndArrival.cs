@@ -54,8 +54,8 @@ namespace VegetaMod.VegetaCode.Forms
             VegetaMod.VegetaCode.Events.VegetaEventModel.Of(ev).FinishOn("ARRIVAL_ON_EARTH");
         }
 
-        // replaces VegetaUltraEgoAndApeEnds.UltraEgoEndEgoAddHakai in VegetaUltraEgo.OnPlay (same signature)
-        public static async Task<CardPileAddResult> UltraEgoHakai(CardModel unused, PileType pile, Player player, CardPilePosition position)
+        // your HAKAI! goes to the hand, or a new one if you have none (VegetaFormMeters.UltraEgo)
+        public static async Task<CardPileAddResult> UltraEgoHakai(Player player)
         {
             Creature creature = player.Creature;
             CardModel existing = null;
@@ -83,7 +83,7 @@ namespace VegetaMod.VegetaCode.Forms
             }
             if (existing == null)
             {
-                return await VegetaUltraEgoAndApeEnds.UltraEgoEndEgoAddHakai(unused, pile, player, position);
+                return await VegetaUltraEgoAndApeEnds.UltraEgoEndEgoAddHakai(player);
             }
             await PowerCmd.Remove<VegetaEgoPower>(creature);
             await PowerCmd.Remove<VegetaInsightUltraEgoPower>(creature);

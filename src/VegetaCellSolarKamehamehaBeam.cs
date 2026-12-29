@@ -43,7 +43,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaCellBeamEffects.Release(boss, color, size);
 		}
 
-		public static async Task<IEnumerable<DamageResult>> DetonateDamage(PlayerChoiceContext context, Creature target, decimal amount, ValueProp props, Creature dealer)
+		public static async Task<IEnumerable<DamageResult>> DetonateDamage(PlayerChoiceContext context, IEnumerable<Creature> targets, decimal amount, ValueProp props, Creature dealer)
 		{
 			ulong now = Time.GetTicksUsec();
 			ulong due = s_dueUsec;
@@ -56,7 +56,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 					await Cmd.CustomScaledWait(wait, wait, false, default(CancellationToken));
 				}
 			}
-			return await CreatureCmd.Damage(context, target, amount, props, dealer);
+			return await CreatureCmd.Damage(context, targets, amount, props, dealer);
 		}
 	}
 }

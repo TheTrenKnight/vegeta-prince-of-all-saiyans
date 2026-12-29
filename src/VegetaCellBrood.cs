@@ -35,11 +35,15 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			return Task.CompletedTask;
 		}
 
-		public static Task JuniorBlow(CellJuniorBase self, int damage, [Optional] int hits, [Optional] string hitFx, [Optional] string fallbackSfx, [Optional] bool hitVfxAtBase)
+		public static Task JuniorBlow(CellJuniorBase self, int damage, [Optional] int hits, [Optional] string hitFx, [Optional] string fallbackSfx, [Optional] bool hitVfxAtBase, Func<Creature, Godot.Node2D> hitNode = null)
 		{
 			AttackCommand val = DamageCmd.Attack((decimal)damage).WithHitCount(hits);
 			val = val.FromMonster((MonsterModel)(object)self).WithNoAttackerAnim();
 			val = val.WithHitFx(hitFx, (string)null, fallbackSfx);
+			if (hitNode != null)
+			{
+				val = val.WithHitVfxNode(hitNode);
+			}
 			if (hitVfxAtBase)
 			{
 				val.WithHitVfxSpawnedAtBase();

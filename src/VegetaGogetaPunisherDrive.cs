@@ -30,14 +30,10 @@ namespace VegetaMod.VegetaCode.Cards.Token
         private const int Hits = 4;
         private const float Gap = 0.17f;
         private const float Lunge = 0.08f;
-        private static readonly Color Shadow = new Color(0.16f, 0.05f, 0.26f, 0.85f);
         // per hit: height of the strike, angles of its 2 punch streaks
         private static float SpotY(int i) { i %= 4; return i == 0 ? 36f : i == 1 ? -44f : i == 2 ? -60f : 28f; }
         private static float AngleA(int i) { i %= 4; return i == 0 ? -18f : i == 1 ? 22f : i == 2 ? -30f : 16f; }
         private static float AngleB(int i) { i %= 4; return i == 0 ? 12f : i == 1 ? -10f : i == 2 ? 6f : -24f; }
-        private static Texture2D s_smear;
-        private static Texture2D s_star;
-        private static Texture2D s_line;
 
         protected override IEnumerable<DynamicVar> CanonicalVars
         {
@@ -81,17 +77,17 @@ namespace VegetaMod.VegetaCode.Cards.Token
             try
             {
                 await Wait(0.2f - Lunge);
-                for (int i = 0; i < Hits; i++)
+                int hits = HitsNow(cardPlay, Hits);
+                for (int i = 0; i < hits; i++)
                 {
                     if (foe.IsDead) { break; }
-                    Strike(foe, model, i, i == Hits - 1, punch);
+                    Strike(foe, model, i, i == hits - 1, punch);
                     await Wait(Lunge);
                     if (visuals != null) { VegetaFxKit.Play(visuals, "AttackSfx", VegetaCombatPresentation.ResolveAttackSfx(CardId), -4f, true); }
-                    VegetaKiSfx.PlayOn(me, "gogeta_drive_hit", 1 + i % 2);
-                    await CommonActions.CardAttack(this, cardPlay, 1, null, null, null).Execute(choiceContext);
-                    if (i < Hits - 1) { await Wait(Gap - Lunge); }
+                    if (i >= Hits) { VegetaKiSfx.PlayOn(me, "gogeta_drive_hit_" + (i == hits - 1 ? 4 : 1 + i % 3), i == hits - 1 ? 4 : 1 + i % 2); }   // strikes beyond the four the sound has
+                    await AtOnce(CommonActions.CardAttack(this, cardPlay, 1, null, null, null)).Execute(choiceContext);
+                    if (i < hits - 1) { await Wait(Gap - Lunge); }
                 }
-                VegetaKiSfx.PlayOn(me, "gogeta_drive_end", 3);
                 await Wait(0.25f);
             }
             finally
@@ -138,62 +134,6 @@ namespace VegetaMod.VegetaCode.Cards.Token
         }
 
         // one shared additive material
-        private static CanvasItemMaterial s_additive;
-
-        private static CanvasItemMaterial Additive()
-        {
-            if (s_additive == null) { s_additive = new CanvasItemMaterial(); s_additive.BlendMode = CanvasItemMaterial.BlendModeEnum.Add; }
-            return s_additive;
-        }
-
-        // a gradient from `start` (offset 0) to `end` (offset 1), with optional points between
-        private static Gradient Ramp(Color start, Color end)
-        {
-            Gradient g = new Gradient();
-            g.SetColor(0, start); g.SetOffset(0, 0f);
-            g.SetColor(1, end); g.SetOffset(1, 1f);
-            return g;
-        }
-
-        private static Texture2D MakeTex(Gradient g, GradientTexture2D.FillEnum fill, Vector2 from, Vector2 to, int size)
-        {
-            GradientTexture2D t = new GradientTexture2D();
-            t.Gradient = g; t.Fill = fill; t.FillFrom = from; t.FillTo = to; t.Width = size; t.Height = size;
-            return t;
-        }
-
-        private static Texture2D Smear()   // solid at the bottom (the fist), fading out toward the top (the trail)
-        {
-            if (s_smear != null) { return s_smear; }
-            Gradient g = Ramp(new Color(1, 1, 1, 1), new Color(1, 1, 1, 0));
-            g.AddPoint(0.18f, new Color(1, 1, 1, 0.85f));
-            s_smear = MakeTex(g, GradientTexture2D.FillEnum.Linear, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), 64);
-            return s_smear;
-        }
-
-        private static Texture2D Star()
-        {
-            if (s_star != null) { return s_star; }
-            Gradient g = Ramp(new Color(1, 1, 1, 1), new Color(0.4f, 0.1f, 0.8f, 0f));
-            g.AddPoint(0.25f, new Color(0.95f, 0.85f, 1f, 0.9f));
-            g.AddPoint(0.55f, new Color(0.6f, 0.3f, 1f, 0.35f));
-            s_star = MakeTex(g, GradientTexture2D.FillEnum.Radial, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), 128);
-            return s_star;
-        }
-
-        private static Texture2D Line()
-        {
-            if (s_line != null) { return s_line; }
-            Gradient g = Ramp(new Color(1, 1, 1, 1), new Color(1, 1, 1, 0));
-            g.AddPoint(0.5f, new Color(1, 1, 1, 0.5f));
-            s_line = MakeTex(g, GradientTexture2D.FillEnum.Linear, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), 64);
-            return s_line;
-        }
-
-        private static void FreeAfter(Tween t, Node n)
-        {
-            t.TweenCallback(Callable.From(new Action(n.QueueFreeSafely)));
-        }
 
         // Gogeta vanishes, a pale streak shoots from him to the enemy
         private static void Vanish(Creature me, Creature foe, Sprite2D model)
@@ -208,17 +148,7 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 Node layer = Layer();
                 if (layer == null) { return; }
                 Vector2 home = BodyOf(me), body = BodyOf(foe);
-                Sprite2D streak = new Sprite2D();
-                streak.Texture = Line(); streak.Material = Additive(); streak.ZIndex = 40;
-                streak.Modulate = new Color(0.85f, 0.9f, 1f, 0.8f);
-                layer.AddChildSafely(streak);
-                Vector2 dir = body - home;
-                streak.GlobalPosition = (home + body) / 2f + new Vector2(0, 40f);
-                streak.Rotation = dir.Angle() + Mathf.Pi / 2f;
-                streak.Scale = new Vector2(0.36f, dir.Length() / 64f);
-                Tween st = streak.CreateTween();
-                st.TweenProperty(streak, "modulate:a", 0f, 0.15);
-                FreeAfter(st, streak);
+                VegetaMod.VegetaCode.Presentation.VegetaKiGogetaFx.DriveOff(layer, model, home, body);
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta] Punisher Drive vanish fx skipped: " + ex.Message); }
         }
@@ -233,81 +163,10 @@ namespace VegetaMod.VegetaCode.Cards.Token
                 if (layer == null) { return; }
                 float side = i % 2 == 0 ? -1f : 1f;                       // -1 = from the player's side, 1 = from behind
                 Vector2 contact = BodyOf(foe) + new Vector2(side * 68f, SpotY(i));
-                // the afterimage of Gogeta + 2 trail copies, facing the enemy
+                NCombatRoom room = NCombatRoom.Instance;
                 Texture2D tex = model != null && GodotObject.IsInstanceValid(model) ? model.Texture : null;
-                if (tex != null)
-                {
-                    Vector2 gs = model.GlobalScale;
-                    Vector2 scale = new Vector2(Math.Abs(gs.X), Math.Abs(gs.Y)) * 0.92f;
-                    float reach = side * tex.GetWidth() * scale.X * 0.16f;
-                    for (int k = 0; k < 3; k++)
-                    {
-                        float lag = 1f - 0.35f * k;
-                        Sprite2D s = new Sprite2D();
-                        s.Texture = punch == null ? tex : (k == 0 ? punch[1] : punch[2]); s.Scale = scale; s.FlipH = side > 0f; s.ZIndex = 41 - k;
-                        s.Modulate = new Color(Shadow.R, Shadow.G, Shadow.B, Shadow.A * (1f - 0.38f * k));
-                        layer.AddChildSafely(s);
-                        Vector2 end = contact + new Vector2(reach + side * 110f * (1f - lag), 0);
-                        s.GlobalPosition = contact + new Vector2(reach + side * 110f, 0);
-                        Tween t = s.CreateTween();
-                        t.TweenProperty(s, "global_position", end, Lunge).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                        t.TweenProperty(s, "modulate:a", 0f, 0.18);
-                        FreeAfter(t, s);
-                        if (punch != null && k == 0)
-                        {
-                            Sprite2D lead = s;
-                            Texture2D jab = punch[3];
-                            Tween j = s.CreateTween();
-                            j.TweenInterval(Lunge * 0.6f);
-                            j.TweenCallback(Callable.From(new Action(delegate { if (GodotObject.IsInstanceValid(lead)) { lead.Texture = jab; } })));
-                        }
-                    }
-                }
-                // 2 shadow punch streaks with a violet glow
-                float angleA = AngleA(i), angleB = AngleB(i);
-                for (int f = 0; f < 2; f++)
-                {
-                    Vector2 d = new Vector2(-side, 0).Rotated(Mathf.DegToRad(f == 0 ? angleA : angleB) * -side);
-                    Vector2 head = contact + new Vector2(0, (f - 0.5f) * 28f);
-                    for (int layerNo = 0; layerNo < 2; layerNo++)
-                    {
-                        float wide = layerNo == 0 ? 1f : 1.9f;
-                        Sprite2D s = new Sprite2D();
-                        s.Texture = Smear(); s.ZIndex = layerNo == 0 ? 43 : 42;
-                        if (layerNo == 1) { s.Material = Additive(); s.Modulate = new Color(0.6f, 0.25f, 1f, 0.7f); }
-                        else { s.Modulate = new Color(0.08f, 0.02f, 0.14f, 0.95f); }
-                        s.Rotation = d.Angle() - Mathf.Pi / 2f;
-                        s.Scale = new Vector2(0.44f * wide, 190f / 64f);
-                        layer.AddChildSafely(s);
-                        s.GlobalPosition = head - d * 80f - d * 95f;
-                        Tween t = s.CreateTween();
-                        t.TweenProperty(s, "global_position", head - d * 95f, 0.07).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                        t.TweenInterval(0.02);
-                        t.TweenProperty(s, "modulate:a", 0f, 0.14);
-                        FreeAfter(t, s);
-                    }
-                }
-                // the impact star + shake when it lands
-                Sprite2D star = new Sprite2D();
-                star.Texture = Star(); star.Material = Additive(); star.ZIndex = 44;
-                star.Modulate = new Color(1, 1, 1, 0);
-                star.Scale = Vector2.One * 0.9f;
-                layer.AddChildSafely(star);
-                star.GlobalPosition = contact + new Vector2(-side * 12f, -12f);
-                float big = last ? 1.5f : 1f;
-                Tween st = star.CreateTween();
-                st.TweenInterval(Lunge);
-                st.TweenCallback(Callable.From(new Action(delegate
-                {
-                    star.Modulate = Colors.White;
-                    NGame game = NGame.Instance;
-                    if (game != null) { game.ScreenShake(last ? ShakeStrength.Medium : ShakeStrength.Weak, ShakeDuration.Short, 180f); }
-                })));
-                st.SetParallel(true);
-                st.Chain().TweenProperty(star, "scale", Vector2.One * 3.4f * big, 0.16).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                st.TweenProperty(star, "modulate:a", 0f, 0.16);
-                st.Chain();
-                FreeAfter(st, star);
+                if (tex == null) { return; }
+                VegetaMod.VegetaCode.Presentation.VegetaKiGogetaFx.DriveStrike(layer, model, room.GetCreatureNode(foe), punch == null ? tex : punch[1], punch == null ? tex : punch[3], punch == null ? tex : punch[2], contact, side, AngleA(i), AngleB(i), i, last);
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta] Punisher Drive strike fx skipped: " + ex.Message); }
         }

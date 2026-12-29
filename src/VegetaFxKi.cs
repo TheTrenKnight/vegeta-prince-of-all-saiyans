@@ -3,6 +3,8 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using VegetaMod.VegetaCode.Cards;
 using VegetaMod.VegetaCode.Presentation;
 using VegetaMod.VegetaCode.Patches;
@@ -73,6 +75,34 @@ namespace VegetaMod.VegetaCode.Characters
 			};
 		}
 
+		// Vegeta's palm hit, its sparks flying away from him
+		public static Func<Creature, Node2D> PalmFrom(Creature me, float size)
+		{
+			return delegate(Creature enemy)
+			{
+				try
+				{
+					Node2D val = HolderAtChest("VegetaKiHitFx", enemy);
+					Palm(val, size, KiOrange.Lerp(Colors.White, 0.72f), KiOrange, SideOf(me, enemy));
+					return val;
+				}
+				catch (Exception ex)
+				{
+					GD.PrintErr("[Vegeta][Vfx] Ki hit vfx failed: " + ex);
+					return null;
+				}
+			};
+		}
+
+		// -1: <foe> stands to the left of <me>; else 1
+		public static float SideOf(Creature me, Creature foe)
+		{
+			NCombatRoom room = NCombatRoom.Instance;
+			NCreature a = ((room == null || me == null) ? null : room.GetCreatureNode(me));
+			NCreature b = ((room == null || foe == null) ? null : room.GetCreatureNode(foe));
+			return (a != null && b != null && ((Control)b).GlobalPosition.X < ((Control)a).GlobalPosition.X) ? (-1f) : 1f;
+		}
+
 		public static Func<Creature, Node2D> BlastHitMaker(bool echo)
 		{
 			return (Creature enemy) => BlastHit(enemy, echo);
@@ -90,6 +120,12 @@ namespace VegetaMod.VegetaCode.Characters
 				Color core = ki.Lerp(Colors.White, 0.72f);
 				int n = _hitCount++;
 				Node2D val = HolderAtChest("VegetaKiHitFx", enemy);
+				if (facing < 0f)
+				{
+					Color pale = ki.Lerp(Colors.White, 0.62f);
+					VegetaKiHits.Punch(val, size, new Vector3[] { new Vector3(ki.R, ki.G, ki.B), new Vector3(pale.R, pale.G, pale.B) }, facing);
+					return val;
+				}
 				switch (style)
 				{
 				case KiHitStyle.Palm:

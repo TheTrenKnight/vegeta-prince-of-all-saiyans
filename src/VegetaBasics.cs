@@ -166,9 +166,9 @@ namespace VegetaMod.VegetaCode.Patches
 				return null;
 			}
 			AudioStreamPlayer player = new AudioStreamPlayer();
-			player.Bus = (StringName)("SFX");
+			player.Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(stream);
 			player.Stream = stream;
-			player.VolumeDb = volumeDb;
+			player.VolumeDb = 0f;
 			((Node)val.Root).AddChild((Node)(object)player, false, (Node.InternalMode)0);
 			player.Finished += delegate
 			{

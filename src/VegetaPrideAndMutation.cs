@@ -45,6 +45,7 @@ namespace VegetaMod.VegetaCode.Presentation
 		public static void CardPlayed(Player player, CardPlay cardPlay)
 		{
 			VegetaVoiceLines.Note(player, cardPlay);
+			VegetaTransformScene.CardPlayed(player, cardPlay);
 			CardModel val = null;
 			string text = null;
 			try
