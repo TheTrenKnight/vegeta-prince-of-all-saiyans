@@ -89,7 +89,8 @@ namespace VegetaMod.VegetaCode.Presentation
 			Vector2 chest;
 			if (val != null && Chest(val, out chest))
 			{
-				impact = chest;
+				// straight ahead out of his palms; the Great Ape fires from high up, so he aims at the farthest enemy
+				impact = (throwPose == VegetaMod.VegetaCode.Characters.VegetaGreatApeVisuals.IdlePath) ? FarChest(player, palms, num, chest) : palms + new Vector2(Math.Max(60f, (chest.X - palms.X) * num) * num, 0f);
 			}
 			Vector2 val2 = impact - palms;
 			if (val2.Length() < 1f)
@@ -333,6 +334,25 @@ namespace VegetaMod.VegetaCode.Presentation
 				GD.PrintErr("[Vegeta][Vfx] Final Flash helper " + "TryGetCreatureChestWorld skipped: " + ex.Message);
 				return false;
 			}
+		}
+
+		// the chest farthest along the way he faces; the closest enemy's when there is none
+		private static Vector2 FarChest(Player player, Vector2 from, float facing, Vector2 closest)
+		{
+			Vector2 best = closest;
+			if (player.Creature == null || player.Creature.CombatState == null)
+			{
+				return best;
+			}
+			foreach (Creature enemy in player.Creature.CombatState.HittableEnemies)
+			{
+				Vector2 at;
+				if (enemy != null && enemy.IsAlive && Chest(enemy, out at) && (at.X - from.X) * facing > (best.X - from.X) * facing)
+				{
+					best = at;
+				}
+			}
+			return best;
 		}
 
 		private static void Do(string name, Action call)

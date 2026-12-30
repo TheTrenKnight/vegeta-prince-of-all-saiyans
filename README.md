@@ -36,7 +36,7 @@ It works in co-op and with a controller. The text is in English, Spanish (Spain 
 **By hand:**
 
 1. Install BaseLib.
-2. Download `Vegeta-0.81.3.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
+2. Download `Vegeta-0.81.4.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
 3. Open your Slay the Spire 2 folder (in Steam: right-click the game, Manage, Browse local files) and make a folder named `mods` if there isn't one.
 4. Unpack the zip into `mods`, so that you have `mods\Vegeta\Vegeta.dll`.
 
