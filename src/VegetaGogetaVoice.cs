@@ -19,11 +19,14 @@ namespace VegetaMod.VegetaCode.Powers
 
         private static AudioStreamPlayer s_line;
         private static AudioStreamPlayer s_hurt;
+        private static AudioStreamPlayer s_beam;
+        private const string BeamClip = Voice + "big_bang_x100.wav", TimesClip = Voice + "times_100.wav";
+        private const float TimesDelay = 0.45f;   // the shout gets loud 0.1 s in: with the beam, which fires at 0.55 s
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Creature, object> s_lowHpSaid = new System.Runtime.CompilerServices.ConditionalWeakTable<Creature, object>();
 
-        private static string One(string line, int count)
+        private static string One(Creature who, string line, int count, bool hit = false)
         {
-            return Voice + line + "_" + (1 + (int)(GD.Randi() % (uint)count)) + ".wav";
+            return Voice + line + "_" + (1 + VegetaSameShout.Roll(who, "gogeta_" + line, count, hit)) + ".wav";
         }
 
         private static bool Is(string id, string card)
@@ -39,13 +42,19 @@ namespace VegetaMod.VegetaCode.Powers
                 AudioStream s = VegetaFxKit.Sound(path);
                 SceneTree tree = Engine.GetMainLoop() as SceneTree;
                 if (s == null || tree == null || tree.Root == null) { return; }
-                AudioStreamPlayer p = hurt ? s_hurt : s_line;
+                bool beam = path == BeamClip;
+                AudioStreamPlayer p = hurt ? s_hurt : beam ? s_beam : s_line;
+                if (!hurt && path != TimesClip)
+                {
+                    AudioStreamPlayer other = beam ? s_line : s_beam;
+                    if (other != null && GodotObject.IsInstanceValid(other)) { other.Stop(); }
+                }
                 if (p == null || !GodotObject.IsInstanceValid(p))
                 {
                     p = new AudioStreamPlayer();
-                    p.Name = hurt ? "GogetaHurtVoice" : "GogetaVoice";
+                    p.Name = hurt ? "GogetaHurtVoice" : beam ? "GogetaBeamSound" : "GogetaVoice";
                     tree.Root.AddChild(p);
-                    if (hurt) { s_hurt = p; } else { s_line = p; }
+                    if (hurt) { s_hurt = p; } else if (beam) { s_beam = p; } else { s_line = p; }
                 }
                 p.Bus = VegetaMod.VegetaCode.Helpers.VegetaSoundVolume.BusFor(s);
                 p.Stream = s;
@@ -85,8 +94,8 @@ namespace VegetaMod.VegetaCode.Powers
             if (me == null || id == null) { return; }
             bool ssj4 = me.HasPower<VegetaSuperSaiyan4GogetaPower>();
             string line = null;
-            if (Is(id, "GOGETA_STRIKE")) { line = ssj4 ? One("strike_ssj4", 4) : One("strike", 5); }
-            else if (Is(id, "GOGETA_DEFEND") || Is(id, "GOGETA_PUNISHER_SHIELD")) { line = One("defend", 4); }
+            if (Is(id, "GOGETA_STRIKE")) { line = ssj4 ? One(me, "strike_ssj4", 4) : One(me, "strike", 5); }
+            else if (Is(id, "GOGETA_DEFEND") || Is(id, "GOGETA_PUNISHER_SHIELD")) { line = One(me, "defend", 4); }
             else if (Is(id, "GOGETA_CHARGE_KI")) { line = Voice + "charge_ki.wav"; }
             else if (Is(id, "GOGETA_PUNISHER_DRIVE")) { line = Voice + "punisher_drive.wav"; }
             else if (Is(id, "GOGETA_STARDUST_BREAKER")) { line = Voice + "stardust_breaker.wav"; }
@@ -94,7 +103,7 @@ namespace VegetaMod.VegetaCode.Powers
             else if (Is(id, "GOGETA_SPIRIT_FLARE")) { line = Voice + "spirit_flare.wav"; }
             else if (Is(id, "GOGETA_INSTANT_TRANSMISSION")) { line = Voice + "instant_transmission.wav"; }
             else if (Is(id, "GOGETA_KEEP_UP")) { line = Voice + "keep_up.wav"; }
-            else if (Is(id, "GOGETA_BIG_BANG_KAMEHAMEHA")) { line = Voice + "big_bang_x100.wav"; }
+            else if (Is(id, "GOGETA_BIG_BANG_KAMEHAMEHA")) { line = BeamClip; SayLater(TimesClip, TimesDelay, me); }
             else if (Is(id, "GOGETA_FINAL_SHINE_KAMEHAMEHA")) { line = Voice + "final_shine.wav"; }
             else if (Is(id, "GOGETA_METEOR_EXPLOSION")) { line = Voice + "meteor_explosion.wav"; }
             else if (Is(id, "GOGETA_LIMIT_ULTRA_KAMEHAMEHA")) { line = Voice + "limit_ultra_kamehameha.wav"; }
@@ -120,11 +129,11 @@ namespace VegetaMod.VegetaCode.Powers
                 if (fight != null && !(s_lowHpSaid.TryGetValue(me, out said) && ReferenceEquals(said, fight)))
                 {
                     s_lowHpSaid.AddOrUpdate(me, fight);
-                    Say(One("low_hp", 3), true, me);
+                    Say(One(me, "low_hp", 3, true), true, me);
                     return;
                 }
             }
-            Say(One("hurt", 5), true);
+            Say(One(me, "hurt", 5, true), true);
         }
 
         public static void Defusion(Creature me) { Say(Voice + "defusion.wav", false, me); }

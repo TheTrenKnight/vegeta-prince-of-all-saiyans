@@ -29,6 +29,21 @@ namespace VegetaMod.VegetaCode.Patches
 
         internal static async Task Again(Task played, CardModel card, Creature me) { await played; if (Steps(card)) { await For(me); } }
 
+        internal static bool EmptyRepeat(CardPlay play)
+        {
+            CardModel card = play == null ? null : play.Card;
+            return (card is VegetaMod.VegetaCode.Cards.Ancient.VegetaTheLegendarySuperSaiyan || card is VegetaMod.VegetaCode.Cards.Ancient.VegetaSuperSaiyanGodTransform) && (VegetaMod.VegetaCode.Forms.VegetaFormRules.FreePlay(play) ? LastStage(card) : play.PlayIndex > 0 && !Steps(card));
+        }
+
+        private static bool LastStage(CardModel card)
+        {
+            Creature me = card.Owner == null ? null : card.Owner.Creature;
+            if (me == null) { return false; }
+            if (card is VegetaMod.VegetaCode.Cards.Ancient.VegetaSuperSaiyanGodTransform) { return VegetaMod.VegetaCode.Forms.VegetaGodPride.Stage(me) >= 3; }
+            var super = me.GetPower<VegetaMod.VegetaCode.Powers.VegetaSuperSaiyanPower>();
+            return super != null && super.Amount >= 3;
+        }
+
         private static bool Steps(CardModel card)
         {
             if (card is VegetaMod.VegetaCode.Cards.Ancient.VegetaTheLegendarySuperSaiyan) { return VegetaMod.VegetaCode.Cards.VegetaCardRules.LegendaryReady(card, true); }

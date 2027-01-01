@@ -82,9 +82,10 @@ namespace VegetaMod.VegetaCode.Monsters.FriezaForce
             await Cmd.CustomScaledWait(0.55f, 0.55f, false, default(CancellationToken));
             if (VegetaModConfig.QuieterPrince) { Bubble(vegeta == null ? "PLEA_OTHER" : "PLEA", me, VfxColor.Purple); return; }
             if (vegeta == null) { await Read(Bubble("PLEA_OTHER", me, VfxColor.Purple)); return; }
+            float longer = VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.PleaExtra;
             Say(me, "plea_line");
-            float first = Bubble("PLEA", me, VfxColor.Purple, 7.6f);
-            if (first > 0f) { await Cmd.CustomScaledWait(5.5f, 5.5f, false, default(CancellationToken)); }          // his voice and bubble go on to the end (7.6 s), Vegeta answers over it
+            float first = Bubble("PLEA", me, VfxColor.Purple, 7.6f + longer);
+            if (first > 0f) { await Cmd.CustomScaledWait(5.5f + longer, 5.5f + longer, false, default(CancellationToken)); }          // his voice and bubble go on to the end (7.6 s), Vegeta answers over it
             await Read(0.8f * Bubble("VEGETA_ASKS", vegeta, VfxColor.Blue));
             if (Bubble("REVEAL", me, VfxColor.Purple) > 0f) { await Cmd.CustomScaledWait(0.8f, 1f, false, default(CancellationToken)); }      // read while the next turn begins
         }

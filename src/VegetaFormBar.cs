@@ -92,8 +92,6 @@ namespace VegetaMod.VegetaCode.Presentation
         private readonly Dictionary<int, Face> _faces = new Dictionary<int, Face>();      // by kind; All = 99
         private const int All = 99;
         private readonly VegetaBarLight _light = new VegetaBarLight();
-        private Kind _coming;                                              // its power is gone, its card is on the way: full until then
-        private ulong _comingUntil;
         private readonly HashSet<Kind> _ready = new HashSet<Kind>();      // forms that are there and not played yet
         private readonly Dictionary<Kind, int> _had = new Dictionary<Kind, int>();      // each meter at the last look
         private static readonly Kind[] AllKinds = { Kind.Ego, Kind.Destroyer, Kind.Supremacy, Kind.Blutz, Kind.Pride };
@@ -405,17 +403,6 @@ namespace VegetaMod.VegetaCode.Presentation
 
         // ---- a form is there, or mastered (called by VegetaFormMeters after the form's card has come)
 
-        public static void Coming(Creature who, string meter)
-        {
-            try
-            {
-                if (s_bar == null || who == null || who != s_bar._me) { return; }
-                s_bar._coming = (Kind)Enum.Parse(typeof(Kind), meter);
-                s_bar._comingUntil = Time.GetTicksMsec() + 3000uL;
-            }
-            catch (Exception ex) { VegetaLog.Caught(ex, "VegetaFormBar.Coming"); }
-        }
-
         public static void Reached(Creature who, int mastered, int available, string meter)
         {
             try { if (s_bar != null && who != null && who == s_bar._me) { s_bar.Hear((Kind)Enum.Parse(typeof(Kind), meter), mastered, available); } }
@@ -426,7 +413,6 @@ namespace VegetaMod.VegetaCode.Presentation
         private void Hear(Kind kind, int mastered, int available)
         {
             if (_me.HasPower<VegetaGogetaPower>() || _me.HasPower<VegetaVegitoPower>()) { return; }
-            if (kind == _coming) { _comingUntil = 0uL; }
             if (available > 0) { _ready.Add(kind); }
             List<string> lines = new List<string> { Own(LimitWords) };
             if (mastered > 0) { lines.Add(string.Format(Own(MasteredWords), FormName(kind, mastered)).ToUpperInvariant()); }
@@ -467,12 +453,11 @@ namespace VegetaMod.VegetaCode.Presentation
         // the count and the full value of a resource
         private int Count(Creature c, Kind kind)
         {
-            // Ego, Blutz and the Destroyer are used up the moment they fill and can't build again until the card is played: full until then, not a dead 0
-            if (_ready.Contains(kind) && kind != Kind.Supremacy && kind != Kind.Pride) { return Full(kind); }
-            if (kind == _coming && Time.GetTicksMsec() < _comingUntil) { return Full(kind); }
+            // Ego and the Destroyer are used up the moment they fill and can't build again until the card is played: full until then, not a dead 0
+            if (_ready.Contains(kind) && kind != Kind.Supremacy && kind != Kind.Pride && kind != Kind.Blutz) { return Full(kind); }
             switch (kind)
             {
-                case Kind.Supremacy: return Math.Min(Full(kind), VegetaSupremacy.Stacks(c));      // it can go on past the last step, the scale can't used up by Artificial Mutation and can't build in Super Saiyan 4: full, like the Destroyer's below
+                case Kind.Supremacy: return Math.Min(Full(kind), VegetaSupremacy.Stacks(c));      // it can go on past the last step, the scale can't can't build in Super Saiyan 4: full there, also when a command gave the form without the 5
                 case Kind.Blutz: return c.HasPower<VegetaSuperSaiyan4Power>() ? Full(kind) : VegetaWaveChoice.Stacks(c);
                 case Kind.Pride: return Math.Min(Full(kind), VegetaGodPride.Stacks(c));
                 // the meter is used up when he becomes the Destroyer and can't fill again until that is over: full, not a dead 0

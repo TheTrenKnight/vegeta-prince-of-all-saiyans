@@ -291,6 +291,8 @@ namespace VegetaMod.VegetaCode.Patches
 			}
 		}
 
+		internal static bool s_arenaMade;   // set by CellBossEncounter, whose background holds the arena
+
 		public static void MapOpened()
 		{
 			NRun instance = NRun.Instance;
@@ -306,8 +308,10 @@ namespace VegetaMod.VegetaCode.Patches
 			}
 			try
 			{
+				if (!s_arenaMade) { return; }
 				List<CanvasItem> list = new List<CanvasItem>();
 				FindArena((Node)(object)instance, list);
+				s_arenaMade = list.Count > 0;
 				foreach (CanvasItem item in list)
 				{
 					if (item.Visible)

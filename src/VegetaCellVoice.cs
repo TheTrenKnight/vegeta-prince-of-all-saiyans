@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using VegetaMod.VegetaCode.Characters;
@@ -40,6 +41,23 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
                 else { SayDetached(line); }
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta][Cell] voice line " + line + " failed: " + ex.Message); }
+        }
+
+        // says <line> as soon as <first> is over, if he is still saying that; the fight goes on meanwhile.
+        public static void SayAfter(Creature boss, string line, string first)
+        {
+            ulong now = Time.GetTicksMsec(), until = s_until;
+            SceneTree tree = Engine.GetMainLoop() as SceneTree;
+            if (tree == null || s_line != first || until <= now) { Say(boss, line); return; }
+            tree.CreateTimer((until - now) / 1000.0, false, false, false).Timeout += delegate
+            {
+                try
+                {
+                    if (boss == null || boss.IsDead || s_line != first || s_until != until || !CombatManager.Instance.IsInProgress || VegetaCellStage.ModelRoot(boss) == null) { return; }
+                    Say(boss, line);
+                }
+                catch (Exception ex) { GD.PrintErr("[Vegeta][Cell] voice line " + line + " failed: " + ex.Message); }
+            };
         }
 
         public static void SayDetached(string line)

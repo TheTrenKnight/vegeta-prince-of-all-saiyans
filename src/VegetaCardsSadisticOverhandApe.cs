@@ -36,14 +36,21 @@ namespace VegetaMod.VegetaCode.Cards
 
 		public static Task OverhandCombatStart(CardModel card)
 		{
-			if (card == null || card.CombatState == null || card.Enchantment != null)
+			VegetaMod.VegetaCode.Cards.Uncommon.VegetaPowerfulOverhandStrike own = card as VegetaMod.VegetaCode.Cards.Uncommon.VegetaPowerfulOverhandStrike;
+			if (own == null || card.CombatState == null || own.VigorGiven)
 			{
+				return Task.CompletedTask;
+			}
+			own.VigorGiven = true;
+			if (card.Enchantment != null)
+			{
+				own.VigorOwn = true;
 				return Task.CompletedTask;
 			}
 			EnchantmentModel val = (EnchantmentModel)(object)ModelDb.Enchantment<Vigorous>();
 			if (val.CanEnchant(card))
 			{
-				CardCmd.Enchant<Vigorous>(card, 4m);
+				CardCmd.Enchant<Vigorous>(card, VegetaMod.VegetaCode.Cards.Uncommon.VegetaPowerfulOverhandStrike.Vigor);
 			}
 			return Task.CompletedTask;
 		}

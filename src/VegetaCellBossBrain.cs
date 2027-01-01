@@ -274,7 +274,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			await VegetaCellMind.WithdrawSummons(self);
 			if (boss.Block > 0)
 			{
-				await VegetaBetaCompat.LoseBlock((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), boss, boss.Block);
+				await VegetaBetaCompat.LoseBlock((PlayerChoiceContext)new BlockingPlayerChoiceContext(), boss, boss.Block);
 			}
 			await VegetaCellMind.ClearPhasePowers(self);
 			CellBossVisuals.ClearBigBangTarget();
@@ -553,7 +553,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				VegetaKiSfx.Play(boss, "cell_big_bang_impact");
 				VegetaCellPerfectMoves.BigBangImpact(boss, target.Creature);
 				await Wait(0.8f);
-				await CreatureCmd.Damage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), target.Creature, (decimal)amount, (ValueProp)8, boss);
+				await CreatureCmd.Damage((PlayerChoiceContext)new BlockingPlayerChoiceContext(), target.Creature, (decimal)amount, (ValueProp)8, boss);
 			}
 			await PowerCmd.Remove<CellBigBangAttackPower>(boss);
 			await VegetaCellMoves.FinishFullPowerMove(self);
@@ -646,7 +646,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 		{
 			Mind m = MindOf(self);
 			Creature boss = ((MonsterModel)self).Creature;
-			await VegetaCellVoice.Finish("self_destruct_1", 3.6f);
+			await VegetaCellVoice.Finish("self_destruct_1", VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.Japanese ? 3.6f : 4.3f);
 			VegetaKiSfx.Play(boss, "cell_self_destruct");
 			VegetaCellMoveEffects.Explode(boss);
 			VegetaCellVoice.Say(boss, "explosion");
@@ -654,7 +654,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			List<Creature> foes = Players(self);
 			if (foes.Count > 0)
 			{
-				await CreatureCmd.Damage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), (IEnumerable<Creature>)foes, 55m, (ValueProp)8, boss);
+				await CreatureCmd.Damage((PlayerChoiceContext)new BlockingPlayerChoiceContext(), (IEnumerable<Creature>)foes, 55m, (ValueProp)8, boss);
 			}
 			await PowerCmd.Remove<CellSelfDestructPower>(boss);
 			await Wait(0.6f);
@@ -668,7 +668,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			CellBossVisuals.SetPhase(boss, 3, false);
 			VegetaCellMoveEffects.Reform(boss);
 			VegetaKiSfx.PlayOn(boss, "cell_reform", 1);
-			VegetaCellVoice.Say(boss, "reform");
+			VegetaCellVoice.SayAfter(boss, "reform", "explosion");
 		}
 
 		private static async Task FingerBeam(CellBoss self)
@@ -756,7 +756,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 				VegetaCellVoice.Say(boss, "pushed_back");
 				await Wait(1f);
 				await PowerCmd.Remove<CellBeamStrugglePower>(boss);
-				await CreatureCmd.Damage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), boss, 40m, (ValueProp)4, (Creature)null);
+				await CreatureCmd.Damage((PlayerChoiceContext)new BlockingPlayerChoiceContext(), boss, 40m, (ValueProp)4, (Creature)null);
 				if (boss.IsAlive && ((MonsterModel)self).MoveStateMachine != null)
 				{
 					((MonsterModel)self).SetMoveImmediate(m.PushedBack, true);

@@ -52,22 +52,6 @@ namespace VegetaMod.VegetaCode.Patches
 			return VegetaEgoCards.WaveProgress(ctx, player, source, add);
 		}
 
-		public static bool ArtificialMutationWaiting(Player player)
-		{
-			if (player == null || player.PlayerCombatState == null || player.PlayerCombatState.AllCards == null)
-			{
-				return false;
-			}
-			foreach (CardModel allCard in player.PlayerCombatState.AllCards)
-			{
-				if (allCard is VegetaArtificialMutation && allCard.Pile != null && ((int)allCard.Pile.Type == 1 || (int)allCard.Pile.Type == 2 || (int)allCard.Pile.Type == 3))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
 		private static bool HasBlutz(CardModel card)
 		{
 			if (card != null && card.Keywords != null)

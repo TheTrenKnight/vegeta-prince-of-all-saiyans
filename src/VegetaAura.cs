@@ -162,7 +162,7 @@ namespace VegetaMod.VegetaCode.Characters
 			case 5:
 				return GodLook(VegetaKiAura.God, 0);
 			case 6:
-				if (c != null && VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(c))
+				if (c != null && VegetaMod.VegetaCode.Patches.VegetaAfterFight.LooksEvolved(c))
 				{
 					return GodLook(VegetaKiAura.Evolved, 2);
 				}
@@ -383,7 +383,7 @@ namespace VegetaMod.VegetaCode.Characters
 			a.From = LookFor(vegetaAuraForm, a.Who);
 			a.To = a.From;
 			a.ToForm = (int)vegetaAuraForm;
-			a.ToEvolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
+			a.ToEvolved = VegetaMod.VegetaCode.Patches.VegetaAfterFight.LooksEvolved(a.Who);
 			if (!waitForForm && target != vegetaAuraForm)
 			{
 				BlendTo(a, target);
@@ -397,7 +397,7 @@ namespace VegetaMod.VegetaCode.Characters
 			a.From = LookFor(form, a.Who);
 			a.To = a.From;
 			a.ToForm = (int)form;
-			a.ToEvolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
+			a.ToEvolved = VegetaMod.VegetaCode.Patches.VegetaAfterFight.LooksEvolved(a.Who);
 			a.BlendClock = 0.46f;
 			a.BoltClock = 0.82f;
 			a.NextBolt = 0f;
@@ -410,7 +410,7 @@ namespace VegetaMod.VegetaCode.Characters
 
 		private static void BlendTo(Aura a, VegetaAuraForm form)
 		{
-			bool evolved = VegetaSuperSaiyanBlueEvolvedPower.IsEvolved(a.Who);
+			bool evolved = VegetaMod.VegetaCode.Patches.VegetaAfterFight.LooksEvolved(a.Who);
 			if (form != (VegetaAuraForm)a.ToForm || (evolved != a.ToEvolved && (int)form == 6))
 			{
 				a.ToEvolved = evolved;

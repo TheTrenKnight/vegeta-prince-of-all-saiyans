@@ -30,15 +30,15 @@ namespace VegetaMod.VegetaCode.Presentation
         // his line of this form when it is not the card's own old one; null: the old one
         internal static string LineOf(Creature me, string form)
         {
-            if (form == "super_saiyan_1" || form == "super_saiyan_2" || form == "super_saiyan_3") { return Voice + "transform_" + form + "_" + Flip() + ".wav"; }
+            if (form == "super_saiyan_1" || form == "super_saiyan_2" || form == "super_saiyan_3") { return Voice + "transform_" + form + "_" + Flip(me, form) + ".wav"; }
             if (form == "super_saiyan_blue") { return Voice + "transform_blue.wav"; }                   // "This is Super Saiyan Blue! Remember it well!"
             if (form == "super_saiyan_blue_evolved") { return Voice + "transform_blue_evolved.wav"; }
             return null;
         }
 
-        private static int Flip()
+        private static int Flip(Creature me, string form)
         {
-            return 1 + (int)(GD.Randi() % 2u);
+            return 1 + VegetaMod.VegetaCode.Characters.VegetaSameShout.Roll(me, form, 2);
         }
 
         // seconds from the card to the line
@@ -51,7 +51,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 case "super_saiyan_2": at = 0.85f; break;
                 case "super_saiyan_3": at = 1.27f; break;
                 case "super_vegeta": at = 1.90f; break;
-                case "super_saiyan_4": at = 2.85f; break;
+                case "super_saiyan_4": at = 5.18f; break;
                 case "majin": at = 1.20f; break;
                 case "super_saiyan_god": at = 0.42f; break;
                 case "super_saiyan_blue": at = 1.70f; break;
@@ -94,7 +94,8 @@ namespace VegetaMod.VegetaCode.Presentation
             return true;
         }
 
-        // says the line of the card being played now when its moment comes; not if he has played another card, is dead, or is not the same person any more
+        // says the line of the card being played now when its moment comes; not if the fight is won, he has played another card, is
+        // dead, or is not the same person any more
         internal static void Later(Creature me, float seconds, Action say)
         {
             if (seconds <= 0.02f) { say(); return; }
@@ -107,7 +108,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 try
                 {
                     Last l;
-                    if (me.IsDead || VegetaGogetaPower.IsFused(me) != fused || (s_card.TryGetValue(me, out l) && l.Frame > now)) { return; }
+                    if (me.IsDead || MegaCrit.Sts2.Core.Combat.CombatManager.Instance.IsOverOrEnding || VegetaGogetaPower.IsFused(me) != fused || (s_card.TryGetValue(me, out l) && l.Frame > now)) { return; }
                     say();
                 }
                 catch (Exception ex) { GD.PrintErr("[Vegeta] line of the transformation skipped: " + ex.Message); }

@@ -86,7 +86,7 @@ namespace VegetaMod.VegetaCode.Characters
             {
                 speaker = OwnerOf(visualsRoot);
                 if (path != null && path.StartsWith(Combat, StringComparison.Ordinal) && Fused(speaker)) { return; }
-                string swapped = Swap(path);
+                string swapped = Swap(path, speaker);
                 if (swapped != null && swapped.Length == 0) { delayedShout = null; return; }   // he is still cursing about the last hit
                 if (path != null && path.StartsWith(Combat + "charge/", StringComparison.Ordinal) && noteFrame == Engine.GetProcessFrames() && noteWho == speaker)
                 {
@@ -184,20 +184,21 @@ namespace VegetaMod.VegetaCode.Characters
         }
 
         // the next line of a rotation: they take turns, starting from a random one
-        private static string Next(string line, int count)
+        private static string Next(Creature who, string line, int count)
         {
-            int n;
+            int n = VegetaSameShout.Turn(who, line, count);
+            if (n >= 0) { return Voice + line + "_" + (n + 1) + ".wav"; }
             n = turns.TryGetValue(line, out n) ? (n + 1) % count : (int)(GD.Randi() % (uint)count);
             turns[line] = n;
             return Voice + line + "_" + (n + 1) + ".wav";
         }
 
-        private static string OneOf(string line, int count)
+        private static string OneOf(Creature who, string line, int count, bool hit = false)
         {
-            return Voice + line + "_" + (1 + (int)(GD.Randi() % (uint)count)) + ".wav";
+            return Voice + line + "_" + (1 + VegetaSameShout.Roll(who, line, count, hit)) + ".wav";
         }
 
-        private static string Swap(string path)
+        private static string Swap(string path, Creature speaker)
         {
             if (path == null || !path.StartsWith(Combat, StringComparison.Ordinal))
             {
@@ -210,7 +211,7 @@ namespace VegetaMod.VegetaCode.Characters
             bool prince = Is(card, "PRINCE_OF_ALL_SAIYANS");
             if (file == "hit/sfx_hit_light_a.wav")
             {
-                return Hurt(hitFrame == frame ? hitWho : null);
+                return Hurt(hitFrame == frame ? hitWho : null, speaker);
             }
             if (file == "defend/sfx_defend_a.wav")
             {
@@ -218,7 +219,7 @@ namespace VegetaMod.VegetaCode.Characters
                 {
                     return Voice + "saiyan_pride.wav";
                 }
-                return prince ? OneOf("prince", 2) : Next("defend", 4);
+                return prince ? OneOf(speaker, "prince", 2) : Next(speaker, "defend", 4);
             }
             if (file == "attack_windup/sfx_attack_windup_a.wav")
             {
@@ -228,13 +229,13 @@ namespace VegetaMod.VegetaCode.Characters
                 }
                 if (prince)
                 {
-                    return OneOf("prince", 2);
+                    return OneOf(speaker, "prince", 2);
                 }
-                return God(who) ? Next("attack_god", 5) : Next("attack", 6);
+                return God(who) ? Next(speaker, "attack_god", 5) : Next(speaker, "attack", 6);
             }
             if (file == "skill/sfx_skill_generic_a.wav" || file == "charge/sfx_charge_up_a.wav")
             {
-                return Is(card, "CHARGE_KI") ? Voice + "charge_ki_line.wav" : prince ? OneOf("prince", 2) : path;
+                return Is(card, "CHARGE_KI") ? Voice + "charge_ki_line.wav" : prince ? OneOf(speaker, "prince", 2) : path;
             }
             if (file == "attack_windup/sfx_big_bang_attack_a.wav")
             {
@@ -277,7 +278,7 @@ namespace VegetaMod.VegetaCode.Characters
             {
                 return;
             }
-            tree.CreateTimer(BuildUp, true, false, false).Timeout += delegate
+            tree.CreateTimer(BuildUp + VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FlashExtra, true, false, false).Timeout += delegate
             {
                 try
                 {
@@ -292,35 +293,34 @@ namespace VegetaMod.VegetaCode.Characters
             };
         }
 
-        private const ulong CurseMs = 1150;
-        private static Creature curseWho;
-        private static ulong curseUntil, lowHpUntil;
-        private static int sinceCurse;
+        private const ulong CurseMs = 1300, CurseJapaneseMs = 1750;   // the Japanese "Damn it!" is 1.7 s long
+        private sealed class HurtNote { internal ulong CurseUntil, LowHpUntil; internal int SinceCurse; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Creature, HurtNote> hurtNotes = new System.Runtime.CompilerServices.ConditionalWeakTable<Creature, HurtNote>();
 
-        private static string Hurt(Creature who)
+        private static string Hurt(Creature who, Creature speaker)
         {
             ulong now = Time.GetTicksMsec();
-            bool low = who != null && LowHp(who);
-            if (low) { lowHpUntil = now + 4000; }
-            if (who != null && who == curseWho && now < curseUntil && !low) { return ""; }
-            sinceCurse++;
-            if (who != null && now >= lowHpUntil && sinceCurse > 6 && GD.Randi() % 5u == 0)
+            if (who == null) { return OneOf(speaker, "hurt", 3, true); }
+            HurtNote note = hurtNotes.GetOrCreateValue(who);
+            bool low = LowHp(who);
+            if (low) { note.LowHpUntil = now + 4000; }
+            bool together = VegetaSameShout.CoOp;
+            if (together) { note.SinceCurse++; }
+            if (now < note.CurseUntil && !low) { return ""; }
+            if (!together) { note.SinceCurse++; }
+            if (now >= note.LowHpUntil && note.SinceCurse > 6 && VegetaSameShout.Roll(who, "damn_it", 5, true) == 0)
             {
-                sinceCurse = 0; curseWho = who; curseUntil = now + CurseMs;
+                note.SinceCurse = 0; note.CurseUntil = now + (VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.Japanese ? CurseJapaneseMs : CurseMs);
                 return Voice + "damn_it.wav";
             }
-            curseUntil = who == curseWho ? 0 : curseUntil;
-            return OneOf("hurt", 3);   // any of the three, by chance
+            note.CurseUntil = 0;
+            return OneOf(who, "hurt", 3, true);   // any of the three, by chance
         }
-
-        private static Creature fusedFell;
-        private static ulong fusedFellAt;
-        internal static void FusionFell(Creature c) { fusedFell = c; fusedFellAt = Time.GetTicksMsec(); }
 
         internal static void Fell(NCreature node)
         {
             Creature c = node == null ? null : node.Entity;
-            if (c == null || node.Visuals == null || !VegetaFxKit.IsVegeta(c) || Fused(c) || (c == fusedFell && Time.GetTicksMsec() - fusedFellAt < 5000)) { return; }
+            if (c == null || node.Visuals == null || !VegetaFxKit.IsVegeta(c) || Fused(c) || VegetaGogetaPower.FellFused(c)) { return; }
             Play(node.Visuals, "HitSfx", Voice + "last_words.wav", -4f, false);
         }
 
@@ -357,7 +357,7 @@ namespace VegetaMod.VegetaCode.Characters
                 {
                     GogetaWinUntilMs = 0;
                     VegitoWinUntilMs = 0;
-                    string g = vegito ? "res://Vegeta/Audio/voice/vegito_win.wav" : "res://Vegeta/Audio/voice/gogeta_win_" + (1 + (int)(GD.Randi() % 4u)) + ".wav";
+                    string g = vegito ? "res://Vegeta/Audio/voice/vegito_win.wav" : "res://Vegeta/Audio/voice/gogeta_win_" + (1 + VegetaSameShout.Roll(null, "gogeta_win", 4)) + ".wav";
                     SceneTree gt = Engine.GetMainLoop() as SceneTree;
                     float gw = 0.35f;
                     if (room != null && room.Encounter is CellBossEncounter)
@@ -384,7 +384,7 @@ namespace VegetaMod.VegetaCode.Characters
                 {
                     return;
                 }
-                string line = OneOf("win", 2);
+                string line = OneOf(null, "win", 2);
                 float wait = 0.35f;
                 if (room.Encounter is CellBossEncounter)
                 {

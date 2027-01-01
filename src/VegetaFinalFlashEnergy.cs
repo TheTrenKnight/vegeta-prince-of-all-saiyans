@@ -19,7 +19,7 @@ namespace VegetaMod.VegetaCode.Cards
             }
             await DamageCmd.Attack(damage).FromVegetaCard(card, cardPlay).TargetingAllOpponents(card.CombatState)
                 .WithHitFx(null, null, null)
-                .WithWaitBeforeHit(3.45f, 3.45f)
+                .WithWaitBeforeHit(3.45f + VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FlashExtra, 3.45f + VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FlashExtra)
                 .Execute(ctx);
         }
 

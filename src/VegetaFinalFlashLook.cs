@@ -65,6 +65,7 @@ namespace VegetaMod.VegetaCode.Presentation
 
 		private static void Run(Player player, CardPlay cardPlay, Node visualsRoot, Sprite2D staticModel, Look look)
 		{
+			float longer = VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FlashExtra;
 			Sprite2D staticModel2 = staticModel;
 			Node obj = visualsRoot;
 			Node2D anchor = (Node2D)(object)((obj is Node2D) ? obj : null);
@@ -106,7 +107,7 @@ namespace VegetaMod.VegetaCode.Presentation
 			((Node)anchor).AddChild((Node)(object)val3, false, (Node.InternalMode)0);
 			val3.GlobalScale = Vector2.One;
 			val3.GlobalPosition = Vector2.Zero;
-			Do("TrySwapToPose", () => VegetaCombatPresentation.TrySwapToPose(player.Creature, staticModel2, VegetaGreatApeBeamPoses.RaisePoseFor(staticModel2), 4.35f));
+			Do("TrySwapToPose", () => VegetaCombatPresentation.TrySwapToPose(player.Creature, staticModel2, VegetaGreatApeBeamPoses.RaisePoseFor(staticModel2), 4.35f + longer));
 			Node2D orbBack = Orb(val3, back, look);
 			Node2D orbFront = Orb(val3, front, look);
 			Node2D sparks = new Node2D();
@@ -133,7 +134,7 @@ namespace VegetaMod.VegetaCode.Presentation
 				SetOrb(orbFront, num4, 1f);
 				UpdateSparks(sparks, rng, back, front, num4 * 0.36f, (int)Mathf.Lerp(3f, 8f, f), look);
 			};
-			val4.TweenMethod(Callable.From<float>(grow), (Variant)(0f), (Variant)(2.94f / 3.05f), 2.94);
+			val4.TweenMethod(Callable.From<float>(grow), (Variant)(0f), (Variant)(2.94f / 3.05f), 2.94 + longer);
 			val4.TweenCallback(Callable.From((Action)delegate
 			{
 				Do("PlayFinalFlashThrowMotion", () => VegetaCombatPresentation.PlayFinalFlashThrowMotion(player.Creature, staticModel2));

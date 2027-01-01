@@ -129,8 +129,8 @@ namespace VegetaMod.VegetaCode.Cards
             }
         }
 
-        // ------------------------------------------------------------ Majin: the 3rd cast in a row adds Energy Rings
-        // replaces VegetaMajinPower.AfterApplied (it only refreshed his look); like The Legendary Super Saiyan it always hands one out
+        // ------------------------------------------------------------ Majin: the 3rd cast in a row adds Energy Rings replaces
+        // VegetaMajinPower.AfterApplied (it only refreshed his look); the old one comes back, a new one only if there is none
         public static async Task MajinApplied(VegetaMajinPower power, Creature applier, CardModel cardSource)
         {
             await VegetaSmallCode.RefreshLook(power, applier, cardSource);
@@ -140,8 +140,7 @@ namespace VegetaMod.VegetaCode.Cards
             {
                 return;
             }
-            CardModel rings = me.CombatState.CreateCard<VegetaEnergyRings>(player);
-            await CardPileCmd.AddGeneratedCardToCombat(rings, PileType.Hand, player, CardPilePosition.Bottom);
+            await VegetaMod.VegetaCode.Forms.VegetaFormMeters.EnergyRingsToHand(player, me.CombatState);
         }
 
         // ------------------------------------------------------------ Great Ape break: always back to base

@@ -87,8 +87,7 @@ namespace VegetaMod.VegetaCode.Presentation
         // the white middle, <r> units in radius
         private void Heart(Sprite2D s, float x, float y, float r) { Place(s, x, y, r * 1.25f * 1.15f / 128f, r * 1.25f / 128f, r > 2f ? 1f : 0f, 1f); }
 
-        // <there>: Gogeta's own sprite is shown (the fusion is done), so the light may let go of him
-        internal void Draw(float t, bool there)
+        internal void Draw(float t, float off, bool there)
         {
             _under.Begin(); _over.Begin(); _top.Begin(); _flares.Begin();
             const float x = Mid * F, y = -93f * F;
@@ -104,11 +103,11 @@ namespace VegetaMod.VegetaCode.Presentation
                 _flares.Flare(x * _unit, -115f * F * _unit, (9f + 3f * beat) * k * F * 0.65f * _unit, 2f, k);
                 _flares.Flare(x * _unit, -65f * F * _unit, (8f + 3f * beat) * k * F * 0.65f * _unit, 5f, k);
             }
-            if (t >= One && t < 3.80f)   // one figure of light, the ribbons racing round him
+            if (t >= One && off < 3.80f)   // one figure of light, the ribbons racing round him
             {
                 cx = x * (1f - Ease(t, 2.80f, 3.16f));
-                float gone = Ease(t, 3.38f, 3.76f), show = 1f - gone, wide = (1.05f + 0.15f * beat) * (1f - 0.6f * gone), open = 0.80f + 0.26f * VegetaKiMoves.Out(Win(t, One, 3.10f)) + 0.35f * gone;
-                one = there ? 1f - Ease(t, 3.20f, 3.42f) : 1f; oneRim = (0.35f + 0.65f * one) * show;
+                float gone = Ease(off, 3.38f, 3.76f), show = 1f - gone, wide = (1.05f + 0.15f * beat) * (1f - 0.6f * gone), open = 0.80f + 0.26f * VegetaKiMoves.Out(Win(t, One, 3.10f)) + 0.35f * gone;
+                one = there ? 1f - Ease(off, 3.20f, 3.42f) : 1f; oneRim = (0.35f + 0.65f * one) * show;
                 VegetaFusionKi.Ribbons(_under, false, cx, 0f, 350f, 120f, t, wide, 6, 0f, open, 0.70f, show);
                 VegetaFusionKi.Ribbons(_over, true, cx, 0f, 350f, 120f, t, wide, 6, 0f, open, 0.70f, show);
                 VegetaFusionKi.Bits(_over, cx, -180f, 150f, 190f, t, 16, 0f, show);

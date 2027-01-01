@@ -45,12 +45,15 @@ namespace VegetaMod.VegetaCode.Forms
             return true;
         }
 
+        // an effect plays the card, not the player; the extra play of a Duplicator is not free
+        internal static bool FreePlay(CardPlay play) { return play != null && play.IsAutoPlay && play.PlayIndex == 0; }
+
         public static async Task LegendarySuperSaiyan(CardModel card, PlayerChoiceContext ctx, CardPlay play)
         {
             Creature me = card.Owner == null ? null : card.Owner.Creature;
             if (me == null) { return; }
-            if (!VegetaSupremacy.LegendaryReady(card, true)) { return; }
             VegetaSuperSaiyanPower stage = me.GetPower<VegetaSuperSaiyanPower>();
+            if (FreePlay(play) ? stage != null && stage.Amount >= 3 : !VegetaSupremacy.LegendaryReady(card, true)) { return; }
             int now = 0;
             bool kiGiven = false;
             if (stage != null)
@@ -67,7 +70,7 @@ namespace VegetaMod.VegetaCode.Forms
             VegetaFormVisuals.Refresh(me);
             if (next == 2 && FirstInCombat(s_rings, me))
             {
-                await CardPileCmd.AddGeneratedCardToCombat(card.CombatState.CreateCard<VegetaEnergyRings>(card.Owner), (PileType)2, card.Owner, (CardPilePosition)1);
+                await VegetaFormMeters.EnergyRingsToHand(card.Owner, card.CombatState);
             }
             if (next == 3 && FirstInCombat(s_vigor, me))
             {

@@ -73,7 +73,7 @@ namespace VegetaMod.VegetaCode.Powers
         public static void FusionStart(Creature me, float reveal)
         {
             Say(Voice + "fusion.wav", false, me);
-            SayLater(Voice + "appears.wav", Math.Max(4.1f, reveal + AppearDelay), me);
+            SayLater(Voice + "appears.wav", Math.Max(4.1f + VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.PotaraExtra, reveal + AppearDelay), me);
         }
 
         public static void CardPlayed(Creature me, CardModel card)
@@ -81,7 +81,7 @@ namespace VegetaMod.VegetaCode.Powers
             string id = card != null && card.Id != null ? card.Id.Entry : null;
             if (me == null || id == null) { return; }
             string line = null;
-            if (Is(id, "VEGITO_STRIKE")) { s_strike = s_strike % Strikes + 1; line = Voice + "strike_" + s_strike + ".wav"; }
+            if (Is(id, "VEGITO_STRIKE")) { int turn = VegetaSameShout.Turn(me, "vegito_strike", Strikes); if (turn < 0) { s_strike = s_strike % Strikes + 1; turn = s_strike - 1; } line = Voice + "strike_" + (turn + 1) + ".wav"; }
             else if (Is(id, "VEGITO_DEFEND") || Is(id, "VEGITO_SAVAGE_COUNTER")) { line = Voice + "defend.wav"; }
             else if (Is(id, "VEGITO_CHARGE_KI")) { line = Voice + "charge_ki.wav"; }
             else if (Is(id, "VEGITO_PRESSURE_SIGN")) { line = Voice + "pressure_sign.wav"; }
@@ -119,7 +119,7 @@ namespace VegetaMod.VegetaCode.Powers
                     return;
                 }
             }
-            Say(Voice + "hurt_" + (1 + (int)(GD.Randi() % 3u)) + ".wav", true);
+            Say(Voice + "hurt_" + (1 + VegetaSameShout.Roll(me, "vegito_hurt", 3, true)) + ".wav", true);
         }
 
         public static void Defusion(Creature me) { Say(Voice + "defusion.wav", false, me); }

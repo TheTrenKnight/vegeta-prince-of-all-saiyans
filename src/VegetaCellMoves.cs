@@ -79,7 +79,7 @@ namespace VegetaMod.VegetaCode.Monsters.Cell
 			VegetaCellSolarKamehamehaBeam.ThrowShockwave(boss, new Color(1.5f, 0.35f, 0.05f, 1f), 1.65f);
 			WindupBeforeBeam(boss);
 			ValueProp blast = (ValueProp)8;
-			await VegetaCellSolarKamehamehaBeam.DetonateDamage((PlayerChoiceContext)new ThrowingPlayerChoiceContext(), new List<Creature>(self.LivingPlayerCreatures()), (decimal)CellBoss.SolarKamehamehaDamage, blast, boss);
+			await VegetaCellSolarKamehamehaBeam.DetonateDamage((PlayerChoiceContext)new BlockingPlayerChoiceContext(), new List<Creature>(self.LivingPlayerCreatures()), (decimal)CellBoss.SolarKamehamehaDamage, blast, boss);
 			CellBossVisuals.PlayHitStop(true);
 			await HandOut(self, (PileType)3);
 		}

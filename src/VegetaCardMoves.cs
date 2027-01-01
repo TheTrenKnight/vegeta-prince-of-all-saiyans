@@ -125,12 +125,12 @@ namespace VegetaMod.VegetaCode.Cards
 			return VegetaCardsSparringPrinceWish.NoGlow(card);
 		}
 
-		public static bool NotAlreadySsj4(CardModel card, bool baseOk)
+		public static bool MutationReady(CardModel card, bool baseOk)
 		{
 			try
 			{
 				Creature val = Holder(card);
-				return baseOk && (val == null || val.GetPower<VegetaSuperSaiyan4Power>() == null);
+				return baseOk && VegetaFormMeters.MutationReady(val);
 			}
 			catch (CanonicalModelException)
 			{

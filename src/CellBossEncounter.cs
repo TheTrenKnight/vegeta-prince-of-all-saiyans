@@ -30,6 +30,7 @@ public sealed class CellBossEncounter : CustomEncounterModel
 
 	public override BackgroundAssets CustomEncounterBackground(ActModel parentAct, Rng rng)
 	{
+		VegetaMod.VegetaCode.Patches.VegetaRunAndUiHooks.s_arenaMade = true;
 		return new BackgroundAssets("vegetamod_cell", rng);
 	}
 

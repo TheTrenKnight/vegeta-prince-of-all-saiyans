@@ -57,6 +57,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 s.Last = now;
                 if (now == null || before == null || now == before) { return false; }
                 if (!CombatManager.Instance.IsInProgress || !VegetaFxKit.IsVegeta(c) || VegetaGogetaPower.IsFused(c)) { return false; }
+                if (VegetaFusionDance.Playing(c) || VegetaVegitoFusion.Playing(c)) { return false; }
                 if (s.HasCard && Time.GetTicksMsec() - s.CardAt < CardWindowMs) { return false; }
                 string from = Stem(before), to = Stem(now);
                 if (from == null || to == null || from == "" || Rank(to) >= Rank(from)) { return false; }

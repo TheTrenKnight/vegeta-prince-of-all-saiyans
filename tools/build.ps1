@@ -2,7 +2,7 @@
 #
 #   .\tools\build.ps1 -Game "C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2"
 #
-# -Game     the Slay the Spire 2 folder (the one with SlayTheSpire2.exe in it). Version 0.81.4 builds against game v0.115.0.
+# -Game     the Slay the Spire 2 folder (the one with SlayTheSpire2.exe in it). Version 0.82.7 builds against game v0.115.0.
 # -BaseLib  BaseLib.dll. Left out: looked for in the game's mods folder, then in the Steam Workshop folder.
 #           A DLL needs at least the BaseLib version it was built with, so build with the oldest one you want to support (3.4.9).
 # -Csc      the C# compiler, csc.exe. Left out: the one in Visual Studio or its Build Tools (2022 or newer).

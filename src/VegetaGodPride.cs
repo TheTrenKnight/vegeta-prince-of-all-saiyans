@@ -151,7 +151,7 @@ namespace VegetaMod.VegetaCode.Forms
 				return;
 			}
 			int from = Stage(me);
-			if (from >= 3 || Stacks(me) < NeededFor(from + 1))
+			if (from >= 3 || (!VegetaFormRules.FreePlay(play) && Stacks(me) < NeededFor(from + 1)))
 			{
 				return;
 			}
@@ -159,6 +159,7 @@ namespace VegetaMod.VegetaCode.Forms
 			{
 			case 0:
 			{
+				await VegetaFormMeters.GodCardsBack(owner);
 				await VegetaCardMoves.EnterGod(ctx, owner, card, false);
 				await AddGodKi(owner);
 				break;

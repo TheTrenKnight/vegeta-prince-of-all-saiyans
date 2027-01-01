@@ -1,6 +1,6 @@
 // VegetaArtificialMutation: the card "Artificial Mutation" (Ancient Skill; 0 Energy; target: Self).
-// Text: Enter Super Saiyan 4: cards in your hand that cost 2 or more Energy cost 1 less. Add Final Shine Attack to your Hand.
-// Upgrade your Blutz Wave Energy cards for the rest of this combat.
+// Text: Needs 5 Blutz Wave Energy. Enter Super Saiyan 4: cards in your hand that cost 2 or more Energy cost 1 less. Put Final Shine
+// Attack in your Hand (the old one, if there is one). Upgrade your Blutz Wave Energy cards for the rest of this combat.
 // Played by VegetaCardMoves.ArtificialMutation.
 
 using System.Collections.Generic;
@@ -21,9 +21,12 @@ public class VegetaArtificialMutation : VegetaCard
 
 	public override IEnumerable<CardKeyword> CanonicalKeywords => new CardKeyword[] { CardKeyword.Exhaust };
 
-	protected override bool IsPlayable => VegetaCardMoves.NotAlreadySsj4(this, base.IsPlayable);
+	protected override bool IsPlayable => VegetaCardMoves.MutationReady(this, base.IsPlayable);
 
-	protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { HoverTipFactory.FromPower<VegetaSuperSaiyan4Power>(), HoverTipFactory.FromCard<VegetaFinalShineAttack>(false) };
+	// An effect that plays cards by itself (Distilled Chaos) doesn't ask IsPlayable, so it can skip the 5 Blutz, like Super Vegeta's
+	// Supremacy
+
+	protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { HoverTipFactory.FromPower<VegetaBlutzWaveEnergyPower>(), HoverTipFactory.FromPower<VegetaSuperSaiyan4Power>(), HoverTipFactory.FromCard<VegetaFinalShineAttack>(false) };
 
 	public VegetaArtificialMutation()
 		: base(0, CardType.Skill, CardRarity.Ancient, TargetType.Self)

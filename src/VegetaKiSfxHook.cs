@@ -26,7 +26,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (!VegetaFxKit.IsVegeta(player.Creature) || VegetaGogetaPower.IsFused(player.Creature)) { return; }
                 bool form = VegetaFormSounds.CardPlayed(player.Creature, id);
                 string name = form ? null : SoundFor(id);
-                if (name != null) { VegetaKiSfx.Play(player.Creature, name); }
+                if (name != null) { VegetaKiSfx.PlayAfterUnlessNext(player.Creature, name, name == "vegeta_final_flash" || name == "vegeta_god_final_flash" ? VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FlashExtra : 0f); }
                 VegetaSoundPicks.SayLine(player.Creature, id);
             }
             catch (Exception ex)
@@ -54,7 +54,7 @@ namespace VegetaMod.VegetaCode.Presentation
             if (id == Card + "PRINCE_OF_ALL_SAIYANS") { return "vegeta_prince"; }
             if (id == Card + "GREAT_APE_DESTRUCTION") { return "vegeta_great_ape_destruction"; }
             if (id == Card + "HIGH_SPEED_IMPACT") { return "vegeta_high_speed_impact"; }
-            if (id == Card + "CHARGE_KI") { return "vegeta_charge_ki"; }
+            if (id == Card + "CHARGE_KI" || id == Card + "BORN_A_PRINCE") { return "vegeta_charge_ki"; }
             if (id == Card + "END_TRANSFORMATION") { return "vegeta_power_down"; }
             if (id == Card + "BESTOW_KI") { return "vegeta_warm_swell"; }
             if (id == Card + "MAJIN_ENERGY") { return "vegeta_dark_power_up"; }

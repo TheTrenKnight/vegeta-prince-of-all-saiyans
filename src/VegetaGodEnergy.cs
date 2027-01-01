@@ -44,7 +44,7 @@ namespace VegetaMod.VegetaCode.Forms
 			Creature me = card.Owner.Creature;
 			await VegetaUltraEgoTriggerHelper.RemoveAllTransformPowers(me);
 			await VegetaPowerCmd.Apply(ctx, ((PowerModel)ModelDb.Power<VegetaSuperSaiyan4Power>()).ToMutable(0), me, 1m, me, card);
-			await CardPileCmd.AddGeneratedCardToCombat((CardModel)(object)card.CombatState.CreateCard<VegetaFinalShineAttack>(card.Owner), (PileType)2, card.Owner, (CardPilePosition)1);
+			await VegetaFormMeters.FinalShineToHand(card.Owner, card.CombatState);
 			VegetaSs4Blutz.UpgradeAll(card.Owner);
 			VegetaFormVisuals.Refresh(me);
 		}

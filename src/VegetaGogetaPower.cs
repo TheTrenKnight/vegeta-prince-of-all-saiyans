@@ -136,6 +136,7 @@ namespace VegetaMod.VegetaCode.Powers
             if (me.IsDead || IsFused(me)) { Reveal(me, vegito); return; }
 
             await ClearPowers(me);
+            foreach (CardModel c in pcs.AllCards.Where(c => c.Affliction is MegaCrit.Sts2.Core.Models.Afflictions.Bound).ToList()) { CardCmd.ClearAffliction(c); }
 
             List<CardModel> hand = pcs.Hand.Cards.ToList();
             if (hand.Count > 0) { await CardPileCmd.Add(hand, PileType.Discard, CardPilePosition.Bottom, null, false); }
@@ -372,7 +373,6 @@ namespace VegetaMod.VegetaCode.Powers
             Fusion f;
             if (creature == null || creature != Owner || !s_fused.TryGetValue(creature, out f)) { return; }
             f.Died = true;   // RestoreHp then keeps his current HP (0 now) instead of his pre-fusion HP
-            VegetaVoiceLines.FusionFell(creature);
             if (!f.Vegito) { VegetaGogetaVoice.Death(); }
             else { VegetaVegitoVoice.Death(); }
             await Break(creature);

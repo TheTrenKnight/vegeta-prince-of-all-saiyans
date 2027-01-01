@@ -47,7 +47,7 @@ public static class VegetaSoundButtonNavigationPatch
 
 public static class VegetaSoundButton
 {
-	private const string ButtonName = "VegetaSoundButton", PanelName = "VegetaSoundPanel", QuieterName = "VegetaQuieterSwitch", MusicName = "VegetaBossMusicSwitch", ScouterName = "VegetaScouterSwitch", FadedName = "VegetaFadedSwitch";
+	private const string ButtonName = "VegetaSoundButton", PanelName = "VegetaSoundPanel", QuieterName = "VegetaQuieterSwitch", MusicName = "VegetaBossMusicSwitch", ScouterName = "VegetaScouterSwitch", FadedName = "VegetaFadedSwitch", TongueName = "VegetaVoiceTongueSwitch";
 	private const float PanelWide = 440f, PanelTop = 93f, RowHigh = 36f;
 
 	private static readonly Color Ink = new Color(0.094f, 0.129f, 0.157f), Cream = new Color(0.933f, 0.886f, 0.769f), Grey = new Color(0.588f, 0.573f, 0.525f);
@@ -80,8 +80,8 @@ public static class VegetaSoundButton
 		public Row Voices, Effects, Aura;         // Aura: null when this player is not Vegeta
 		public Panel Tip, FadedTip;
 		public Switch Quieter, Music, Faded;       // Quieter null: no Vegeta in the run; Faded and Scouter null: this player is not Vegeta
-		public Panel Scouter;
-		public Label ScouterText;
+		public Panel Scouter, Tongue;
+		public Label ScouterText, TongueText;
 		public bool? Keys;   // a controller or the keyboard alone is in use: the button and the sliders can be stepped to
 	}
 
@@ -178,7 +178,7 @@ public static class VegetaSoundButton
 
 	private static void BuildPanel(Ui ui, Font font, bool quieter, bool scouter)
 	{
-		float y = scouter ? 102f : 66f, high = y + (scouter ? 120f : 82f);
+		float y = scouter ? 102f : 66f, high = y + (scouter ? 158f : 120f);
 		Panel panel = new Panel { Name = PanelName, Visible = false, MouseFilter = Control.MouseFilterEnum.Stop, Size = new Vector2(PanelWide, high) };
 		panel.AddThemeStyleboxOverride("panel", Cut(Stone, Edge, 5, 14));
 		Panel line = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(6f, 6f), Size = new Vector2(PanelWide - 12f, high - 12f) };
@@ -194,9 +194,13 @@ public static class VegetaSoundButton
 		y += 50f;
 		if (quieter) { ui.Quieter = BuildSwitch(ui, font, y, false, QuieterName, Own(QuieterWords), ui.Tip = BuildTip(ui, font, high, Own(QuieterTips)), () => VegetaModConfig.QuieterPrince = !VegetaModConfig.QuieterPrince); }
 		ui.Music = BuildSwitch(ui, font, y, quieter, MusicName, Own(MusicWords), null, () => VegetaModConfig.BossMusic = !VegetaModConfig.BossMusic);
-		if (!scouter) { return; }
-		y += 38f;
-		ui.ScouterText = BuildChoice(ui, font, y, ScouterName, Own(ScouterWords), step => VegetaModConfig.FormBar = Turn(VegetaModConfig.FormBar, step), out ui.Scouter);
+		if (scouter) { BuildScouter(ui, font, high, y += 38f); }
+		ui.TongueText = BuildChoice(ui, font, y + 38f, TongueName, Own(TongueWords), 226f, 420f, step => VegetaModConfig.VoiceLanguage = VegetaVoiceLanguage.Turn(), out ui.Tongue);
+	}
+
+	private static void BuildScouter(Ui ui, Font font, float high, float y)
+	{
+		ui.ScouterText = BuildChoice(ui, font, y, ScouterName, Own(ScouterWords), 82f, 246f, step => VegetaModConfig.FormBar = Turn(VegetaModConfig.FormBar, step), out ui.Scouter);
 		ui.Faded = BuildSwitch(ui, font, y, true, FadedName, Own(FadedWords), ui.FadedTip = BuildTip(ui, font, high, Own(FadedTips)), () => VegetaModConfig.FormBarFaded = !VegetaModConfig.FormBarFaded);
 	}
 
@@ -271,16 +275,16 @@ public static class VegetaSoundButton
 	}
 
 	// a setting with a choice: the left half of its plate goes one back, the right half one on
-	private static Label BuildChoice(Ui ui, Font font, float y, string node, string word, Action<int> turn, out Panel made)
+	private static Label BuildChoice(Ui ui, Font font, float y, string node, string word, float room, float end, Action<int> turn, out Panel made)
 	{
-		int size = Fit(font, word, 20, 82f);
-		float wide = font == null ? 82f : Math.Min(82f, font.GetStringSize(word, HorizontalAlignment.Left, -1f, size).X);
+		int size = Fit(font, word, 20, room);
+		float wide = font == null ? room : Math.Min(room, font.GetStringSize(word, HorizontalAlignment.Left, -1f, size).X);
 		Label name = Text(font, size, word, HorizontalAlignment.Left);
 		name.Position = new Vector2(20f, y - 18f);
 		name.Size = new Vector2(wide, 36f);
 		ui.Panel.AddChild(name);
 
-		float left = Mathf.Round(20f + wide + 8f), long0 = 246f - left;
+		float left = Mathf.Round(20f + wide + 8f), long0 = end - left;
 		Panel plate = new Panel { Name = node, MouseFilter = Control.MouseFilterEnum.Stop, FocusMode = Control.FocusModeEnum.None, Position = new Vector2(left, y - 15f), Size = new Vector2(long0, 30f) };
 		StyleBoxFlat box = Cut(Groove, Edge, 3, 8);
 		plate.AddThemeStyleboxOverride("panel", box);
@@ -475,6 +479,7 @@ public static class VegetaSoundButton
 		Refresh(ui.Quieter, VegetaModConfig.QuieterPrince);
 		Refresh(ui.Music, VegetaModConfig.BossMusic);
 		Refresh(ui.Faded, VegetaModConfig.FormBarFaded);
+		ui.TongueText.Text = Own(VegetaVoiceLanguage.Japanese ? JapaneseWords : EnglishWords);
 		if (ui.Scouter == null) { return; }
 		VegetaFormBarPlace place = VegetaModConfig.FormBar;
 		ui.ScouterText.Text = new LocString("settings_ui", "VEGETAMOD-FORM_BAR." + place).GetFormattedText();      // the words of the settings' drop-down
@@ -538,6 +543,7 @@ public static class VegetaSoundButton
 					if (ui.Quieter != null) { ui.Quieter.Area.FocusMode = mode; }
 					ui.Music.Area.FocusMode = mode;
 					if (ui.Scouter != null) { ui.Scouter.FocusMode = mode; }
+					ui.Tongue.FocusMode = mode;
 					if (ui.Faded != null) { ui.Faded.Area.FocusMode = mode; }
 					if (ui.Aura != null) { ui.Aura.Slider.FocusMode = mode; }
 				}
@@ -632,7 +638,7 @@ public static class VegetaSoundButton
 		Control above = effects;
 		if (aura != null) { effects.FocusNeighborBottom = aura.GetPath(); aura.FocusNeighborTop = effects.GetPath(); above = aura; }
 		// up and down go through all of them in reading order; on a switch left and right go to the other one in its line (on the scouter's plate they change it)
-		foreach (string node in new[] { QuieterName, MusicName, ScouterName, FadedName })
+		foreach (string node in new[] { QuieterName, MusicName, ScouterName, FadedName, TongueName })
 		{
 			Control choice = panel.GetNodeOrNull<Control>(node);
 			if (choice == null) { continue; }
@@ -712,6 +718,8 @@ public static class VegetaSoundButton
 		"降低贝吉塔说台词的频率。招牌招式、变身和特殊台词始终会播放。同时跳过与多多利亚的对话。"
 	};
 	private static readonly string[] AuraWords = { "Aura", "Aura", "Аура", "オーラ", "气场" };
+	private static readonly string[] TongueWords = { "Voice language", "Idioma de las voces", "Язык озвучки", "ボイスの言語", "语音语言" };
+	private static readonly string[] EnglishWords = { "English", "Inglés", "Английский", "英語", "英语" }, JapaneseWords = { "Japanese", "Japonés", "Японский", "日本語", "日语" };
 	private static readonly string[] MusicWords = { "Boss music", "Música de jefe", "Музыка боссов", "ボス曲", "首领音乐" };
 
 	private static string Own(string[] words)

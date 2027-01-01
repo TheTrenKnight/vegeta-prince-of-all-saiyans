@@ -23,7 +23,7 @@ namespace VegetaMod.VegetaCode.Powers
         private const float Meet = 80f;           // where they meet
         private const float Fly = 125f;           // how high they fly
         private const float StandScale = 0.176f;  // Vegeta's sprite scale (for another character's size)
-        private const float SafetyNet = 4.5f;
+        private const float SafetyNet = 20f;
 
         private static readonly string[] Names = { "veg_1", "goku_1", "veg_2", "goku_2", "touch", "press", "vegito", "pose" };
         private static readonly string[] Goku = { "res://Vegeta/Images/Charui/vegeta_defusion_vegito_goku_it_focus.png", "res://Vegeta/Images/Charui/vegeta_defusion_vegito_goku_it_salute.png" };

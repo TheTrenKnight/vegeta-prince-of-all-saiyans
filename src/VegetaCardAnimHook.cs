@@ -23,6 +23,7 @@ namespace VegetaMod.VegetaCode.Patches
                 CardModel card = cardPlay == null ? null : cardPlay.Card;
                 Player owner = card == null ? null : card.Owner;
                 if (owner == null || !(owner.Character is VegetaMod.VegetaCode.Characters.Vegeta)) { return; }
+                if (VegetaSceneWait.EmptyRepeat(cardPlay)) { return; }
                 VegetaCombatPresentation.TryPlayAttackWindup(owner, cardPlay);
             }
             catch (Exception ex)

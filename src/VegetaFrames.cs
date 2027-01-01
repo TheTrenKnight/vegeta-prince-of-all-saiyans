@@ -1199,6 +1199,8 @@ namespace VegetaMod.VegetaCode.Presentation
 			}
 		}
 
+		internal static string[] LeadIn(string pose) { string[] v; return pose != null && InFrames.TryGetValue(pose, out v) ? v : null; }
+
 		public static void AfterTwoFrames(SceneTree tree, Action call)
 		{
 			tree.CreateTimer(0.0, true, false, true).Timeout += delegate

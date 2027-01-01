@@ -75,7 +75,7 @@ namespace VegetaMod.VegetaCode.Forms
                 case "Pride":
                     int step = VegetaGodPride.Stage(me);
                     return step < 3 && VegetaGodPride.Stacks(me) >= VegetaGodPride.NeededFor(step + 1) && Waiting(player, IsGodCard);
-                case "Blutz": return Waiting(player, IsMutation);
+                case "Blutz": return VegetaWaveChoice.Stacks(me) >= BlutzNeeded && Waiting(player, IsMutation);
                 case "Destroyer": return Waiting(player, IsDestroyer);
                 default: return Waiting(player, IsUltraEgo);
             }
@@ -182,26 +182,42 @@ namespace VegetaMod.VegetaCode.Forms
             VegetaGodPride.MasteryIcons(me);
         }
 
-        // ------------------------------------------------------------ Blutz Wave Energy (replaces VegetaBlutzWaveProgress.WaveProgress)
+        // They also build while a copy without its 5 waits: one from the console, or left over after a fusion took his buffs.
         public static async Task WaveProgress(PlayerChoiceContext ctx, Player player, CardModel source, int add)
         {
             if (player == null || !(player.Character is VegetaMod.VegetaCode.Characters.Vegeta) || add <= 0) { return; }
             Creature me = player.Creature;
-            if (me == null || me.HasPower<VegetaSuperSaiyan4Power>() || VegetaStartup.ArtificialMutationWaiting(player)) { return; }
+            if (me == null || me.HasPower<VegetaSuperSaiyan4Power>()) { return; }
             ICombatState fight = me.CombatState;
             if (fight == null && source != null) { fight = source.CombatState; }
             int before = VegetaWaveChoice.Stacks(me);
-            int after = before + add;
-            if (after < BlutzNeeded || fight == null)
-            {
-                await VegetaWaveChoice.RaiseTo(ctx, me, source, before, Math.Min(after, BlutzNeeded));
-                return;
-            }
-            VegetaMod.VegetaCode.Presentation.VegetaFormBar.Coming(me, "Blutz");
-            await PowerCmd.Remove<VegetaBlutzWaveEnergyPower>(me);
+            PlayerCombatState pcs = player.PlayerCombatState;
+            if (before >= BlutzNeeded && pcs != null && (In(pcs.Hand, IsMutation) != null || In(pcs.PlayPile, IsMutation) != null)) { return; }
+            int after = Math.Min(before + add, BlutzNeeded);
+            await VegetaWaveChoice.RaiseTo(ctx, me, source, before, after);
+            if (after < BlutzNeeded || fight == null) { return; }
             await Fetch(player, IsMutation, delegate { return VegetaWaveChoice.ToHand(player, fight.CreateCard<VegetaArtificialMutation>(player)); });
             VegetaMod.VegetaCode.Presentation.VegetaFormBar.Reached(me, 0, 1, "Blutz");
         }
+
+        public static Task FinalShineToHand(Player player, ICombatState fight)
+        {
+            return Fetch(player, c => c is VegetaFinalShineAttack, delegate { return CardPileCmd.AddGeneratedCardToCombat(fight.CreateCard<VegetaFinalShineAttack>(player), PileType.Hand, player, CardPilePosition.Bottom); });
+        }
+
+        public static Task EnergyRingsToHand(Player player, ICombatState fight)
+        {
+            return Fetch(player, c => c is VegetaEnergyRings, delegate { return CardPileCmd.AddGeneratedCardToCombat(fight.CreateCard<VegetaEnergyRings>(player), PileType.Hand, player, CardPilePosition.Bottom); });
+        }
+
+        // ... and for playing the card into God: his old God Ki and God Final Flash come back from any pile. Missing ones are made as before (VegetaGodPride.AddGodKi / AddGodFinalFlash)
+        public static async Task GodCardsBack(Player player)
+        {
+            await Fetch(player, c => c is VegetaGodKi, null);
+            await Fetch(player, c => c is VegetaGodFinalFlash, null);
+        }
+
+        public static bool MutationReady(Creature me) { return me == null || (!me.HasPower<VegetaSuperSaiyan4Power>() && VegetaWaveChoice.Stacks(me) >= BlutzNeeded); }
 
         // ------------------------------------------------------------ Ego meter (replaces VegetaEgoPower.IsMeterDone / Awaken)
         // Gogeta gains no Ego: the meter counts as done while he is fused, so GainEgo (its only caller) adds nothing from any

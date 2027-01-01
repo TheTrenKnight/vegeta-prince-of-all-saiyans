@@ -32,7 +32,8 @@ namespace VegetaMod.VegetaCode.Powers
 
         // the game resets the fight (VegetaFightReset): the old fight's creatures are let go
         public static void ForgetFights() { s_runs.Clear(); }
-        private const float SafetyNet = 4f;
+        private const float SafetyNet = 20f;
+        private const float Longest = Length + SafetyNet + 0.7f;
 
         private static readonly string[] Names = { "veg_out", "goku_out", "veg_up", "goku_up", "veg_ha", "goku_ha", "goku_it_salute" };
 
@@ -51,6 +52,8 @@ namespace VegetaMod.VegetaCode.Powers
             public Vector2 Feet;
             public bool Done;
             public bool Revealed;
+            public bool Waited;         // the flash was reached before the fusion was done
+            public float Shown = -1f;   // when his own sprite came
             public Sprite2D Real;
             public Creature Who;
 
@@ -136,7 +139,7 @@ namespace VegetaMod.VegetaCode.Powers
                 if (vegeta) { VegetaPoseEventAndVfxFixes.Bump(real, real.Texture != null ? real.Texture.ResourcePath : null, Length); }
                 Draw(r, 0f);
                 Tween t = r.Root.CreateTween();
-                t.TweenMethod(Callable.From<float>(x => Draw(r, x)), 0f, Length, Length);
+                t.TweenMethod(Callable.From<float>(x => Draw(r, x)), 0f, Longest, Longest);   // Draw ends it, normally at Length
                 t.Finished += delegate { Finish(r); };
                 s_runs[creature] = r;
                 return RevealAt;
@@ -204,6 +207,10 @@ namespace VegetaMod.VegetaCode.Powers
             if (r.Done || !GodotObject.IsInstanceValid(r.Root)) { return; }
             try
             {
+                if (!r.Revealed && t >= RevealAt) { r.Waited = true; if (t >= Length + SafetyNet) { r.Revealed = true; } }
+                if (r.Shown < 0f && r.Revealed && t >= RevealAt) { r.Shown = r.Waited ? t : RevealAt; }
+                float off = r.Shown >= 0f ? RevealAt + t - r.Shown : Mathf.Min(t, RevealAt);
+                if (off >= Length) { Finish(r); return; }
                 r.Vd.Visible = false; r.Gd.Visible = false;
                 r.Vd.Modulate = Colors.White; r.Gd.Modulate = Colors.White;
                 float shake = VegetaDanceKi.Shake(t);
@@ -254,13 +261,13 @@ namespace VegetaMod.VegetaCode.Powers
                 // ribbons that pass behind him.
                 bool there = r.Revealed && t >= RevealAt;
                 Sprite2D shown = there ? (r.Real != null ? r.Real : VegetaGogetaStandIn.Find(r.Who)) : null;
-                r.Him.Visible = shown != null && GodotObject.IsInstanceValid(shown) && shown.Visible && shown.IsInsideTree() && t < Length;
+                r.Him.Visible = shown != null && GodotObject.IsInstanceValid(shown) && shown.Visible && shown.IsInsideTree();
                 if (r.Him.Visible)
                 {
                     r.Him.Texture = shown.Texture; r.Him.FlipH = shown.FlipH; r.Him.Material = shown.Material; r.Him.Modulate = shown.Modulate;
                     r.Him.GlobalPosition = shown.GlobalPosition; r.Him.Scale = shown.GlobalScale;
                 }
-                r.Ki.Draw(t, there);
+                r.Ki.Draw(t, off, there);
                 if (GodotObject.IsInstanceValid(r.Flash))
                 {
                     r.Flash.Color = new Color(1f, 1f, 1f, 0.88f * Mathf.Clamp(Win(t, 3.06f, 3.19f) - Win(t, 3.21f, 3.46f), 0f, 1f));

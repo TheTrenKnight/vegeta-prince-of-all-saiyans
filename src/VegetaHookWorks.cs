@@ -572,6 +572,7 @@ namespace VegetaMod.VegetaCode.Patches
 			}
 			TheArchitect access = architect;
 			Player owner = ((EventModel)architect).Owner;
+			LetHimHit(CurrentLine(access));
 			if (CurrentLine(access) == null && owner != null)
 			{
 				List<AncientDialogue> list = IroncladLines(access, WinsWith(owner), VegetaGameInternals.AllWins(SaveManager.Instance.Progress));
@@ -580,6 +581,14 @@ namespace VegetaMod.VegetaCode.Patches
 					KeepLine(access, ((EventModel)architect).Rng.NextItem<AncientDialogue>((IEnumerable<AncientDialogue>)list));
 				}
 			}
+		}
+
+		private static readonly System.Reflection.MethodInfo WhoEnds = HarmonyLib.AccessTools.PropertySetter(typeof(AncientDialogue), "EndAttackers");
+
+		private static void LetHimHit(AncientDialogue line)
+		{
+			if (line == null || WhoEnds == null || line.EndAttackers == ArchitectAttackers.Both || line.EndAttackers == ArchitectAttackers.Player || line.StartAttackers == ArchitectAttackers.Player || line.StartAttackers == ArchitectAttackers.Both) { return; }
+			WhoEnds.Invoke(line, new object[] { ArchitectAttackers.Both });
 		}
 
 		private static AncientDialogue CurrentLine(TheArchitect access)
@@ -791,6 +800,7 @@ namespace VegetaMod.VegetaCode.Patches
 
 		private static AudioStream CachedSound(string path)
 		{
+			path = VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FileFor(path);
 			Dictionary<string, AudioStream> sounds = VegetaBasics.Sounds;
 			AudioStream value;
 			if (sounds.TryGetValue(path, out value))

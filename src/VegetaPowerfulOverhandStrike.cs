@@ -50,6 +50,20 @@ public class VegetaPowerfulOverhandStrike : VegetaCard
 		DynamicVars.Damage.UpgradeValueBy(3m);
 	}
 
+	internal const int Vigor = 4;
+	internal bool VigorGiven, VigorOwn;
+
+	public override decimal ModifyDamageAdditive(Creature target, decimal amount, ValueProp props, Creature dealer, CardModel cardSource, CardPlay cardPlay)
+	{
+		return VigorOwn && cardSource == this && props.IsPoweredAttack() ? Vigor : 0m;
+	}
+
+	public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+	{
+		if (cardPlay != null && cardPlay.Card == this) { VigorOwn = false; }
+		return Task.CompletedTask;
+	}
+
 	public override Task BeforeCombatStart()
 	{
 		return VegetaCardsSadisticOverhandApe.OverhandCombatStart(this);
@@ -64,7 +78,7 @@ public class VegetaPowerfulOverhandStrike : VegetaCard
 	{
 		get
 		{
-			return HoverTipFactory.FromEnchantment<Vigorous>(4);
+			return HoverTipFactory.FromEnchantment<Vigorous>(Vigor);
 		}
 	}
 }

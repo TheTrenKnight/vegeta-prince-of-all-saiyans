@@ -17,7 +17,7 @@ The proud Prince of all Saiyans joins the Spire. A full new character for **Slay
 - **The Cell Games:** a boss fight against Cell in three phases.
 - **Two elites** of his own in Act 1.
 
-It works in co-op and with a controller. The text is in English, Spanish (Spain and Latin America), Japanese, Russian and Simplified Chinese.
+It works in co-op and with a controller. The text is in English, Spanish (Spain and Latin America), Japanese, Russian and Simplified Chinese. The voices are in English and Japanese.
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ It works in co-op and with a controller. The text is in English, Spanish (Spain 
 
 ## Requirements
 
-- Slay the Spire 2 v0.111.1 or newer (0.81.2 was tested on v0.111.1 and on the v0.115.0 public beta)
+- Slay the Spire 2 v0.111.1 or newer (0.82.7 was tested on v0.111.1 and on the v0.115.0 public beta)
 - [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127) v3.4.9 or newer
 
 ## Install
@@ -36,7 +36,7 @@ It works in co-op and with a controller. The text is in English, Spanish (Spain 
 **By hand:**
 
 1. Install BaseLib.
-2. Download `Vegeta-0.81.4.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
+2. Download `Vegeta-0.82.7.zip` from [Releases](../../releases/latest). The "Source code" files there are only the code; they do not work as a mod.
 3. Open your Slay the Spire 2 folder (in Steam: right-click the game, Manage, Browse local files) and make a folder named `mods` if there isn't one.
 4. Unpack the zip into `mods`, so that you have `mods\Vegeta\Vegeta.dll`.
 

@@ -34,7 +34,7 @@ namespace VegetaMod.VegetaCode.Powers
             {
                 return;
             }
-            await VegetaBetaCompat.DamageFromCard(new ThrowingPlayerChoiceContext(), Owner, (decimal)Amount, ValueProp.Unblockable | ValueProp.Unpowered, (Creature)null, (CardModel)null, (CardPlay)null);
+            await VegetaBetaCompat.DamageFromCard(new BlockingPlayerChoiceContext(), Owner, (decimal)Amount, ValueProp.Unblockable | ValueProp.Unpowered, (Creature)null, (CardModel)null, (CardPlay)null);
             if (Owner.IsAlive)
             {
                 await PowerCmd.Decrement(this);

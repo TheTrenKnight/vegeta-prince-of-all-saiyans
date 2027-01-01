@@ -35,6 +35,7 @@ namespace VegetaMod.VegetaCode.Presentation
                 NCreature node = room == null ? null : room.GetCreatureNode(me);
                 if (node == null || node.Visuals == null || !GodotObject.IsInstanceValid(node.Visuals)) { return; }
                 string player = slot == 0 ? "KiSfx" : "KiSfx" + slot;
+                if (slot == 0) { s_starts.GetOrCreateValue(me).Count++; }
                 VegetaFxKit.Play(node.Visuals, player, Dir + name + ".wav", Volume(name), false);
                 if (name == "vegeta_hakai") { HakaiLevel(node.Visuals.GetNodeOrNull<AudioStreamPlayer>(new NodePath(player))); }
                 float quiet = Silence(name);
@@ -98,6 +99,27 @@ namespace VegetaMod.VegetaCode.Presentation
                 if (s != null) { VegetaBasics.PlayOnce(s, Volume(name)); }
             }
             catch (Exception ex) { GD.PrintErr("[Vegeta] ki sound skipped: " + ex.Message); }
+        }
+
+        private sealed class Starts { internal int Count; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Creature, Starts> s_starts = new System.Runtime.CompilerServices.ConditionalWeakTable<Creature, Starts>();
+
+        // <delay> s from now on his first player, unless another sound has begun there meanwhile (that one would have replaced this one anyway)
+        public static void PlayAfterUnlessNext(Creature me, string name, float delay)
+        {
+            try
+            {
+                if (delay <= 0.001f) { PlayOn(me, name, 0); return; }
+                SceneTree tree = Engine.GetMainLoop() as SceneTree;
+                if (tree == null || me == null) { return; }
+                Starts starts = s_starts.GetOrCreateValue(me);
+                int before = starts.Count;
+                tree.CreateTimer(delay, false, false, false).Timeout += delegate { if (!me.IsDead && starts.Count == before) { PlayOn(me, name, 0); } };
+            }
+            catch (Exception ex)
+            {
+                GD.PrintErr("[Vegeta] ki sound skipped: " + ex.Message);
+            }
         }
 
         // <delay> s from now (game time, like the animations), on slot <slot>

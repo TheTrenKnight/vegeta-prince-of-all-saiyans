@@ -40,10 +40,10 @@ public static class VegetaSoundVolume
 
 	private static string Bus(VegetaSoundKind kind) { return kind == VegetaSoundKind.Voices ? VoiceBus : kind == VegetaSoundKind.Aura ? AuraSoundBus : EffectBus; }
 
-	private static bool IsVoice(string path)
+	internal static bool IsVoice(string path)
 	{
 		if (string.IsNullOrEmpty(path)) { return false; }
-		if (path.StartsWith(ShoutFolder, StringComparison.Ordinal)) { return true; }
+		if (path.StartsWith(ShoutFolder, StringComparison.Ordinal) || path.StartsWith(VegetaVoiceLanguage.Folder, StringComparison.Ordinal)) { return true; }
 		return path.StartsWith(VoiceFolder, StringComparison.Ordinal) && path != ShotClip && path != VanishClip;
 	}
 

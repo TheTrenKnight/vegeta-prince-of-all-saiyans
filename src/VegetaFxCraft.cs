@@ -248,6 +248,7 @@ namespace VegetaMod.VegetaCode.Presentation
 
         public static AudioStream Sound(string path)
         {
+            path = VegetaMod.VegetaCode.Helpers.VegetaVoiceLanguage.FileFor(path);
             AudioStream known = Known(path);
             if (known != null)
             {

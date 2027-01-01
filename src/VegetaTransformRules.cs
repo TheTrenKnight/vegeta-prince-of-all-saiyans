@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Reflection;
 using System.Threading.Tasks;
 using Godot;
@@ -22,8 +21,6 @@ namespace VegetaMod.VegetaCode.Forms
 
 		private const string Attack = "res://Vegeta/Images/Charui/vegeta_combat_model_super_vegeta_attack_pose.png";
 
-		private static bool s_sfx;
-
 		public static bool IsSuperVegeta(Creature c)
 		{
 			try
@@ -37,7 +34,6 @@ namespace VegetaMod.VegetaCode.Forms
 
 		public static string ModelPath(Creature c)
 		{
-			RegisterSfx();
 			string text = VegetaBlueEvolvedVisuals.ModelPath(c);
 			if (text != null)
 			{
@@ -56,29 +52,7 @@ namespace VegetaMod.VegetaCode.Forms
 			{
 				return cardEntryId;
 			}
-			RegisterSfx();
 			return "VEGETAMOD-VEGETA_THE_LEGENDARY_SUPER_SAIYAN";
-		}
-
-		private static void RegisterSfx()
-		{
-			if (s_sfx)
-			{
-				return;
-			}
-			s_sfx = true;
-			try
-			{
-				IDictionary dictionary = VegetaCombatPresentation.SpecialSkillSfxOverrides;
-				if (dictionary != null && dictionary.Contains("VEGETAMOD-VEGETA_THE_LEGENDARY_SUPER_SAIYAN") && !dictionary.Contains("VEGETAMOD-VEGETA_SUPER_VEGETA"))
-				{
-					dictionary["VEGETAMOD-VEGETA_SUPER_VEGETA"] = dictionary["VEGETAMOD-VEGETA_THE_LEGENDARY_SUPER_SAIYAN"];
-				}
-			}
-			catch (Exception ex)
-			{
-				GD.PrintErr("[Vegeta] Super Vegeta transform sound skipped: " + ex.Message);
-			}
 		}
 
 		public static async Task RemoveMajinAndSuperVegeta(Creature creature)

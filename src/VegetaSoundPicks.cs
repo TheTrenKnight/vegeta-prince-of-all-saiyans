@@ -15,6 +15,7 @@ namespace VegetaMod.VegetaCode.Presentation
     {
         private const string Card = "VEGETAMOD-VEGETA_";
         private const string Voice = "res://Vegeta/Audio/voice/";
+        private const string Yell = "res://Vegeta/Audio/sfx/combat/charge/sfx_transform_ssj_a.wav";
         private const float Db = -4f;   // his voice level; each file already carries its own level from the page
 
         private sealed class Said { public object Fight; public readonly HashSet<string> Cards = new HashSet<string>(StringComparer.Ordinal); }
@@ -45,7 +46,6 @@ namespace VegetaMod.VegetaCode.Presentation
             if (c == "SUPER_VEGETA") { return "super_vegeta"; }
             if (c == "SADISTIC") { return "sadistic"; }                                       // a wild laugh
             if (c == "ZENKAI_BOOST") { return "zenkai_boost"; }
-            if (c == "BORN_A_PRINCE") { return "born_a_prince"; }
             if (c == "ALIEN_WORLD") { return "alien_world"; }                                 // "Screw this planet!"
             if (c == "COMRADE_IN_BATTLE") { return "comrade_in_battle"; }
             if (c == "INSIGHT_ULTRA_EGO") { return "insight_ultra_ego"; }
@@ -69,7 +69,7 @@ namespace VegetaMod.VegetaCode.Presentation
 
         private static bool EveryTime(string id)
         {
-            return LineFor(id) != null && id != Card + "ITS_OVER_NINE_THOUSAND" && VegetaKiSfxHook.SoundFor(id) == null && !Form(id);
+            return LineFor(id) != null && id != Card + "ITS_OVER_NINE_THOUSAND" && VegetaKiSfxHook.SoundFor(id) == null;
         }
 
         public static bool LineDue(Creature me, string id)
@@ -96,10 +96,12 @@ namespace VegetaMod.VegetaCode.Presentation
         {
             if (!LineDue(me, id) || id == Card + "ITS_OVER_NINE_THOUSAND") { return; }   // that one waits for the number (SayOver)
             string line = LineFor(id);
-            Of(me).Cards.Add(line);
             string form = VegetaFormSounds.Of(me, id);   // Super Vegeta's line waits for his flash
-            if (form == null) { Say(me, "QuoteSfx", "vegeta_quote_" + line); }
-            else { VegetaFormSounds.Later(me, VegetaFormSounds.LineAt(me, form), delegate { Say(me, "QuoteSfx", "vegeta_quote_" + line); }); }
+            if (form != null && VegetaTransformScene.GoesOn(me, id)) { return; }   // the same card again while its scene runs: so does its line
+            Of(me).Cards.Add(line);
+            if (form == null) { Say(me, "QuoteSfx", "vegeta_quote_" + line); return; }
+            string file = VegetaMod.VegetaCode.Characters.VegetaSameShout.Roll(me, "super_vegeta", 2) == 0 ? Voice + "vegeta_quote_" + line + ".wav" : Yell;
+            VegetaFormSounds.Later(me, VegetaFormSounds.LineAt(me, form), delegate { SayFile(me, "QuoteSfx", file); });
         }
 
         internal static void SayOver(Creature me)
@@ -127,10 +129,15 @@ namespace VegetaMod.VegetaCode.Presentation
 
         private static void Say(Creature who, string player, string file)
         {
+            SayFile(who, player, Voice + file + ".wav");
+        }
+
+        private static void SayFile(Creature who, string player, string path)
+        {
             NCombatRoom room = NCombatRoom.Instance;
             NCreature node = room == null ? null : room.GetCreatureNode(who);
             if (node == null || node.Visuals == null || !GodotObject.IsInstanceValid(node.Visuals)) { return; }
-            VegetaFxKit.Play(node.Visuals, player, Voice + file + ".wav", Db, false);
+            VegetaFxKit.Play(node.Visuals, player, path, Db, false);
         }
 
         // Gogeta's and Vegito's cards (whoever is fused): called with their voice lines. Moves with an animation of their own start their

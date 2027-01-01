@@ -60,5 +60,8 @@ public sealed class VegetaModConfig : SimpleModConfig
 	public static bool QuieterPrince { get; set; }
 
 	[ConfigHideInUI]
+	public static VegetaMod.VegetaCode.Helpers.VegetaVoiceTongue VoiceLanguage { get; set; }
+
+	[ConfigHideInUI]
 	public static bool BossMusic { get; set; } = true;
 }
